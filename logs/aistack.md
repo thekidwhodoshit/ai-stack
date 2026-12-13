@@ -1,7 +1,7 @@
 # aistack
 
-- run: 49064938141, attempt 1
-- at: 2026-12-13T04:08:16Z
+- run: 49065950965, attempt 1
+- at: 2026-12-13T04:20:12Z
 - upstream tag: 3.4.0
 - result: failure
 
@@ -282,7 +282,7 @@ java.lang.ClassFormatError: Illegal class name "/Build_gradle" in class file Pro
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 
 
-BUILD FAILED in 1m 2s
+BUILD FAILED in 59s
 4 actionable tasks: 4 executed
 Configuration cache entry stored.
 ```
