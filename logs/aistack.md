@@ -1,7 +1,7 @@
 # aistack
 
-- run: 49062360894, attempt 1
-- at: 2026-12-13T03:37:38Z
+- run: 49064938141, attempt 1
+- at: 2026-12-13T04:08:16Z
 - upstream tag: 3.4.0
 - result: failure
 
@@ -55,6 +55,8 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 ## assemble
 
 ```
+Downloading https://services.gradle.org/distributions/gradle-9.6.0-bin.zip
+.............10%.............20%..............30%.............40%..............50%.............60%.............70%..............80%.............90%..............100%
 
 Welcome to Gradle 9.6.0!
 
@@ -280,7 +282,7 @@ java.lang.ClassFormatError: Illegal class name "/Build_gradle" in class file Pro
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 
 
-BUILD FAILED in 18s
+BUILD FAILED in 1m 2s
 4 actionable tasks: 4 executed
 Configuration cache entry stored.
 ```
