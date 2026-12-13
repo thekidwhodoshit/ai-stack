@@ -1,7 +1,7 @@
 # aistack
 
-- run: 49115397259, attempt 1
-- at: 2026-12-13T13:31:23Z
+- run: 49117119238, attempt 1
+- at: 2026-12-13T13:48:03Z
 - upstream tag: 3.4.0
 - result: failure
 
@@ -10,8 +10,8 @@
 ```
 upstream tag: 3.4.0
 upstream commit: 077924ae2cb4057fb8821e741bf5beb6970af5de
-patch id:    p067d0fce
-release tag: aistack/3.4.0-p067d0fce
+patch id:    pd8e76c6b
+release tag: aistack/3.4.0-pd8e76c6b
 ```
 
 ## patch
@@ -37,14 +37,14 @@ patches applied:
  app/src/main/AndroidManifest.xml                   |  4 +-
  .../main/java/me/rerere/rikkahub/RouteActivity.kt  | 60 ++++++++++++++++++++++
  .../rikkahub/data/ai/tools/ChatToolFactory.kt      | 27 ++++++++++
- .../rikkahub/data/datastore/PreferencesStore.kt    | 10 ++++
+ .../rikkahub/data/datastore/PreferencesStore.kt    |  7 +++
  .../me/rerere/rikkahub/data/datastore/Settings.kt  |  7 +++
- .../rikkahub/data/datastore/SettingsFields.kt      | 10 ++++
+ .../rikkahub/data/datastore/SettingsFields.kt      |  7 +++
  .../me/rerere/rikkahub/data/model/Assistant.kt     | 38 ++++++++++++++
  .../pages/assistant/detail/AssistantDetailPage.kt  |  7 +++
  .../rikkahub/ui/pages/setting/SettingPage.kt       |  7 +++
  .../pages/setting/SettingPreferencesGeneralPage.kt | 32 ++++++++++++
- 13 files changed, 244 insertions(+), 3 deletions(-)
+ 13 files changed, 238 insertions(+), 3 deletions(-)
 ```
 
 ## signing
@@ -62,22 +62,70 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 ## assemble
 
 ```
+> Task :ai:generateReleaseLintVitalModel
+> Task :common:writeReleaseLintModelMetadata
+> Task :ai:prepareLintJarForPublish
+> Task :common:mergeReleaseJavaResource
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :document:createFullJarRelease
+> Task :document:extractProguardFiles
+> Task :common:syncReleaseLibJars
+> Task :common:bundleReleaseLocalLintAar
+> Task :document:generateReleaseLintModel
+> Task :document:prepareLintJarForPublish
+> Task :material3:createFullJarRelease
+> Task :material3:extractProguardFiles
+> Task :material3:generateReleaseLintModel
+> Task :material3:prepareLintJarForPublish
+> Task :mediagen:createFullJarRelease
+> Task :mediagen:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
+> Task :mediagen:prepareLintJarForPublish
+> Task :oauth:createFullJarRelease
+> Task :oauth:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
+> Task :oauth:prepareLintJarForPublish
+> Task :search:extractProguardFiles
+> Task :search:prepareLintJarForPublish
+> Task :speech:createFullJarRelease
+> Task :speech:extractProguardFiles
+> Task :speech:generateReleaseLintModel
+> Task :speech:prepareLintJarForPublish
+> Task :terminal:createFullJarRelease
+> Task :terminal:extractProguardFiles
+> Task :terminal:generateReleaseLintModel
+> Task :terminal:prepareLintJarForPublish
+> Task :ui:createFullJarRelease
+> Task :ui:extractProguardFiles
+> Task :app:mergeGithubReleaseResources
+> Task :ui:generateReleaseLintModel
+> Task :ui:prepareLintJarForPublish
+> Task :web:createFullJarRelease
+> Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
 > Task :web:prepareLintJarForPublish
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
 > Task :workspace:prepareLintJarForPublish
-> Task :ui:generateReleaseLintModel
-> Task :search:extractDeepLinksForAarRelease
 > Task :search:checkReleaseAarMetadata
-> Task :ai:extractDeepLinksForAarRelease
+> Task :search:extractDeepLinksForAarRelease
+> Task :search:extractReleaseAnnotations
 > Task :ai:checkReleaseAarMetadata
+> Task :ai:extractDeepLinksForAarRelease
+> Task :ai:extractReleaseAnnotations
+> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
+> Task :ai:syncReleaseLibJars
+> Task :ai:bundleReleaseLocalLintAar
 > Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease
 > Task :web:extractReleaseAnnotations
-> Task :ai:extractReleaseAnnotations
 > Task :web:mergeReleaseConsumerProguardFiles
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars
+> Task :web:bundleReleaseLocalLintAar
 > Task :document:checkReleaseAarMetadata
 > Task :document:extractDeepLinksForAarRelease
 > Task :document:extractReleaseAnnotations
@@ -90,34 +138,31 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :speech:extractReleaseAnnotations
 > Task :speech:mergeReleaseConsumerProguardFiles
 > Task :speech:mergeReleaseJavaResource
-> Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars
-> Task :web:bundleReleaseLocalLintAar
-> Task :ai:processReleaseJavaRes
-> Task :ai:mergeReleaseJavaResource
 > Task :speech:syncReleaseLibJars
+> Task :speech:bundleReleaseLocalLintAar
 > Task :mediagen:checkReleaseAarMetadata
 > Task :mediagen:extractDeepLinksForAarRelease
-> Task :speech:bundleReleaseLocalLintAar
 > Task :mediagen:extractReleaseAnnotations
 > Task :mediagen:mergeReleaseConsumerProguardFiles
 > Task :mediagen:mergeReleaseJavaResource
+> Task :mediagen:syncReleaseLibJars
+> Task :mediagen:bundleReleaseLocalLintAar
 > Task :material3:checkReleaseAarMetadata
 > Task :material3:extractDeepLinksForAarRelease
 > Task :material3:extractReleaseAnnotations
 > Task :material3:mergeReleaseConsumerProguardFiles
 > Task :material3:mergeReleaseJavaResource
-> Task :mediagen:syncReleaseLibJars
-> Task :mediagen:bundleReleaseLocalLintAar
 > Task :material3:syncReleaseLibJars
 > Task :material3:bundleReleaseLocalLintAar
 > Task :ui:checkReleaseAarMetadata
 > Task :ui:extractDeepLinksForAarRelease
+> Task :ui:extractReleaseAnnotations
 > Task :ui:mergeReleaseConsumerProguardFiles
 > Task :ui:mergeReleaseJavaResource
+> Task :ui:syncReleaseLibJars
+> Task :ui:bundleReleaseLocalLintAar
 > Task :workspace:checkReleaseAarMetadata
 > Task :workspace:extractDeepLinksForAarRelease
-> Task :ui:extractReleaseAnnotations
 > Task :workspace:extractReleaseAnnotations
 > Task :workspace:mergeReleaseConsumerProguardFiles
 > Task :workspace:mergeReleaseJavaResource
@@ -126,24 +171,10 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :terminal:checkReleaseAarMetadata
 > Task :terminal:extractDeepLinksForAarRelease
 > Task :terminal:extractReleaseAnnotations
-> Task :ui:syncReleaseLibJars
 > Task :terminal:mergeReleaseConsumerProguardFiles
-> Task :ui:bundleReleaseLocalLintAar
 > Task :terminal:mergeReleaseJavaResource
 > Task :terminal:syncReleaseLibJars
 > Task :terminal:bundleReleaseLocalLintAar
-> Task :ai:compileReleaseJavaWithJavac
-> Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:exportReleaseConsumerProguardFiles
-> Task :ai:bundleLibCompileToJarRelease
-> Task :ai:bundleLibRuntimeToJarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
-> Task :search:extractReleaseAnnotations
-> Task :ai:mergeReleaseConsumerProguardFiles
-> Task :ai:syncReleaseLibJars
-> Task :ai:bundleReleaseLocalLintAar
 > Task :oauth:checkReleaseAarMetadata
 > Task :oauth:extractDeepLinksForAarRelease
 > Task :oauth:extractReleaseAnnotations
@@ -152,8 +183,6 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
 > Task :ai:writeReleaseLintModelMetadata
-> Task :app:mergeGithubReleaseResources
-> Task :app:processGithubReleaseResources
 
 > Task :search:compileReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/rerere/search/GrokSearchService.kt:136:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
@@ -171,7 +200,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :search:mergeReleaseGeneratedProguardFiles
 > Task :search:exportReleaseConsumerProguardFiles
 > Task :search:bundleLibCompileToJarRelease
-> Task :common:lintVitalAnalyzeRelease
+> Task :app:processGithubReleaseResources
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :search:processReleaseJavaRes
 > Task :search:createFullJarRelease
@@ -180,6 +209,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :search:mergeReleaseJavaResource
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
+> Task :common:lintVitalAnalyzeRelease
 > Task :document:writeReleaseLintModelMetadata
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
@@ -220,39 +250,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :ui:lintVitalAnalyzeRelease
 
 > Task :app:compileGithubReleaseKotlin
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt:141:44 Unresolved reference 'subAgentEnabled'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt:141:68 No parameter with name 'subAgentEnabled' found.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt:142:39 Unresolved reference 'subAgentIds'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt:142:59 No parameter with name 'subAgentIds' found.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt:143:45 Unresolved reference 'subAgentRestrictToProfiles'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt:143:80 No parameter with name 'subAgentRestrictToProfiles' found.
 e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:103:21 Unresolved reference 'IconButton'.
 e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:106:25 Unresolved reference 'Icon'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:139:17 Unresolved reference 'CardGroup'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:140:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:141:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:149:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:150:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:155:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:156:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:163:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:164:43 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:167:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:176:47 Unresolved reference 'KeyboardOptions'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:181:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:182:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:198:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:202:43 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:205:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:210:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:217:21 Candidate 'fun CardGroupScope.switchItem(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., headlineContent: ComposableFunction0<Unit>): Unit' is inapplicable because of a receiver type mismatch. Actual receiver type is 'ColumnScope'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:227:17 Unresolved reference 'CardGroup'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:227:37 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:228:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:229:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:263:21 Unresolved reference 'formItem'.
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:264:47 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:289:47 Unresolved reference 'plus' for operator '+' on receiver of type 'PaddingValues'.
+e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt:120:47 Unresolved reference 'plus' for operator '+' on receiver of type 'PaddingValues'.
 
 > Task :app:compileGithubReleaseKotlin FAILED
 
@@ -265,8 +265,8 @@ Execution failed for task ':app:compileGithubReleaseKotlin' (registered by plugi
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
    > Kotlin compiler: UNRESOLVED_REFERENCE
        Kotlin compiler error
-         Unresolved reference 'subAgentEnabled'.
-         Location: /home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsFields.kt line 141
+         Unresolved reference 'IconButton'.
+         Location: /home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt line 103
 
 * Try:
 > Run with --info or --debug option to get more log output.
@@ -422,7 +422,7 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
 	... 30 more
-Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Unresolved reference 'subAgentEnabled'.
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Unresolved reference 'IconButton'.
 	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
 	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
 	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
@@ -459,7 +459,7 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Unresolv
 	... 2 more
 
 
-BUILD FAILED in 2m 55s
+BUILD FAILED in 2m 35s
 497 actionable tasks: 497 executed
 Configuration cache entry stored.
 ```
