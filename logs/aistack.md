@@ -1,7 +1,7 @@
 # aistack
 
-- run: 49188298386, attempt 1
-- at: 2026-12-14T01:00:04Z
+- run: 49193672433, attempt 1
+- at: 2026-12-14T01:48:14Z
 - upstream tag: 3.4.0
 - result: failure
 
@@ -64,40 +64,27 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 ## assemble
 
 ```
-> Task :common:checkReleaseAarMetadata
-> Task :common:extractDeepLinksForAarRelease
-> Task :common:extractReleaseAnnotations
-> Task :ai:generateReleaseLintVitalModel
-> Task :common:mergeReleaseConsumerProguardFiles
-> Task :common:writeReleaseLintModelMetadata
-> Task :ai:prepareLintJarForPublish
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
-> Task :document:createFullJarRelease
-> Task :document:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
-> Task :document:generateReleaseLintModel
-> Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :common:syncReleaseLibJars
-> Task :common:bundleReleaseLocalLintAar
-> Task :material3:generateReleaseLintModel
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/Message.kt:304:30 'data class ToolResult : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/Message.kt:305:30 'data object Search : UIMessagePart' is deprecated. Deprecated.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:26 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:37 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:141:20 'constructor(toolCallId: String, toolName: String, arguments: String, approvalState: ToolApprovalState = ..., metadata: JsonObject? = ...): UIMessagePart.ToolCall' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/util/ErrorParser.kt:46:9 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/util/RequestLog.kt:39:9 Unused return value of 'runCatching'.
+
 > Task :material3:prepareLintJarForPublish
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
 > Task :mediagen:prepareLintJarForPublish
 > Task :oauth:createFullJarRelease
 > Task :oauth:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
 > Task :oauth:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
 > Task :search:extractProguardFiles
 > Task :search:prepareLintJarForPublish
-> Task :speech:createFullJarRelease
 > Task :speech:extractProguardFiles
-> Task :app:mergeGithubReleaseResources
-> Task :speech:generateReleaseLintModel
+> Task :speech:createFullJarRelease
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
@@ -105,21 +92,32 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
-> Task :ui:generateReleaseLintModel
+> Task :speech:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
 > Task :web:prepareLintJarForPublish
+> Task :ai:processReleaseJavaRes
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
+> Task :ui:generateReleaseLintModel
 > Task :workspace:prepareLintJarForPublish
-> Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease
-> Task :search:extractReleaseAnnotations
+> Task :ai:compileReleaseJavaWithJavac
 > Task :ai:checkReleaseAarMetadata
+> Task :search:checkReleaseAarMetadata
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :ai:generateReleaseLintVitalModel
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :search:extractReleaseAnnotations
 > Task :ai:extractDeepLinksForAarRelease
+> Task :app:mergeGithubReleaseResources
 > Task :ai:extractReleaseAnnotations
 > Task :ai:mergeReleaseConsumerProguardFiles
 > Task :ai:mergeReleaseJavaResource
@@ -217,9 +215,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
 > Task :document:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease
@@ -229,11 +227,11 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :speech:writeReleaseLintModelMetadata
 > Task :terminal:lintVitalAnalyzeRelease
 > Task :terminal:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :search:lintVitalAnalyzeRelease
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -255,8 +253,10 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :workspace:lintVitalAnalyzeRelease
 > Task :ui:lintVitalAnalyzeRelease
 
-> Task :app:compileGithubReleaseKotlin FAILED
+> Task :app:compileGithubReleaseKotlin
 e: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/ai/tools/SubAgentTools.kt:367:26 Syntax error: Expecting member declaration.
+
+> Task :app:compileGithubReleaseKotlin FAILED
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/upstream/build/reports/problems/problems-report.html
 
@@ -461,7 +461,7 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Syntax e
 	... 2 more
 
 
-BUILD FAILED in 2m 40s
+BUILD FAILED in 3m 4s
 497 actionable tasks: 497 executed
 Configuration cache entry stored.
 ```
