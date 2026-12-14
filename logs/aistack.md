@@ -1,16 +1,16 @@
 # aistack
 
-- run: 49273044901, attempt 1
-- at: 2026-12-14T11:21:12Z
-- commit: a0582fd64dfd7605ff0a7e3b70d67c4da386b574
+- run: 49276660567, attempt 1
+- at: 2026-12-14T11:44:14Z
+- commit: 1a198fefc44c18567b5f48987d806bb10ac374eb
 - result: success
 
 ## resolve
 
 ```
-version code: 226
-version name: 3.4.0-a0582fd6
-release tag:  aistack/a0582fd6
+version code: 232
+version name: 3.4.0-1a198fef
+release tag:  aistack/1a198fef
 ```
 
 ## signing
@@ -42,27 +42,27 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :ui:bundleLibRuntimeToJarRelease
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
+> Task :app:processGithubReleaseMainManifest
 > Task :app:extractProguardFiles
 > Task :common:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
 > Task :material3:processReleaseJavaRes
-> Task :app:processGithubReleaseMainManifest
 > Task :mediagen:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
 > Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
+> Task :app:processGithubReleaseManifest
 > Task :web:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
-> Task :app:processGithubReleaseManifest
 > Task :app:processGithubReleaseManifestForPackage
 > Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeGithubReleaseStartupProfile
+> Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :ai:mergeReleaseAssets
-> Task :document:generateReleaseAssets UP-TO-DATE
 > Task :common:mergeReleaseAssets
+> Task :document:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :document:mergeReleaseAssets
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
@@ -70,19 +70,19 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
-> Task :search:mergeReleaseAssets
-> Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
+> Task :speech:generateReleaseAssets UP-TO-DATE
+> Task :search:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
-> Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :web:mergeReleaseAssets
-> Task :workspace:mergeReleaseAssets
+> Task :workspace:generateReleaseAssets UP-TO-DATE
+> Task :ui:mergeReleaseAssets
 > Task :ai:extractProguardFiles
+> Task :workspace:mergeReleaseAssets
 > Task :common:createFullJarRelease
 > Task :common:extractProguardFiles
 
@@ -114,61 +114,61 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/util/RequestLog.kt:39:9 Unused return value of 'runCatching'.
 
 > Task :app:mergeGithubReleaseAssets
-> Task :common:generateReleaseLintModel
-> Task :common:prepareLintJarForPublish
 > Task :app:compressGithubReleaseAssets
-> Task :common:extractDeepLinksForAarRelease
+> Task :common:prepareLintJarForPublish
 > Task :common:checkReleaseAarMetadata
 > Task :ai:processReleaseJavaRes
-> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:extractDeepLinksForAarRelease
 > Task :common:extractReleaseAnnotations
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:generateReleaseLintModel
 > Task :common:writeReleaseLintModelMetadata
 > Task :ai:prepareLintJarForPublish
 > Task :document:createFullJarRelease
 > Task :document:extractProguardFiles
+> Task :common:mergeReleaseJavaResource
 > Task :document:generateReleaseLintModel
 > Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
 > Task :common:syncReleaseLibJars
 > Task :common:bundleReleaseLocalLintAar
-> Task :material3:generateReleaseLintModel
+> Task :material3:createFullJarRelease
 > Task :material3:prepareLintJarForPublish
+> Task :material3:extractProguardFiles
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
 > Task :mediagen:prepareLintJarForPublish
 > Task :oauth:createFullJarRelease
+> Task :material3:generateReleaseLintModel
 > Task :oauth:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
-> Task :oauth:generateReleaseLintModel
 > Task :search:extractProguardFiles
 > Task :search:prepareLintJarForPublish
-> Task :speech:extractProguardFiles
 > Task :speech:createFullJarRelease
+> Task :speech:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
-> Task :terminal:generateReleaseLintModel
-> Task :terminal:prepareLintJarForPublish
-> Task :ui:createFullJarRelease
-> Task :ui:extractProguardFiles
-> Task :speech:generateReleaseLintModel
-> Task :ui:prepareLintJarForPublish
-> Task :web:createFullJarRelease
-> Task :web:extractProguardFiles
-> Task :web:generateReleaseLintModel
 > Task :ai:compileReleaseJavaWithJavac
-> Task :web:prepareLintJarForPublish
+> Task :terminal:generateReleaseLintModel
 > Task :ai:mergeReleaseGeneratedProguardFiles
 > Task :ai:exportReleaseConsumerProguardFiles
 > Task :ai:bundleLibCompileToJarRelease
 > Task :ai:bundleLibRuntimeToJarRelease
+> Task :speech:generateReleaseLintModel
 > Task :ai:generateReleaseLintVitalModel
-> Task :ui:generateReleaseLintModel
 > Task :ai:createFullJarRelease
 > Task :ai:generateReleaseLintModel
+> Task :terminal:prepareLintJarForPublish
+> Task :ui:createFullJarRelease
+> Task :ui:extractProguardFiles
+> Task :ui:generateReleaseLintModel
+> Task :ui:prepareLintJarForPublish
+> Task :web:createFullJarRelease
+> Task :web:extractProguardFiles
+> Task :web:generateReleaseLintModel
+> Task :web:prepareLintJarForPublish
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
@@ -180,8 +180,8 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :ai:extractDeepLinksForAarRelease
 > Task :ai:extractReleaseAnnotations
 > Task :ai:mergeReleaseConsumerProguardFiles
-> Task :app:mergeGithubReleaseResources
 > Task :ai:mergeReleaseJavaResource
+> Task :app:mergeGithubReleaseResources
 > Task :ai:syncReleaseLibJars
 > Task :ai:bundleReleaseLocalLintAar
 > Task :web:checkReleaseAarMetadata
@@ -248,7 +248,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
 > Task :ai:writeReleaseLintModelMetadata
-> Task :app:processGithubReleaseResources
 
 > Task :search:compileReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/rerere/search/GrokSearchService.kt:136:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
@@ -266,7 +265,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :search:mergeReleaseGeneratedProguardFiles
 > Task :search:exportReleaseConsumerProguardFiles
 > Task :search:bundleLibCompileToJarRelease
-> Task :common:lintVitalAnalyzeRelease
+> Task :app:processGithubReleaseResources
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :search:processReleaseJavaRes
 > Task :search:createFullJarRelease
@@ -275,12 +274,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :search:mergeReleaseJavaResource
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
+> Task :common:lintVitalAnalyzeRelease
 > Task :document:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :mediagen:lintVitalAnalyzeRelease
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease
@@ -292,7 +293,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -418,14 +418,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 > Task :app:optimizeGithubReleaseResources
 > Task :app:mergeGithubReleaseComposeMapping
 > Task :app:compileGithubReleaseArtProfile
+> Task :app:uploadCrashlyticsMappingFileGithubRelease
 > Task :app:packageGithubRelease
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
-> Task :app:uploadCrashlyticsMappingFileGithubRelease
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 7m 15s
+BUILD SUCCESSFUL in 9m 42s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -433,6 +433,6 @@ Configuration cache entry stored.
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/a0582fd6
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/1a198fef
 ```
 
