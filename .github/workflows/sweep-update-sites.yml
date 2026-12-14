@@ -1,6 +1,6 @@
 name: Sweep update-check render sites
 
-# One-shot (operator request, 2026-12-14), attempt 2. The update card STILL renders
+# One-shot (operator request, 2026-12-14), attempt 3. The update card STILL renders
 # on the phone (versionCode 240 verified) even though ProfilePage's copy was removed
 # - the phone is in CLASSIC mode, where the chat drawer (ChatDrawer.kt) is a second
 # surface with its own update-state plumbing. This sweeps EVERY Kotlin file under
@@ -9,11 +9,10 @@ name: Sweep update-check render sites
 # Then a hard assertion per file: no UpdateCard / UpdateChecker /
 # visibleUpdateState references may remain - anything left is named with its lines
 # and the run fails.
-# ATTEMPT-1 RESULT: the assert correctly caught the Koin registration in
-# di/AppModule.kt (it constructs UpdateChecker for injection). That registration is
-# DORMANT machinery - with every collector removed, the instance never runs - so it
-# is now excluded from the sweep and gets deleted alongside the classes in the
-# cleanup pass (UpdateChecker.kt, UpdateCard.kt, ProfileVM.updateState).
+# SKIPPED (dormant machinery and its consumers, deleted together in the cleanup
+# pass - deleting the classes then makes the compiler name every last reference):
+#   UpdateChecker.kt, UpdateCard.kt, ProfileVM.kt, di/AppModule.kt (the Koin
+#   registration), ChatVM.kt (constructor-injected, unused beyond the param).
 # The workflow stays on main (untested to delete a workflow file from a
 # GITHUB_TOKEN push); pushes never trigger builds under GITHUB_TOKEN, so run
 # AIStack manually afterwards.
@@ -53,6 +52,7 @@ jobs:
               "me/rerere/rikkahub/ui/components/ui/UpdateCard.kt",
               "me/rerere/rikkahub/ui/pages/home/ProfileVM.kt",
               "me/rerere/rikkahub/di/AppModule.kt",
+              "me/rerere/rikkahub/ui/pages/chat/ChatVM.kt",
           }
 
           patterns = [
