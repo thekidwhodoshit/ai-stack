@@ -4,6 +4,7 @@ import android.content.ClipData
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,7 +44,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -117,7 +118,7 @@ fun SettingThemePage(vm: SettingVM = koinViewModel()) {
             )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = CustomColors.topBarColors.containerColor
+        containerColor = CustomColors.topBarColors.containerColor,
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -555,16 +556,18 @@ private fun ColorPickerRow(
     val hsl = remember(color) {
         FloatArray(3).also { ColorUtils.colorToHSL(color.toArgb(), it) }
     }
-    var hue by remember(color) { mutableFloatStateOf(hsl[0]) }
-    var saturation by remember(color) { mutableFloatStateOf(hsl[1]) }
-    var lightness by remember(color) { mutableFloatStateOf(hsl[2]) }
+    // SliderState holds the thumb position; keyed on color so a value picked from the
+    // HSL text field re-seeds the sliders exactly like the old float states did.
+    val hueState = remember(color) { SliderState(hsl[0], trackRange = 0f..360f) }
+    val saturationState = remember(color) { SliderState(hsl[1], trackRange = 0f..1f) }
+    val lightnessState = remember(color) { SliderState(hsl[2], trackRange = 0f..1f) }
     var hslCode by remember(color) { mutableStateOf(formatHslCode(hsl[0], hsl[1], hsl[2])) }
     var hslCodeError by remember(color) { mutableStateOf(false) }
 
     fun updateColor(newHue: Float, newSaturation: Float, newLightness: Float) {
-        hue = newHue
-        saturation = newSaturation
-        lightness = newLightness
+        hueState.value = newHue
+        saturationState.value = newSaturation
+        lightnessState.value = newLightness
         hslCode = formatHslCode(newHue, newSaturation, newLightness)
         hslCodeError = false
         onColorChange(Color(ColorUtils.HSLToColor(floatArrayOf(newHue, newSaturation, newLightness))))
@@ -588,33 +591,33 @@ private fun ColorPickerRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("H", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(16.dp))
                     Slider(
-                        value = hue,
+                        state = hueState,
                         onValueChange = {
-                            updateColor(it, saturation, lightness)
+                            hueState.value = it
+                            updateColor(it, saturationState.value, lightnessState.value)
                         },
-                        valueRange = 0f..360f,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("S", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(16.dp))
                     Slider(
-                        value = saturation,
+                        state = saturationState,
                         onValueChange = {
-                            updateColor(hue, it, lightness)
+                            saturationState.value = it
+                            updateColor(hueState.value, it, lightnessState.value)
                         },
-                        valueRange = 0f..1f,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("L", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(16.dp))
                     Slider(
-                        value = lightness,
+                        state = lightnessState,
                         onValueChange = {
-                            updateColor(hue, saturation, it)
+                            lightnessState.value = it
+                            updateColor(hueState.value, saturationState.value, it)
                         },
-                        valueRange = 0f..1f,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -628,9 +631,9 @@ private fun ColorPickerRow(
                 val parsedHsl = parseHslCode(value)
                 hslCodeError = parsedHsl == null
                 if (parsedHsl != null) {
-                    hue = parsedHsl[0]
-                    saturation = parsedHsl[1]
-                    lightness = parsedHsl[2]
+                    hueState.value = parsedHsl[0]
+                    saturationState.value = parsedHsl[1]
+                    lightnessState.value = parsedHsl[2]
                     onColorChange(Color(ColorUtils.HSLToColor(parsedHsl)))
                 }
             },
@@ -726,7 +729,7 @@ private fun ColorSwatch(color: Color, label: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -190,15 +191,19 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                                 CardGroupValue("${(settings.autoCompressThreshold * 100).roundToInt()}%")
                             },
                         ) {
-                            Slider(
+                            val autoCompressState = rememberSliderState(
                                 value = settings.autoCompressThreshold,
+                                steps = 8,
+                                trackRange = AUTO_COMPRESS_THRESHOLD_RANGE,
+                            )
+                            Slider(
+                                state = autoCompressState,
                                 onValueChange = {
+                                    autoCompressState.value = it
                                     // 按 5% 取整，避免浮点误差存成 0.79999995 之类的值
                                     val value = (it * 20).roundToInt() / 20f
                                     vm.updateSettings { latest -> latest.copy(autoCompressThreshold = value) }
                                 },
-                                valueRange = AUTO_COMPRESS_THRESHOLD_RANGE,
-                                steps = 8,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -306,12 +311,16 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                             headlineContent = { Text(stringResource(R.string.setting_display_page_paste_long_text_threshold_title)) },
                             trailingContent = { CardGroupValue("${displaySetting.pasteLongTextThreshold}") },
                         ) {
-                            Slider(
+                            val pasteLongState = rememberSliderState(
                                 value = displaySetting.pasteLongTextThreshold.toFloat(),
+                                trackRange = 100f..10000f,
+                            )
+                            Slider(
+                                state = pasteLongState,
                                 onValueChange = {
+                                    pasteLongState.value = it
                                     updateDisplaySetting(displaySetting.copy(pasteLongTextThreshold = it.toInt()))
                                 },
-                                valueRange = 100f..10000f,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -332,13 +341,17 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                             headlineContent = { Text(stringResource(R.string.setting_display_page_volume_key_scroll_ratio)) },
                             trailingContent = { CardGroupValue("${(displaySetting.volumeKeyScrollRatio * 100).toInt()}%") },
                         ) {
-                            Slider(
+                            val volumeKeyState = rememberSliderState(
                                 value = displaySetting.volumeKeyScrollRatio,
+                                steps = 2,
+                                trackRange = 0.25f..1.0f,
+                            )
+                            Slider(
+                                state = volumeKeyState,
                                 onValueChange = {
+                                    volumeKeyState.value = it
                                     updateDisplaySetting(displaySetting.copy(volumeKeyScrollRatio = it))
                                 },
-                                valueRange = 0.25f..1.0f,
-                                steps = 2,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -355,9 +368,15 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                         supportingContent = { Text(stringResource(R.string.setting_tts_page_default_playback_speed_description)) },
                         trailingContent = { CardGroupValue("x${"%.1f".format(ttsPlaybackSpeed)}") },
                     ) {
-                        Slider(
+                        val ttsSpeedState = rememberSliderState(
                             value = ttsPlaybackSpeed,
+                            steps = 14,
+                            trackRange = 0.5f..2.0f,
+                        )
+                        Slider(
+                            state = ttsSpeedState,
                             onValueChange = {
+                                ttsSpeedState.value = it
                                 ttsPlaybackSpeed = (it * 10).roundToInt() / 10f
                             },
                             onValueChangeFinished = {
@@ -365,8 +384,6 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                                     it.copy(defaultTTSPlaybackSpeed = ttsPlaybackSpeed)
                                 }
                             },
-                            valueRange = 0.5f..2.0f,
-                            steps = 14,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
