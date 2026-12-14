@@ -1,7 +1,7 @@
 # aistack
 
-- run: 49211339750, attempt 1
-- at: 2026-12-14T04:27:12Z
+- run: 49218090415, attempt 1
+- at: 2026-12-14T05:27:14Z
 - upstream tag: 3.4.0
 - result: success
 
@@ -10,8 +10,8 @@
 ```
 upstream tag: 3.4.0
 upstream commit: 077924ae2cb4057fb8821e741bf5beb6970af5de
-patch id:    pbd1e5ac0
-release tag: aistack/3.4.0-pbd1e5ac0
+patch id:    p54a37867
+release tag: aistack/3.4.0-p54a37867
 ```
 
 ## patch
@@ -36,17 +36,17 @@ patches applied:
  ai/src/main/java/me/rerere/ai/util/RequestLog.kt   |  31 ++++++
  app/build.gradle.kts                               |   4 +-
  app/src/main/AndroidManifest.xml                   |   4 +-
- .../main/java/me/rerere/rikkahub/RouteActivity.kt  | 104 ++++++++++++++++++++-
+ .../main/java/me/rerere/rikkahub/RouteActivity.kt  | 109 ++++++++++++++++++++-
  .../rikkahub/data/ai/tools/ChatToolFactory.kt      |  56 ++++++++++-
  .../rikkahub/data/datastore/PreferencesStore.kt    |  11 +++
  .../me/rerere/rikkahub/data/datastore/Settings.kt  |  10 ++
  .../rikkahub/data/datastore/SettingsFields.kt      |  11 +++
  .../me/rerere/rikkahub/data/model/Assistant.kt     |  46 +++++++++
- .../pages/assistant/detail/AssistantBasicPage.kt   |  21 -----
+ .../pages/assistant/detail/AssistantBasicPage.kt   |  21 ----
  .../pages/assistant/detail/AssistantDetailPage.kt  |  14 +++
  .../rikkahub/ui/pages/setting/SettingPage.kt       |   7 ++
- .../pages/setting/SettingPreferencesGeneralPage.kt |  64 +++++++++++++
- 14 files changed, 366 insertions(+), 27 deletions(-)
+ .../pages/setting/SettingPreferencesGeneralPage.kt |  64 ++++++++++++
+ 14 files changed, 371 insertions(+), 27 deletions(-)
 ```
 
 ## signing
@@ -64,25 +64,20 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 ## assemble
 
 ```
-> Task :oauth:extractDeepLinksRelease
-> Task :mediagen:processReleaseManifest
-> Task :search:extractDeepLinksRelease
-> Task :oauth:processReleaseManifest
-> Task :speech:extractDeepLinksRelease
+> Task :speech:processReleaseManifest
 > Task :search:processReleaseManifest
 > Task :terminal:extractDeepLinksRelease
-> Task :terminal:processReleaseManifest
-> Task :speech:processReleaseManifest
 > Task :ui:extractDeepLinksRelease
-> Task :web:extractDeepLinksRelease
 > Task :ui:processReleaseManifest
+> Task :terminal:processReleaseManifest
+> Task :web:extractDeepLinksRelease
 > Task :workspace:extractDeepLinksRelease
-> Task :workspace:processReleaseManifest
 > Task :web:processReleaseManifest
 > Task :common:mapReleaseSourceSetPaths
 > Task :common:compileReleaseLibraryResources
 > Task :document:mapReleaseSourceSetPaths
 > Task :document:compileReleaseLibraryResources
+> Task :workspace:processReleaseManifest
 > Task :material3:mapReleaseSourceSetPaths
 > Task :material3:compileReleaseLibraryResources
 > Task :mediagen:mapReleaseSourceSetPaths
@@ -91,6 +86,11 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :oauth:compileReleaseLibraryResources
 > Task :search:mapReleaseSourceSetPaths
 > Task :search:compileReleaseLibraryResources
+> Task :ai:compileReleaseJavaWithJavac
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
 > Task :speech:mapReleaseSourceSetPaths
 > Task :speech:compileReleaseLibraryResources
 > Task :terminal:mapReleaseSourceSetPaths
@@ -122,6 +122,7 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
 > Task :web:processReleaseJavaRes
+> Task :app:processGithubReleaseMainManifest
 > Task :workspace:processReleaseJavaRes
 > Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
@@ -136,39 +137,38 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
+> Task :app:processGithubReleaseManifest
 > Task :oauth:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
+> Task :app:processGithubReleaseManifestForPackage
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
+> Task :terminal:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
-> Task :web:mergeReleaseAssets
+> Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :workspace:mergeReleaseAssets
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
-> Task :app:processGithubReleaseManifestForPackage
+> Task :web:mergeReleaseAssets
 > Task :ai:extractProguardFiles
 > Task :common:createFullJarRelease
 > Task :common:extractProguardFiles
 > Task :app:mergeGithubReleaseAssets
-> Task :common:generateReleaseLintModel
-> Task :common:prepareLintJarForPublish
 > Task :app:compressGithubReleaseAssets
+> Task :common:prepareLintJarForPublish
 > Task :common:checkReleaseAarMetadata
 > Task :common:extractDeepLinksForAarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :common:mergeReleaseConsumerProguardFiles
 > Task :common:extractReleaseAnnotations
-> Task :common:writeReleaseLintModelMetadata
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:generateReleaseLintModel
 > Task :common:mergeReleaseJavaResource
 > Task :common:syncReleaseLibJars
 > Task :common:bundleReleaseLocalLintAar
+> Task :ai:generateReleaseLintVitalModel
 > Task :ai:prepareLintJarForPublish
+> Task :common:writeReleaseLintModelMetadata
 > Task :ai:createFullJarRelease
 > Task :ai:generateReleaseLintModel
 > Task :document:createFullJarRelease
@@ -185,7 +185,6 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :mediagen:prepareLintJarForPublish
 > Task :oauth:createFullJarRelease
 > Task :oauth:extractProguardFiles
-> Task :app:mergeGithubReleaseResources
 > Task :oauth:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
 > Task :search:extractProguardFiles
@@ -200,6 +199,7 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
+> Task :app:mergeGithubReleaseResources
 > Task :ui:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
@@ -312,11 +312,12 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :search:bundleReleaseLocalLintAar
 > Task :common:lintVitalAnalyzeRelease
 > Task :document:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :mediagen:lintVitalAnalyzeRelease
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease
@@ -324,7 +325,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :speech:writeReleaseLintModelMetadata
 > Task :terminal:lintVitalAnalyzeRelease
 > Task :terminal:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
 > Task :search:lintVitalAnalyzeRelease
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
@@ -354,8 +354,8 @@ w: Opt-in requirement marker 'androidx.navigation3.runtime.ExperimentalNavigatio
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/github/java/me/rerere/rikkahub/phoneuse/GestureIndicator.kt:70:9 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/github/java/me/rerere/rikkahub/phoneuse/PhoneUseAccessibilityService.kt:116:62 'var isChecked: Boolean' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/RikkaHubApp.kt:198:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/RouteActivity.kt:232:33 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.ExperimentalCoilApi' or '@OptIn(coil3.annotation.ExperimentalCoilApi::class)'
-w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/RouteActivity.kt:234:55 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.ExperimentalCoilApi' or '@OptIn(coil3.annotation.ExperimentalCoilApi::class)'
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/RouteActivity.kt:233:33 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.ExperimentalCoilApi' or '@OptIn(coil3.annotation.ExperimentalCoilApi::class)'
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/RouteActivity.kt:235:55 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.ExperimentalCoilApi' or '@OptIn(coil3.annotation.ExperimentalCoilApi::class)'
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/CalendarTool.kt:433:5 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/CalendarTool.kt:434:5 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/CalendarTool.kt:435:5 Unused return value of 'runCatching'.
@@ -439,9 +439,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/web/routes/FilesRoutes.kt:69:26 'val dispose: () -> Unit' is deprecated. Use release instead.
 
 > Task :app:processGithubReleaseJavaRes
-> Task :app:mergeGithubReleaseJavaResource
 > Task :app:compileGithubReleaseJavaWithJavac
 > Task :app:mergeGithubReleaseGeneratedProguardFiles
+> Task :app:mergeGithubReleaseJavaResource
 > Task :app:generateGithubReleaseLintVitalReportModel
 > Task :app:expandGithubReleaseArtProfileWildcards
 > Task :app:produceGithubReleaseComposeMapping
@@ -461,7 +461,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rere
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/upstream/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 7m 31s
+BUILD SUCCESSFUL in 10m 1s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -469,6 +469,6 @@ Configuration cache entry stored.
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/3.4.0-pbd1e5ac0
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/3.4.0-p54a37867
 ```
 
