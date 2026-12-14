@@ -1,7 +1,7 @@
 # aistack
 
-- run: 49195111439, attempt 1
-- at: 2026-12-14T02:07:08Z
+- run: 49201932132, attempt 1
+- at: 2026-12-14T03:05:44Z
 - upstream tag: 3.4.0
 - result: success
 
@@ -10,8 +10,8 @@
 ```
 upstream tag: 3.4.0
 upstream commit: 077924ae2cb4057fb8821e741bf5beb6970af5de
-patch id:    pbf00ba27
-release tag: aistack/3.4.0-pbf00ba27
+patch id:    pda361f7b
+release tag: aistack/3.4.0-pda361f7b
 ```
 
 ## patch
@@ -64,39 +64,6 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 ## assemble
 
 ```
-> Task :oauth:extractDeepLinksRelease
-> Task :mediagen:processReleaseManifest
-> Task :search:extractDeepLinksRelease
-> Task :oauth:processReleaseManifest
-> Task :speech:extractDeepLinksRelease
-> Task :search:processReleaseManifest
-> Task :terminal:extractDeepLinksRelease
-> Task :speech:processReleaseManifest
-> Task :ui:extractDeepLinksRelease
-> Task :terminal:processReleaseManifest
-> Task :ui:processReleaseManifest
-> Task :web:extractDeepLinksRelease
-> Task :workspace:extractDeepLinksRelease
-> Task :web:processReleaseManifest
-> Task :common:mapReleaseSourceSetPaths
-> Task :common:compileReleaseLibraryResources
-> Task :document:mapReleaseSourceSetPaths
-> Task :workspace:processReleaseManifest
-> Task :document:compileReleaseLibraryResources
-> Task :material3:mapReleaseSourceSetPaths
-> Task :material3:compileReleaseLibraryResources
-> Task :mediagen:mapReleaseSourceSetPaths
-> Task :mediagen:compileReleaseLibraryResources
-> Task :oauth:mapReleaseSourceSetPaths
-> Task :oauth:compileReleaseLibraryResources
-> Task :search:mapReleaseSourceSetPaths
-> Task :search:compileReleaseLibraryResources
-> Task :speech:mapReleaseSourceSetPaths
-> Task :speech:compileReleaseLibraryResources
-> Task :terminal:mapReleaseSourceSetPaths
-> Task :terminal:compileReleaseLibraryResources
-> Task :ui:mapReleaseSourceSetPaths
-> Task :ui:compileReleaseLibraryResources
 > Task :web:mapReleaseSourceSetPaths
 > Task :web:compileReleaseLibraryResources
 > Task :workspace:mapReleaseSourceSetPaths
@@ -106,78 +73,101 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :material3:bundleLibRuntimeToJarRelease
 > Task :mediagen:bundleLibRuntimeToJarRelease
 > Task :oauth:bundleLibRuntimeToJarRelease
-> Task :app:processGithubReleaseMainManifest
 > Task :speech:bundleLibRuntimeToJarRelease
 > Task :terminal:bundleLibRuntimeToJarRelease
 > Task :ui:bundleLibRuntimeToJarRelease
 > Task :web:bundleLibRuntimeToJarRelease
-> Task :app:processGithubReleaseManifest
 > Task :workspace:bundleLibRuntimeToJarRelease
-> Task :app:processGithubReleaseManifestForPackage
 > Task :app:extractProguardFiles
 > Task :common:processReleaseJavaRes
-> Task :ai:processReleaseJavaRes
-> Task :material3:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
+> Task :material3:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
-> Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :speech:processReleaseJavaRes
+> Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
-> Task :workspace:processReleaseJavaRes
 > Task :web:processReleaseJavaRes
+> Task :workspace:processReleaseJavaRes
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeGithubReleaseStartupProfile
-> Task :document:generateReleaseAssets UP-TO-DATE
 > Task :common:mergeReleaseAssets
-> Task :material3:generateReleaseAssets UP-TO-DATE
+> Task :document:generateReleaseAssets UP-TO-DATE
 > Task :document:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :material3:mergeReleaseAssets
-> Task :oauth:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
-> Task :search:generateReleaseAssets UP-TO-DATE
+> Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
+> Task :search:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
-> Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
+> Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
+> Task :ui:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
 > Task :web:mergeReleaseAssets
-> Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :ai:extractProguardFiles
 > Task :workspace:mergeReleaseAssets
-> Task :common:createFullJarRelease
-> Task :common:extractProguardFiles
 > Task :app:mergeGithubReleaseAssets
-> Task :common:generateReleaseLintModel
-> Task :common:prepareLintJarForPublish
+> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
 > Task :app:compressGithubReleaseAssets
+> Task :ai:extractProguardFiles
+> Task :app:processGithubReleaseManifestForPackage
+> Task :common:extractProguardFiles
+> Task :common:createFullJarRelease
+> Task :common:prepareLintJarForPublish
 > Task :common:checkReleaseAarMetadata
 > Task :common:extractDeepLinksForAarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :common:mergeReleaseConsumerProguardFiles
 > Task :common:extractReleaseAnnotations
-> Task :common:writeReleaseLintModelMetadata
-> Task :ai:prepareLintJarForPublish
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
-> Task :document:createFullJarRelease
-> Task :document:extractProguardFiles
+> Task :common:mergeReleaseConsumerProguardFiles
 > Task :common:mergeReleaseJavaResource
-> Task :document:generateReleaseLintModel
-> Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
+
+> Task :ai:compileReleaseKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:258:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:261:40 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:314:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:317:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:153:41 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:222:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:225:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt:112:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt:119:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:73:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:76:40 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:163:82 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:166:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:211:60 Redundant call of conversion method.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:225:82 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:296:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:350:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/Message.kt:303:30 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/Message.kt:304:30 'data class ToolResult : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/Message.kt:305:30 'data object Search : UIMessagePart' is deprecated. Deprecated.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:26 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:37 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:141:20 'constructor(toolCallId: String, toolName: String, arguments: String, approvalState: ToolApprovalState = ..., metadata: JsonObject? = ...): UIMessagePart.ToolCall' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/util/ErrorParser.kt:46:9 'when' is exhaustive so 'else' is redundant here.
+w: file:///home/runner/work/ai-stack/ai-stack/upstream/ai/src/main/java/me/rerere/ai/util/RequestLog.kt:39:9 Unused return value of 'runCatching'.
+
 > Task :common:syncReleaseLibJars
 > Task :common:bundleReleaseLocalLintAar
-> Task :material3:generateReleaseLintModel
+> Task :common:writeReleaseLintModelMetadata
+> Task :ai:prepareLintJarForPublish
+> Task :document:createFullJarRelease
+> Task :document:extractProguardFiles
+> Task :common:generateReleaseLintModel
+> Task :document:generateReleaseLintModel
+> Task :document:prepareLintJarForPublish
+> Task :material3:extractProguardFiles
+> Task :material3:createFullJarRelease
 > Task :material3:prepareLintJarForPublish
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
@@ -191,24 +181,34 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :search:prepareLintJarForPublish
 > Task :speech:createFullJarRelease
 > Task :speech:extractProguardFiles
-> Task :speech:generateReleaseLintModel
+> Task :ai:processReleaseJavaRes
+> Task :material3:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
 > Task :terminal:generateReleaseLintModel
 > Task :terminal:prepareLintJarForPublish
+> Task :speech:generateReleaseLintModel
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
-> Task :ui:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
-> Task :web:prepareLintJarForPublish
+> Task :ui:generateReleaseLintModel
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
+> Task :ai:compileReleaseJavaWithJavac
 > Task :workspace:prepareLintJarForPublish
+> Task :web:prepareLintJarForPublish
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :ai:generateReleaseLintVitalModel
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease
 > Task :app:mergeGithubReleaseResources
@@ -284,6 +284,7 @@ placeholder written; package_name must match the patched applicationId (dev.aist
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
 > Task :ai:writeReleaseLintModelMetadata
+> Task :app:processGithubReleaseResources
 
 > Task :search:compileReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/rerere/search/GrokSearchService.kt:136:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
@@ -301,7 +302,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :search:mergeReleaseGeneratedProguardFiles
 > Task :search:exportReleaseConsumerProguardFiles
 > Task :search:bundleLibCompileToJarRelease
-> Task :app:processGithubReleaseResources
+> Task :common:lintVitalAnalyzeRelease
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :search:processReleaseJavaRes
 > Task :search:createFullJarRelease
@@ -310,14 +311,12 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :search:mergeReleaseJavaResource
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
-> Task :common:lintVitalAnalyzeRelease
 > Task :document:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
 > Task :mediagen:lintVitalAnalyzeRelease
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease
@@ -329,6 +328,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/search/src/main/java/me/r
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -439,9 +439,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rerere/rikkahub/web/routes/FilesRoutes.kt:69:26 'val dispose: () -> Unit' is deprecated. Use release instead.
 
 > Task :app:processGithubReleaseJavaRes
+> Task :app:mergeGithubReleaseJavaResource
 > Task :app:compileGithubReleaseJavaWithJavac
 > Task :app:mergeGithubReleaseGeneratedProguardFiles
-> Task :app:mergeGithubReleaseJavaResource
 > Task :app:generateGithubReleaseLintVitalReportModel
 > Task :app:expandGithubReleaseArtProfileWildcards
 > Task :app:produceGithubReleaseComposeMapping
@@ -454,14 +454,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/upstream/app/src/main/java/me/rere
 > Task :app:optimizeGithubReleaseResources
 > Task :app:mergeGithubReleaseComposeMapping
 > Task :app:compileGithubReleaseArtProfile
-> Task :app:uploadCrashlyticsMappingFileGithubRelease
 > Task :app:packageGithubRelease
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
+> Task :app:uploadCrashlyticsMappingFileGithubRelease
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/upstream/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 8m 35s
+BUILD SUCCESSFUL in 7m 9s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -469,6 +469,6 @@ Configuration cache entry stored.
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/3.4.0-pbf00ba27
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/3.4.0-pda361f7b
 ```
 
