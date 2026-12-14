@@ -1,0 +1,349 @@
+name: AIStack
+
+# Builds THIS repo. AIStack is a fork: upstream rikkahub 3.4.0 (commit 077924ae)
+# was vendored into rikkahub/ as a subtree on 2026-12-14 (3130e737) and the old
+# apply-compat.sh edits landed as committed source (542c08e6). No patch step -
+# what is on main is what ships.
+#
+# TRIGGERS: manual dispatch ONLY. No push trigger, no cron - the operator runs
+# this workflow when a build is wanted (operator decision, 2026-12-14: bot-push
+# runs never fire under GITHUB_TOKEN, and silent triggers are unreliable).
+#
+# UPSTREAM GATE: UPSTREAM_BASE_TAG is the upstream release this fork is vendored
+# on, assigned by the operator and bumped ONLY during a deliberate vendor sync.
+# Every run resolves upstream's newest semver tag and compares: match -> build;
+# mismatch -> the run fails instantly with the versions named. Upstream drift
+# becomes a loud, deliberate decision, never a silent skip or an auto-sync.
+#
+# Build identity: versionCode = 232 + commits on this history (the history was
+# re-identified on 2026-12-14 as a single operator-authored root commit; 232 is
+# the last versionCode of the pre-rewrite history), versionName =
+# 3.4.0-<short sha>. Both are injected as Gradle properties - the
+# app/build.gradle.kts reads them with upstream defaults as fallbacks.
+#
+# Build steps follow mainline's daily-build.yml: JetBrains JDK 21, pnpm 11 +
+# Node 22 with the web-ui dependencies installed before Gradle (the :web
+# module's preBuild runs `pnpm run build`), then a plain
+# `:app:assembleGithubRelease`. The google-services.json is a placeholder
+# naming dev.aistack; nothing uploads anywhere.
+
+on:
+  workflow_dispatch:
+
+env:
+  # The upstream release this fork is vendored on. Bump ONLY during a deliberate
+  # vendor sync (subtree merge from rikkahub/rikkahub), never to silence the gate.
+  UPSTREAM_BASE_TAG: "3.4.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aistack
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Assemble, release
+    # Pinned off ubuntu-latest while the 26.04 migration plays out (three runs on
+    # 2026-12-13 died in Gradle 9.6.0's Kotlin-DSL evaluation on 26.04 runners).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Check out this repo (full history - versionCode counts commits)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the build identity + gate on upstream drift
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_BASE_TAG: ${{ env.UPSTREAM_BASE_TAG }}
+        run: |
+          {
+            # The upstream gate: this fork is vendored on UPSTREAM_BASE_TAG. If
+            # upstream's newest semver tag differs, fail here - syncing is a
+            # deliberate subtree merge, never a side effect of a build.
+            newest="$(git ls-remote --tags https://github.com/rikkahub/rikkahub.git \
+              | awk '{print $2}' | sed 's|refs/tags/||' | grep -v '\^{}' \
+              | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -n1)"
+            echo "upstream base:   $UPSTREAM_BASE_TAG"
+            echo "upstream newest: ${newest:-none}"
+            if [ -z "$newest" ]; then
+              echo "::error::no mainline release tag found; cannot gate"
+              exit 1
+            fi
+            if [ "$newest" != "$UPSTREAM_BASE_TAG" ]; then
+              echo "::error::upstream moved: newest mainline tag is $newest, this workflow pins $UPSTREAM_BASE_TAG - vendor-sync first, then bump UPSTREAM_BASE_TAG in this workflow"
+              exit 1
+            fi
+
+            shortsha="$(git rev-parse --short HEAD)"
+            # History was re-identified on 2026-12-14 (single operator-authored root
+            # commit; upstream authorship stays out of the contributor graph per
+            # operator preference, credited in README). 232 is the last versionCode
+            # of the pre-rewrite history, so this only ever climbs above every build
+            # the device has installed.
+            version_code=$((232 + $(git rev-list --count HEAD)))
+            version_name="3.4.0-$shortsha"
+            release="aistack/$shortsha"
+            if gh release view "$release" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "already published for this commit; nothing to do"
+            else
+              echo "skip=false" >> "$GITHUB_OUTPUT"
+            fi
+            echo "version code: $version_code"
+            echo "version name: $version_name"
+            echo "release tag:  $release"
+            echo "shortsha=$shortsha" >> "$GITHUB_OUTPUT"
+            echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+            echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+            echo "release=$release" >> "$GITHUB_OUTPUT"
+          } > "$RUNNER_TEMP/resolve.log" 2>&1
+          cat "$RUNNER_TEMP/resolve.log"
+
+      - name: Set up JDK 21
+        if: steps.version.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: jetbrains
+          java-version: '21'
+        env:
+          # The jetbrains installer queries the GitHub API for versions; without
+          # a token it gets rate-limited on busy runners.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up pnpm
+        if: steps.version.outputs.skip != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Set up Node
+        if: steps.version.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: rikkahub/web-ui/pnpm-lock.yaml
+
+      # gradle's buildWebUi task only runs `pnpm run build`, not install, so the
+      # dependencies must be in place before Gradle runs. bun.lock is committed
+      # upstream, but mainline's own CI builds the bundle with pnpm only.
+      - name: Install web-ui dependencies
+        if: steps.version.outputs.skip != 'true'
+        working-directory: rikkahub/web-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Gradle cache
+        if: steps.version.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ steps.version.outputs.shortsha }}-${{ hashFiles('rikkahub/**/*.gradle*', 'rikkahub/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Restore the signing key
+        if: steps.version.outputs.skip != 'true'
+        working-directory: rikkahub
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          {
+            # No throwaway key: an APK signed with a different key cannot install
+            # over the previous build, which turns every release into a wipe and
+            # a restore.
+            if [ -z "${KEYSTORE_B64:-}" ]; then
+              echo "::error::SIGNING_KEYSTORE_B64 is unset; refusing to build an uninstallable APK"
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "storeFile=$RUNNER_TEMP/release.keystore"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > local.properties
+            echo "signing key restored"
+          } > "$RUNNER_TEMP/signing.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/signing.log"
+          exit $status
+
+      - name: Write the google-services placeholder
+        if: steps.version.outputs.skip != 'true'
+        working-directory: rikkahub
+        run: |
+          {
+            cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "aistack-placeholder",
+              "storage_bucket": "aistack-placeholder.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "dev.aistack"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  { "current_key": "AIzaSyA0000000000000000000000000000000000" }
+                ],
+                "services": {
+                  "appinvite_service": { "other_platform_oauth_client": [] }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+            echo "placeholder written; package_name must match the applicationId (dev.aistack) or the google-services plugin fails"
+          } > "$RUNNER_TEMP/gservices.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/gservices.log"
+          exit $status
+
+      - name: Assemble the GitHub release APK
+        if: steps.version.outputs.skip != 'true'
+        timeout-minutes: 45
+        working-directory: rikkahub
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          {
+            chmod +x ./gradlew
+            ./gradlew --stacktrace \
+              "-PaistackVersionCode=$VERSION_CODE" \
+              "-PaistackVersionName=$VERSION_NAME" \
+              :app:assembleGithubRelease
+          } > "$RUNNER_TEMP/assemble.log" 2>&1
+          status=$?
+          # A Gradle build log is megabytes; the error is in the tail, and the
+          # full log stays in the run.
+          tail -n 200 "$RUNNER_TEMP/assemble.log"
+          exit $status
+
+      - name: Publish the release
+        if: steps.version.outputs.skip != 'true'
+        working-directory: rikkahub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHORTSHA: ${{ steps.version.outputs.shortsha }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          {
+            apk="$(find app/build/outputs/apk/github/release -name '*.apk' | grep -i universal | head -n1)"
+            if [ -z "$apk" ]; then
+              apk="$(find app/build/outputs/apk/github/release -name '*.apk' | head -n1)"
+            fi
+            [ -n "$apk" ] || { echo "::error::no APK produced"; exit 1; }
+            mkdir -p ../dist
+            cp "$apk" "../dist/aistack-${VERSION_NAME}.apk"
+            # AGPL corresponding source: the complete tree this APK was built from,
+            # so it travels with the binary regardless of what happens to this repo.
+            tar -czf "../dist/aistack-${VERSION_NAME}-source.tar.gz" \
+              --exclude='.git' \
+              --exclude='build' \
+              --exclude='.gradle' \
+              --exclude='node_modules' \
+              --exclude='./local.properties' \
+              .
+            ( cd ../dist && sha256sum -- * > SHA256SUMS )
+            assets=( "../dist/aistack-${VERSION_NAME}.apk" ../dist/SHA256SUMS )
+            if [ -f app/build/outputs/mapping/githubRelease/mapping.txt ]; then
+              # R8 de-obfuscation for crash stacks.
+              assets+=( app/build/outputs/mapping/githubRelease/mapping.txt )
+            fi
+            assets+=( "../dist/aistack-${VERSION_NAME}-source.tar.gz" )
+            gh release create "$RELEASE" "${assets[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AIStack $VERSION_NAME" \
+              --notes "Built from this repository at commit $(git rev-parse HEAD) (AIStack - rikkahub ${{ env.UPSTREAM_BASE_TAG }} base, vendored 2026-12-14, compat layer as source). Package: dev.aistack - installs alongside the official RikkaHub app, no uninstall needed. Signed with this repository's key. versionCode ${{ steps.version.outputs.version_code }}, versionName $VERSION_NAME. The google-services.json inside is a placeholder pointing Firebase at a project that does not exist; analytics and crash reports go nowhere. The -source.tar.gz asset is the complete tree the APK was built from (AGPL corresponding source)."
+          } > "$RUNNER_TEMP/publish.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/publish.log"
+          exit $status
+
+      # Runs even when a step above failed, because a red run is the one whose
+      # output is worth keeping. A step that never ran leaves no log, and the
+      # report says so rather than looking like a clean pass.
+      - name: Publish the log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# aistack"
+            echo
+            echo "- run: $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT"
+            echo "- at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- commit: $GITHUB_SHA"
+            echo "- result: ${{ job.status }}"
+            echo
+            for name in resolve signing gservices assemble publish; do
+              echo "## $name"
+              echo
+              echo '```'
+              if [ -s "$RUNNER_TEMP/$name.log" ]; then
+                tail -n 400 "$RUNNER_TEMP/$name.log"
+              else
+                echo "(no output: the step did not run)"
+              fi
+              echo '```'
+              echo
+            done
+          } > "$RUNNER_TEMP/latest.md"
+
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # A throwaway clone keeps the branch's other files and keeps this step
+          # away from the workspace.
+          for attempt in 1 2 3; do
+            dir="$(mktemp -d)"
+            if git ls-remote --exit-code --heads "$remote" logs >/dev/null 2>&1; then
+              git clone --quiet --depth 1 --branch logs "$remote" "$dir"
+            else
+              git init --quiet "$dir"
+              git -C "$dir" checkout --quiet --orphan logs
+            fi
+            mkdir -p "$dir/logs"
+            cp "$RUNNER_TEMP/latest.md" "$dir/logs/aistack.md"
+            printf '%s\n' \
+              '# Build logs' \
+              '' \
+              'One file per workflow: `aistack.md` and `searchmob.md`. Each is rewritten by' \
+              'its own run, so a build is read here instead of in a phone browser scrolling a' \
+              'live job.' \
+              '' \
+              'Each step is truncated to its last 400 lines - the error is in the tail, and the' \
+              'full log stays in the run. This branch is a sink: no history in common with' \
+              '`main`, never merged, nothing committed by hand.' \
+              > "$dir/logs/README.md"
+            git -C "$dir" config user.name "github-actions[bot]"
+            git -C "$dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$dir" add logs
+            git -C "$dir" commit --quiet -m "logs: aistack run $GITHUB_RUN_ID" --allow-empty
+            if git -C "$dir" push --quiet "$remote" HEAD:logs; then
+              echo "log published"
+              break
+            fi
+            echo "push rejected on attempt $attempt; retrying"
+            sleep 10
+          done

@@ -1,0 +1,45 @@
+name: Re-identify repository history
+
+# One-shot (operator request, 2026-12-14), attempt 5. The contributor graph must
+# show the operator only: main is rewritten as ONE root commit authored by the
+# operator, containing the current tree unchanged.
+# ATTEMPT-4 LESSON: `workflows` is not a valid Actions permission scope (line 20,
+# operator-reported) - and the platform rule underneath it is absolute: GITHUB_TOKEN
+# can never push changes to workflow files. So this rewrite pushes the tree EXACTLY
+# as-is (no self-delete, no aistack.yml patch - zero workflow-file diffs, or the
+# force-push is refused again). aistack.yml is re-anchored right after this run by
+# the operator's token, which can edit workflow files; until then AIStack builds
+# will fail on the old epoch anchor, so patch-before-dispatch.
+# The versionCode continuity lands in that immediate follow-up patch.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reidentity
+  cancel-in-progress: false
+
+jobs:
+  rewrite:
+    name: Single root commit, operator-authored
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v7
+
+      - name: Configure git as the operator
+        run: |
+          git config user.name "thekidwhodothings"
+          git config user.email "92716880+thekidwhodoshit@users.noreply.github.com"
+
+      - name: Rewrite main as a single root commit authored by the operator
+        run: |
+          git checkout --orphan aistack-rewrite
+          git add -A
+          git commit --quiet -m "AIStack: fork of RikkaHub 3.4.0 by re-ovo (AGPL-3.0), vendored 2026-12-14, compat layer as source; history re-identified per operator preference"
+          git branch -M aistack-rewrite main
+          git push -f origin main

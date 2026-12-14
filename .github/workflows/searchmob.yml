@@ -1,0 +1,233 @@
+name: searchmob
+
+# Each step writes its output to a file in $RUNNER_TEMP, and the last step writes
+# logs/searchmob.md on the `logs` branch. Output is redirected, never piped into tee: a
+# Gradle run leaves Kotlin daemons holding the write end of the pipe, so tee never sees
+# EOF and the step hangs after the build has finished.
+#
+# The checkout is pinned to the COMMIT the tag points at, not the tag: tags are
+# mutable, and a deleted or force-pushed upstream tag would leave a release whose
+# corresponding source reference dangles (AGPL section 6). Every release also
+# attaches the complete patched source tree the APK was built from.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: searchmob
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Patch, assemble, release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Resolve upstream tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            # Authenticated: an unauthenticated call from a runner IP is rate-limited
+            # often enough to look like an upstream outage.
+            tag="$(curl -fsSL \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/FlintWave/SearchMob/releases/latest \
+              | jq -r '.tag_name // empty')"
+            if [ -z "$tag" ]; then
+              # Fall back to the newest tag, which is what a repository with only
+              # draft releases (or none) looks like.
+              tag="$(curl -fsSL \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                https://api.github.com/repos/FlintWave/SearchMob/tags \
+                | jq -r '.[0].name // empty')"
+            fi
+            if [ -z "$tag" ]; then
+              echo "::error::could not resolve any upstream tag"
+              exit 1
+            fi
+            # Pin the source: resolve the tag to the COMMIT it points at, so the
+            # release's corresponding source cannot dangle if upstream deletes or
+            # force-pushes the tag. Annotated tags need the ^{} dereference.
+            upstream_sha="$(git ls-remote "https://github.com/FlintWave/SearchMob.git" "refs/tags/$tag^{}" | awk '{print $1}')"
+            if [ -z "$upstream_sha" ]; then
+              upstream_sha="$(git ls-remote "https://github.com/FlintWave/SearchMob.git" "refs/tags/$tag" | awk '{print $1}')"
+            fi
+            if [ -z "$upstream_sha" ]; then
+              echo "::error::could not resolve $tag to a commit"
+              exit 1
+            fi
+            echo "upstream tag: $tag"
+            echo "upstream commit: $upstream_sha"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "already published here; nothing to do"
+            else
+              echo "skip=false" >> "$GITHUB_OUTPUT"
+            fi
+          } > "$RUNNER_TEMP/resolve.log" 2>&1
+          cat "$RUNNER_TEMP/resolve.log"
+
+      - name: Check out this repo
+        if: steps.tag.outputs.skip != 'true'
+        uses: actions/checkout@v7
+
+      - name: Check out upstream at the pinned commit
+        if: steps.tag.outputs.skip != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: FlintWave/SearchMob
+          ref: ${{ steps.tag.outputs.upstream_sha }}
+          path: upstream
+
+      - name: Apply the compatibility patch
+        if: steps.tag.outputs.skip != 'true'
+        run: |
+          bash searchmob/apply-compat.sh upstream > "$RUNNER_TEMP/patch.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/patch.log"
+          exit $status
+
+      - name: Set up JDK 17
+        if: steps.tag.outputs.skip != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: steps.tag.outputs.skip != 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Restore the signing keystore
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          {
+            # Same refusal as the rikkahub build: a throwaway key means the next release
+            # cannot install over this one, and the user finds that out at install time.
+            if [ -z "${KEYSTORE_B64:-}" ]; then
+              echo "::error::SIGNING_KEYSTORE_B64 is unset; refusing to build an uninstallable APK"
+              exit 1
+            fi
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "signing keystore restored"
+          } > "$RUNNER_TEMP/signing.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/signing.log"
+          exit $status
+
+      # Redirected, not piped - see the note at the top of the file.
+      - name: Install platform 37 and assemble
+        if: steps.tag.outputs.skip != 'true'
+        timeout-minutes: 45
+        working-directory: upstream
+        run: |
+          {
+            sdkmanager="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+            yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+            "$sdkmanager" "platforms;android-37.0"
+            chmod +x ./gradlew
+            ./gradlew --no-daemon assembleDebug
+          } > "$RUNNER_TEMP/assemble.log" 2>&1
+          status=$?
+          tail -n 200 "$RUNNER_TEMP/assemble.log"
+          exit $status
+
+      - name: Publish the release
+        if: steps.tag.outputs.skip != 'true'
+        working-directory: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          UPSTREAM_SHA: ${{ steps.tag.outputs.upstream_sha }}
+        run: |
+          {
+            apk="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n1)"
+            [ -n "$apk" ] || { echo "::error::no APK produced"; exit 1; }
+            version="${TAG#v}"
+            mkdir -p ../dist
+            cp "$apk" "../dist/searchmob-${version}-content.apk"
+            # AGPL corresponding source: the complete patched tree this APK was
+            # built from, so it travels with the binary regardless of what
+            # upstream does to its tags or history.
+            tar -czf "../dist/searchmob-${version}-source.tar.gz" \
+              --exclude='.git' \
+              --exclude='build' \
+              --exclude='.gradle' \
+              --exclude='node_modules' \
+              .
+            ( cd ../dist && sha256sum -- * > SHA256SUMS )
+            gh release create "$TAG" "../dist/searchmob-${version}-content.apk" "../dist/searchmob-${version}-source.tar.gz" ../dist/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "SearchMob $TAG with the SearXNG content field" \
+              --notes "Built from FlintWave/SearchMob at commit $UPSTREAM_SHA (tag $TAG) with searchmob/apply-compat.sh applied: SearchResult gains a content field mirroring snippet, and the server's JSON writer sets encodeDefaults = true, so RikkaHub's SearXNG provider parses the response. Debug build, signed with this repo's debug keystore. The -source.tar.gz asset is the complete patched tree the APK was built from (AGPL corresponding source)."
+          } > "$RUNNER_TEMP/publish.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/publish.log"
+          exit $status
+
+      - name: Publish the log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# searchmob"
+            echo
+            echo "- run: $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT"
+            echo "- at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- upstream tag: ${TAG:-not resolved}"
+            echo "- result: ${{ job.status }}"
+            echo
+            for name in resolve patch signing assemble publish; do
+              echo "## $name"
+              echo
+              echo '```'
+              if [ -s "$RUNNER_TEMP/$name.log" ]; then
+                tail -n 400 "$RUNNER_TEMP/$name.log"
+              else
+                echo "(no output: the step did not run)"
+              fi
+              echo '```'
+              echo
+            done
+          } > "$RUNNER_TEMP/latest.md"
+
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3; do
+            dir="$(mktemp -d)"
+            if git ls-remote --exit-code --heads "$remote" logs >/dev/null 2>&1; then
+              git clone --quiet --depth 1 --branch logs "$remote" "$dir"
+            else
+              git init --quiet "$dir"
+              git -C "$dir" checkout --quiet --orphan logs
+            fi
+            mkdir -p "$dir/logs"
+            cp "$RUNNER_TEMP/latest.md" "$dir/logs/searchmob.md"
+            git -C "$dir" config user.name "github-actions[bot]"
+            git -C "$dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$dir" add logs
+            git -C "$dir" commit --quiet -m "logs: searchmob run $GITHUB_RUN_ID" --allow-empty
+            if git -C "$dir" push --quiet "$remote" HEAD:logs; then
+              echo "log published"
+              break
+            fi
+            echo "push rejected on attempt $attempt; retrying"
+            sleep 10
+          done
