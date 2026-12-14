@@ -37,15 +37,16 @@ import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 
 /**
- * The per-assistant Sub Agent surface, PURE MODE (V2 item 1 v2): this page only
- * toggles which of the globally defined sub-agents (Settings > Sub Agents) this
- * assistant may dispatch, plus the kill switch and the restrict toggle. There is no
- * per-assistant fallback configuration - a dispatch MUST name a toggled sub-agent.
- * The MCP pattern: define globally, grant per assistant. Rows show each definition's
- * UIAvatar (emoji / image / procedural fallback) so toggled workers are recognizable
- * at a glance. The sections below the kill switch expand/collapse
- * (AnimatedVisibility) instead of popping in when it flips. Text follows upstream's
- * Local Tools voice: one short sentence per row, what the user gets, no mechanism.
+ * The per-assistant Sub Assistant surface, PURE MODE (V2 item 1 v2): this page only
+ * toggles which of the globally defined sub-assistants (Settings > Sub Assistants)
+ * this assistant may dispatch, plus the kill switch and the restrict toggle. There
+ * is no per-assistant fallback configuration - a dispatch MUST name a toggled
+ * sub-assistant. The MCP pattern: define globally, grant per assistant. Rows show
+ * each definition's UIAvatar (emoji / image / procedural fallback) so toggled
+ * workers are recognizable at a glance. The sections below the kill switch
+ * expand/collapse (AnimatedVisibility) instead of popping in when it flips. Text
+ * follows upstream's Local Tools voice: one short sentence per row, what the user
+ * gets, no mechanism.
  */
 @Composable
 fun SubAgentPage(id: String) {
@@ -63,7 +64,7 @@ fun SubAgentPage(id: String) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text("Sub Agent")
+                    Text("Sub Assistants")
                 },
                 navigationIcon = {
                     BackButton()
@@ -90,8 +91,8 @@ fun SubAgentPage(id: String) {
                     onCheckedChange = { checked ->
                         vm.update(assistant.copy(subAgentEnabled = checked))
                     },
-                    supportingContent = { Text("Delegate jobs to the sub-agents you define in Settings > Sub Agents.") },
-                    headlineContent = { Text("Sub Agent") },
+                    supportingContent = { Text("Delegate jobs to the sub-assistants you define in Settings > Sub Assistants.") },
+                    headlineContent = { Text("Sub Assistants") },
                 )
             }
 
@@ -101,7 +102,7 @@ fun SubAgentPage(id: String) {
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CardGroup(title = { Text("Sub-agents") }) {
+                    CardGroup(title = { Text("Sub-assistants") }) {
                         formItem {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -109,7 +110,7 @@ fun SubAgentPage(id: String) {
                             ) {
                                 if (settings.subAgents.isEmpty()) {
                                     Text(
-                                        text = "No sub-agents defined yet. Define them in Settings > Sub Agents.",
+                                        text = "No sub-assistants defined yet. Define them in Settings > Sub Assistants.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
