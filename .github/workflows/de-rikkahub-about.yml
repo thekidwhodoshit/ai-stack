@@ -1,0 +1,69 @@
+name: De-rikkahub the About page
+
+# One-shot (operator request, 2026-12-14): the About page still wore upstream's
+# identity - big title "RikkaHub", links to rikka-ai.com and the upstream repo.
+# This points all of it at AIStack: the name matches the launcher label, and the
+# website/github/license rows open this fork's repo and LICENSE.
+# Seven single-line, count==1 anchors on SettingAboutPage.kt (read this session);
+# a mismatch exits non-zero and nothing lands. The workflow deletes itself
+# (proven: GITHUB_TOKEN may push workflow-file DELETIONS, just not updates);
+# run AIStack manually afterwards to ship it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: de-rikkahub-about
+  cancel-in-progress: false
+
+jobs:
+  rename:
+    name: About page -> AIStack identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v7
+
+      - name: Configure git
+        run: |
+          git config user.name "thekidwhodothings"
+          git config user.email "92716880+thekidwhodoshit@users.noreply.github.com"
+
+      - name: Apply the identity hunks
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+
+          def apply(path, reps):
+              p = pathlib.Path(path)
+              src = p.read_text()
+              for old, new, expected in reps:
+                  n = src.count(old)
+                  if n != expected:
+                      sys.exit("error: %s anchor matched %d times, expected %d: %r" % (path, n, expected, old[:90]))
+                  src = src.replace(old, new)
+              p.write_text(src)
+              print("applied", len(reps), "hunks to", path)
+
+          apply("rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingAboutPage.kt", [
+              ('''                            text = "RikkaHub",''', '''                            text = "AIStack",''', 1),
+              ('''context.openUrl("https://rikka-ai.com/")''', '''context.openUrl("https://github.com/thekidwhodoshit/ai-stack")''', 1),
+              ('''Text("https://rikka-ai.com")''', '''Text("https://github.com/thekidwhodoshit/ai-stack")''', 1),
+              ('''context.openUrl("https://github.com/rikkahub/rikkahub")''', '''context.openUrl("https://github.com/thekidwhodoshit/ai-stack")''', 1),
+              ('''Text("https://github.com/rikkahub/rikkahub")''', '''Text("https://github.com/thekidwhodoshit/ai-stack")''', 1),
+              ('''context.openUrl("https://github.com/rikkahub/rikkahub/blob/master/LICENSE")''', '''context.openUrl("https://github.com/thekidwhodoshit/ai-stack/blob/main/LICENSE")''', 1),
+              ('''Text("https://github.com/rikkahub/rikkahub/blob/master/LICENSE")''', '''Text("https://github.com/thekidwhodoshit/ai-stack/blob/main/LICENSE")''', 1),
+          ])
+          PY
+
+      - name: Commit and push
+        run: |
+          git add -A
+          git commit --quiet -m "About page wears AIStack's identity: name AIStack, website/github/license point at this fork (operator request, 2026-12-14); workflow deletes itself"
+          git rm -q .github/workflows/de-rikkahub-about.yml
+          git commit --quiet -m "one-shot workflow deletes itself"
+          git push origin main
