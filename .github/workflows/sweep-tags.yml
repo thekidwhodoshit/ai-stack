@@ -1,0 +1,49 @@
+name: Sweep stale tags
+
+# One-shot (operator request, 2026-12-14): the history was re-identified as a
+# single operator-authored root commit, but the ~30 release tags still point into
+# the pre-rewrite history, keeping upstream's commits reachable for the
+# contributor graph. This sweeps every existing tag ref. The RELEASES survive -
+# they are download pages with assets, not git refs - and future releases will
+# tag onto the new single-commit history normally.
+# The contributor graph recomputes lazily; it can lag hours after the sweep.
+# The workflow does not delete itself (deleting a workflow file from a
+# GITHUB_TOKEN push is untested); the cleanup pass removes it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sweep-tags
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: Delete every stale tag ref
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out this repo
+        uses: actions/checkout@v7
+
+      - name: Delete all tag refs
+        run: |
+          set -u
+          deleted=0
+          failed=0
+          git ls-remote --tags origin \
+            | awk '{print $2}' \
+            | sed 's|refs/tags/||' \
+            | grep -v '\^{}' \
+            | while read -r tag; do
+                if git push origin --delete "refs/tags/$tag" >/dev/null 2>&1; then
+                  echo "deleted: $tag"
+                else
+                  echo "FAILED: $tag"
+                fi
+              done
+          echo "remaining refs:"
+          git ls-remote --tags origin | sed 's|refs/tags/||' || true
