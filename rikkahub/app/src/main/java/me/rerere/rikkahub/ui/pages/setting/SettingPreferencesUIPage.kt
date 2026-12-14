@@ -24,6 +24,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -161,13 +162,17 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         headlineContent = { Text(stringResource(R.string.setting_display_page_bubble_opacity_title)) },
                         trailingContent = { CardGroupValue("${(displaySetting.bubbleOpacity * 100).roundToInt()}%") },
                     ) {
-                        Slider(
+                        val bubbleOpacityState = rememberSliderState(
                             value = displaySetting.bubbleOpacity,
+                            steps = 8,
+                            trackRange = 0.1f..1.0f,
+                        )
+                        Slider(
+                            state = bubbleOpacityState,
                             onValueChange = {
+                                bubbleOpacityState.value = it
                                 updateDisplaySetting(displaySetting.copy(bubbleOpacity = it))
                             },
-                            valueRange = 0.1f..1.0f,
-                            steps = 8,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -336,13 +341,17 @@ fun SettingPreferencesUIPage(vm: SettingVM = koinViewModel()) {
                         headlineContent = { Text(stringResource(R.string.setting_display_page_font_size_title)) },
                         trailingContent = { CardGroupValue("${(displaySetting.fontSizeRatio * 100).toInt()}%") },
                     ) {
-                        Slider(
+                        val fontSizeState = rememberSliderState(
                             value = displaySetting.fontSizeRatio,
+                            steps = 11,
+                            trackRange = 0.5f..2f,
+                        )
+                        Slider(
+                            state = fontSizeState,
                             onValueChange = {
+                                fontSizeState.value = it
                                 updateDisplaySetting(displaySetting.copy(fontSizeRatio = it))
                             },
-                            valueRange = 0.5f..2f,
-                            steps = 11,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         // 预览放在凹下去的底色里，和设置项本身区分开

@@ -23,6 +23,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -472,17 +473,21 @@ internal fun AssistantBasicContent(
                         )
                     },
                 ) {
-                    Slider(
+                    val backgroundOpacityState = rememberSliderState(
                         value = backgroundOpacity,
+                        steps = 19,
+                        trackRange = 0f..1f,
+                    )
+                    Slider(
+                        state = backgroundOpacityState,
                         onValueChange = {
+                            backgroundOpacityState.value = it
                             onUpdate(
                                 assistant.copy(
                                     backgroundOpacity = it.toFixed(2).toFloatOrNull()?.coerceIn(0f, 1f) ?: 1.0f
                                 )
                             )
                         },
-                        valueRange = 0f..1f,
-                        steps = 19,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
