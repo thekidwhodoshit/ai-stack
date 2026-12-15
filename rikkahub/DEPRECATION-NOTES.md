@@ -5,7 +5,7 @@ on 2026-12-15 (material3 1.5.0 / compose foundation as pinned in
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5; this file
 holds the per-category recipe so the next pass does not re-derive it.
 
-## What is already done (compile-verified in the 258 build)
+## What is already done (compile-verified in the 258 and 271 builds)
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
   `rememberSliderState(value, steps, trackRange)`; the callback MUST write
@@ -16,8 +16,9 @@ holds the per-category recipe so the next pass does not re-derive it.
   sheet from parking half-open (`skipPartiallyExpanded` used to do that).
 - **Clipboard** (2 sites) → `LocalClipboard.current` + suspend
   `setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))` on an existing scope.
+- **Password fields** (4 of 8 sites) → `OutlinedSecureTextField` — see the recipe below.
 
-## Password fields — the recipe (8 sites left after S3ConfigItems)
+## Password fields — the recipe (4 sites left)
 
 The deprecated things are the TYPES: `VisualTransformation` and
 `PasswordVisualTransformation`. material3 1.5.0 ships `OutlinedSecureTextField`
@@ -51,15 +52,31 @@ OutlinedSecureTextField(
 - `rememberTextFieldState(initialText = …)` only seeds the field on first composition —
   an external change to the setting does not re-seed the field. Fine for settings forms.
 
-Remaining sites (file:line from the 258 build log):
+### Clearing a field programmatically — DO NOT
 
-- `ui/components/ui/S3ConfigItems.kt:58` — DONE (this commit)
-- `ui/pages/backup/tabs/WebDavTab.kt:137`
+`TextFieldState.setTextAndPlaceCursorAtEnd(text)` does **not** exist in the pinned
+compose version, even though the deprecation guidance text mentions it (it cost a red
+build). The working shape is to re-create the state instead:
+
+```kotlin
+var passwordEpoch by remember { mutableStateOf(0) }
+val secretState = key(passwordEpoch) { rememberTextFieldState(initialText = draft) }
+// Reset:
+passwordEpoch++
+draft = ""
+```
+
+Both writes land in one recomposition, so the re-created field seeds from the cleared
+draft.
+
+### Remaining sites (file:line from the 271 build log)
+
+- `ui/components/ui/S3ConfigItems.kt:58` — DONE (271)
+- `ui/pages/backup/tabs/WebDavTab.kt:137` — DONE (271)
+- `ui/pages/setting/SettingPreferencesNetworkPage.kt:214/216` — DONE (271)
+- `ui/pages/setting/SettingWebPage.kt:290/292` — DONE (271)
 - `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481`
 - `ui/pages/setting/SettingMcpDetailPage.kt:579`
-- `ui/pages/setting/SettingPreferencesNetworkPage.kt:214/216`
-- `ui/pages/setting/SettingWebPage.kt:290/292` (the web-server access password, with
-  its reveal toggle)
 - `ui/pages/setting/components/ProviderConfigure.kt:276`
 - `ui/pages/setting/components/TTSProviderConfigure.kt:1276`
 
