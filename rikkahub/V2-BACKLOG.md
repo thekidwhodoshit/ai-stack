@@ -147,7 +147,7 @@ online sources through sub-agent retrieval.
 right now. The recorded plan above stays the plan of record; file-backed, no decision
 pending, just a go.)*
 
-## 4. Sub Assistants UI restructure (operator request, 2026-12-14) — IN FLIGHT
+## 4. Sub Assistants UI restructure (operator request, 2026-12-14) — CLOSED
 
 The global library's inline editor (one scrolling column in SubAgentsPage.kt) becomes
 a detail hub mirroring the assistant detail page: big header (136dp avatar with hero
@@ -160,6 +160,10 @@ save button). The list page becomes list-only. Operator-facing strings rename to
 "Sub Assistants"; code identifiers (SubAgentProfile, Screen.SubAgents, the dispatch
 description's "sub-agent") stay — the model-facing wording is unchanged.
 
+*(SHIPPED 2026-12-14: the detail hub and its four tabs are live on device; the list
+page's inline editor was removed afterwards — the card's overflow "Edit" item was its
+last entry point — so the list is list-only and editing lives entirely in the hub.)*
+
 ## 5. App-wide backlog (operator request, 2026-12-14) — QUEUED
 
 Agreed-but-not-built, ordered after item 4:
@@ -167,3 +171,82 @@ Agreed-but-not-built, ordered after item 4:
 - **Performance optimization.** Untargeted so far — measure first (startup, chat
   scroll, dispatch overhead), then optimize what the numbers name.
 - **Deprecation cleanup.** Sweep the app for deprecated API usage and clean it.
+  *(IN FLIGHT 2026-12-15: done and compile-verified — Slider (10 sites, moved to
+  SliderState), ListItem (8 sites, trailing content lambda), bottom sheets
+  (rememberBottomSheetState), clipboard (LocalClipboard). Remaining: the 9
+  VisualTransformation/PasswordVisualTransformation sites, the 2 BasicTextField
+  sites, and the noise bucket — unused runCatching/getOrThrow/fold returns,
+  redundant casts, `!!` on non-null receivers, the unresolved navigation3 opt-in
+  marker, and Migration_11_12.kt's reified-intersection warning, which becomes an
+  error in Kotlin 2.6.)*
+
+## 6. Scheduled auto backup (operator request, 2026-12-15)
+
+**Want:** backup is a reminder today — the app nags and the operator taps it. Want the
+backup to run itself at an interval, so settings, conversations and attachments
+survive without remembering to do it.
+
+**Design (sketch, decisions pending):**
+
+- **Trigger:** a WorkManager periodic worker (the app already depends on
+  androidx.work) running the same payload builder the manual backup uses, so there is
+  one backup path, not two. Periodic work is approximate — the OS defers it and doze
+  mode stretches it — so exact alarms (SCHEDULE_EXACT_ALARM on Android 12+) are not
+  worth it for a backup.
+- **Settings:** the same destinations the backup page already offers (WebDAV / S3 /
+  local) plus an interval (off / 6h / daily / weekly) and the same "include
+  attachments" choice the manual action has. The backup page shows when the last auto
+  backup ran, so a deferred job is visible rather than silent.
+- **Open decisions:** cadence default and whether a stale backup should also be run
+  when the app next opens (that covers the OS deferring the periodic job for days);
+  network conditions (any network vs unmetered/Wi-Fi only); failure policy (silent
+  retry with backoff vs a notification after N failures); whether auto-backup keeps
+  rotating copies or overwrites one file; whether it must reuse the manual backup's
+  encryption/password when the operator set one.
+- **Defaults proposed if the operator does not say:** interval off by default (it
+  writes to the operator's own storage, so it is opt-in), any network, silent retry
+  with backoff, one file per destination overwritten, last-run timestamp on the
+  backup page.
+
+## 7. Multi-account / multi-key fallback per provider (operator request, 2026-12-15)
+
+**Want:** one provider entry holds several credentials — several OAuth accounts for a
+free-tier endpoint, several API keys for a key-based endpoint — and the request path
+falls over to the next when one is rate-limited. Today the operator works around it
+by registering the same provider twice ("ChatGPT(main)", "ChatGPT(sub)" in the
+providers list) and pointing different assistants at each.
+
+**Design (sketch, decisions pending):**
+
+- **Credential list on the provider entry:** each credential is labelled and carries a
+  state (healthy / rate-limited until <time> / needs re-auth). API keys are the easy
+  case — a list of strings on the provider. OAuth accounts are the heavy case: each
+  account needs its own token and refresh cycle, and the oauth module stores one token
+  per provider today, so multi-account means keying the token store by (provider,
+  account) instead of provider.
+- **Failover point:** the switch has to happen before the first token is emitted.
+  Once a stream has produced content, swapping credentials mid-stream would
+  duplicate or contradict what the operator already sees, so a late rate-limit is
+  surfaced as an error instead. The failover therefore lives in the request pipeline
+  (ai module), not in the UI.
+- **What triggers failover:** 429 / quota-exhausted is the operator's case. A 401/403
+  (a credential that is dead) could quarantine that credential and try the next;
+  5xx and network errors are not credential-specific, so failing over on them would
+  multiply traffic without reason.
+- **Rotation policy:** sticky primary — use credential 1 until it fails — with a
+  rate-limited credential quarantined for a window so the next request does not start
+  with it again.
+- **Model availability:** models stay attached to the provider entry. If two accounts
+  of one free tier do not expose the same models, a fallback can fail on a model the
+  second account cannot serve; per-account model exclusions are an open decision.
+- **UI:** the provider detail page gets an Accounts/Keys section — add an OAuth account
+  (run the OAuth flow again for a second account), add a key, label, reorder, delete,
+  see the rate-limited state and when it lifts. The providers list shows how many
+  credentials an entry has.
+- **Open decisions:** is OAuth multi-account in scope for the first cut or API keys
+  only; does a 401/403 quarantine the credential; the quarantine window; and whether
+  a switch is surfaced to the operator (a note on the message) or silent.
+- **Defaults proposed if the operator does not say:** API keys and OAuth accounts both
+  in scope, failover on 429 and on 401/403 (quarantining the dead credential for an
+  hour), 5xx does not fail over, and the switch is recorded on the message rather than
+  announced.
