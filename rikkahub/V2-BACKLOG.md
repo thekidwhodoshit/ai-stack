@@ -28,7 +28,7 @@ pickers, the Local Tools toggles):
 - **Toolset presets** — reuse the per-group / per-tool toggle UI so approving a dispatch
   isn't the first time the operator sees what the sub would get.
   *(Scope decided 2026-12-13: the preset UI stays coarse — MCP servers and web search
-  are per-definition grants; fine-grained per-tool control belongs to the dispatch
+  are per-definition grants; fine-grained per-tool control belongs in the dispatch
   `tools` narrowing and each MCP server's own config. A per-tool picker would go stale
   — server tool lists are dynamic — and would fight the per-dispatch argument.)*
 - **Kill switch** — enable/disable the dispatch tool per assistant. Flagged as a gap
@@ -61,11 +61,11 @@ tools available to the crew, invisible to the front office.
 - `ChatToolFactory.createTools`: split the MCP block — parent list keeps
   `assistant.mcpServers` tools as-is; `subOnlyMcpTools =
   mcpManager.getAllAvailableTools(assistant.copy(mcpServers = subAgentMcpServers -
-  mcpServers))` builds the sub-only pool (name-validate like mainline does). The
+  mcpServers))` builds the sub-only pool (name-validate just like mainline does). The
   dispatch factory gains a `subOnlyPool` parameter; the child's grant pool is
   `grantedPool + subOnlyPool`.
 - **Discoverability:** the main model can't see sub-only tool names (they're not
-  declared to it), so the dispatch tool's `description` — rebuilt per request —
+  declared to it), so the dispatch tool's `description` — rebuilt per dispatch —
   appends the grantable sub-only tool names. The model grants them by name in `tools`.
 - **UI:** `McpPicker` is hardwired to `assistant.mcpServers` (reads and toggles that
   exact field), so it needs a variant taking the selected set + toggle callbacks, or an
@@ -109,7 +109,7 @@ online sources through sub-agent retrieval.
   `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
   judge what is worth keeping, summarize or quote) is the model's job at dispatch time;
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
-  The operator or the dispatching model briefs a scribe: "index the docs at <URL> into
+  The operator or the dispatching model briefs a scribe: "index the docs at <URL> in
   <collection>".
 - **Division of labor:** main models query granted collections directly for small
   lookups; heavy build-the-corpus jobs go through dispatch — the pure-mode split.
@@ -174,12 +174,15 @@ Agreed-but-not-built, ordered after item 4:
 - **Deprecation cleanup.** Sweep the app for deprecated API usage and clean it.
   *(IN FLIGHT 2026-12-15: done and compile-verified — Slider (10 sites, moved to
   SliderState), ListItem (8 sites, trailing content lambda), bottom sheets
-  (rememberBottomSheetState), clipboard (LocalClipboard). Remaining: the 9
-  VisualTransformation/PasswordVisualTransformation sites, the 2 BasicTextField
-  sites, and the noise bucket — unused runCatching/getOrThrow/fold returns,
-  redundant casts, `!!` on non-null receivers, the unresolved navigation3 opt-in
-  marker, and Migration_11_12.kt's reified-intersection warning, which becomes an
-  error in Kotlin 2.6.)*
+  (rememberBottomSheetState), clipboard (LocalClipboard). Password fields are now all
+  migrated (8 of 8): the single-line ones to OutlinedSecureTextField (the TTS provider
+  key turned out to be single-line too, so it fits there), and ProviderConfigure's two
+  multi-line secrets to the state-based field with a masking OutputTransformation —
+  implemented, awaiting the build. Remaining: the 2 BasicTextField sites, and the noise
+  bucket — unused runCatching/getOrThrow/fold returns, redundant casts, `!!` on
+  non-null receivers, the unresolved navigation3 opt-in marker, and
+  Migration_11_12.kt's reified-intersection warning, which becomes an error in Kotlin
+  2.6.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
