@@ -21,7 +21,7 @@ this file holds the per-category recipe so the next pass does not re-derive it.
   for the two multi-line ones — see Route A and Route B below.
   Done and compile-verified: S3ConfigItems, WebDavTab, SettingPreferencesNetworkPage,
   SettingWebPage, WorkspaceSshEditorPage, SettingMcpDetailPage.
-  Implemented 2026-12-15, awaiting the build: ProviderConfigure (Route B),
+  Also done and compile-verified in the 290 build: ProviderConfigure (Route B),
   TTSProviderConfigure (Route A — its Volcengine API key is `singleLine = true`).
 
 ## Password fields — two routes, depending on the field
@@ -61,7 +61,7 @@ OutlinedSecureTextField(
 - `rememberTextFieldState(initialText = …)` only seeds the field on first composition —
   an external change to the setting does not re-seed the field. Fine for settings forms.
 
-### Route B — multi-line secrets (2 sites, implemented 2026-12-15)
+### Route B — multi-line secrets (2 sites, shipped and compile-verified in 290)
 
 **What is verified (2026-12-15, against the pinned material3 1.5.0):**
 
@@ -69,7 +69,8 @@ OutlinedSecureTextField(
   `outputTransformation: OutputTransformation?` — the parameter exists in the version
   the app pins. Evidence: androidx/androidx commit `524f4731` (2026-08-30) already
   carries it, and that commit is older than the 1.5.0-beta01 API snapshot (`1bb9580f`,
-  2026-09-24), so 1.5.0 stable (2026-11-18) has it too.
+  2026-09-24), so 1.5.0 stable (2026-11-18) has it too. The 290 build confirms it:
+  the field compiles and the deprecation warnings are gone.
 - `androidx-main` is NOT the pinned version. On main the value-based overloads are
   deprecated (commit `aca5b7ea`, 2026-10-05); the pinned 1.5.0's are not — the app's
   own build log shows no deprecation warning at any of its value-based
@@ -158,19 +159,22 @@ draft.
 - `ui/pages/setting/SettingWebPage.kt:290/292` — DONE (271)
 - `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481` — DONE (unbuilt)
 - `ui/pages/setting/SettingMcpDetailPage.kt:579` — DONE (unbuilt)
-- `ui/pages/setting/components/ProviderConfigure.kt:276` — DONE (Route B, implemented
-  2026-12-15, awaiting the build): one shared helper `textFieldItem(secret = true)`
-  renders BOTH the API key (`maxLines = 3`) and the service-account private key
-  (`minLines = 3, maxLines = 6`, a PEM) — both are multi-line, so
-  `OutlinedSecureTextField` cannot replace them
-- `ui/pages/setting/components/TTSProviderConfigure.kt:1276` — DONE (Route A, same
-  commit): the field's shape was checked first and it is `singleLine = true`, so the
-  secure field fits it exactly — the note's guess of "likely Route B" was wrong
+- `ui/pages/setting/components/ProviderConfigure.kt:276` — DONE (Route B, compile-verified
+  in the 290 build): one shared helper `textFieldItem(secret = true)` renders BOTH the
+  API key (`maxLines = 3`) and the service-account private key (`minLines = 3, maxLines
+  = 6`, a PEM) — both are multi-line, so `OutlinedSecureTextField` cannot replace them
+- `ui/pages/setting/components/TTSProviderConfigure.kt:1276` — DONE (Route A, compile-
+  verified in the 290 build): the field's shape was checked first and it is
+  `singleLine = true`, so the secure field fits it exactly — the note's guess of
+  "likely Route B" was wrong
 
 On-device check after the sweep: mask on load, the reveal toggle flips to plain text,
 the IME stays a password keyboard, and the error state still paints red. The two
 Route B fields keep the default keyboard (see above), so the password-IME part of the
-check applies to the Route A sites only.
+check applies to the Route A sites only. **Still owed by the operator:** the on-device
+check of the fields migrated in the 271/281 builds (SSH target and jump-host password
+and passphrase, MCP header value) and of the two fields migrated in the 290 build
+(provider API key, provider service-account private key, TTS Volcengine API key).
 
 ## BasicTextField → TextFieldState (2 sites) — NOT mechanical
 
@@ -200,6 +204,13 @@ is filtered and observed, so each site needs reading, not a find-and-replace:
 - unresolved opt-in marker: `androidx.navigation3.runtime.ExperimentalNavigation3Api`
 - **clock item:** `data/db/migrations/Migration_11_12.kt:74` — reified intersection type,
   an error in Kotlin 2.6.
+- **newly visible in the 290 log** (same sources as the 271 build — these did not show in
+  the 281 log, so they are pre-existing and not something the 290 changes introduced):
+  the ai module's provider files report unnecessary safe calls on a non-null
+  `ResponseBody` — ClaudeProvider.kt:258/261/314/317, GoogleProvider.kt:153/222/225,
+  ChatCompletionsAPI.kt:112/119, OpenAIProvider.kt:73/76/163/166/225/296/350 — plus
+  OpenAIProvider.kt:211 (redundant call of a conversion method); and
+  `oauth/OAuthLoopbackCallbackServer.kt:140` (unused return value of `runCatching`).
 
 ## Other deprecations (platform / upstream, decide separately)
 
