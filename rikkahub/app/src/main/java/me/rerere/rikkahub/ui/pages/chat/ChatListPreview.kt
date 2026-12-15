@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -268,6 +271,21 @@ private fun PreviewSearchBar(
     totalCount: Int,
     modifier: Modifier = Modifier,
 ) {
+    // The field owns its text now (the state-based BasicTextField): the parent's value
+    // is pushed into the field when it changes from outside (the clear button), and
+    // the field's text is pushed out as the user types.
+    val queryState = rememberTextFieldState(initialText = query)
+    LaunchedEffect(query) {
+        if (query != queryState.text.toString()) {
+            queryState.setTextAndPlaceCursorAtEnd(query)
+        }
+    }
+    LaunchedEffect(queryState.text) {
+        val text = queryState.text.toString()
+        if (text != query) {
+            onQueryChange(text)
+        }
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -299,9 +317,8 @@ private fun PreviewSearchBar(
                     )
                 }
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
+                    state = queryState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
@@ -383,7 +400,7 @@ private fun PreviewRoundCard(
                             user.createdAt.toJavaLocalDateTime().toPreviewTimeString()
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -400,7 +417,7 @@ private fun PreviewRoundCard(
                                 query = query,
                                 maxLines = 2,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
                             PreviewAttachmentSummary(parts = round.replyParts)
@@ -468,7 +485,7 @@ private fun PreviewCheckpointCard(
                     query = query,
                     maxLines = 2,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSecondaryContainer.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
                 )
             }
         }
@@ -536,8 +553,8 @@ private fun PreviewAttachmentSummary(parts: List<UIMessagePart>) {
     if (images == 0 && files == 0 && tools.isEmpty()) return
 
     Row(
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (images > 0) AttachmentChip(icon = HugeIcons.Image01, label = images.toString())
         if (files > 0) AttachmentChip(icon = HugeIcons.Attachment01, label = files.toString())
