@@ -400,7 +400,7 @@ private fun PreviewRoundCard(
                             user.createdAt.toJavaLocalDateTime().toPreviewTimeString()
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -417,7 +417,7 @@ private fun PreviewRoundCard(
                                 query = query,
                                 maxLines = 2,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = colors.onSurfaceVariant,
                             )
                         } else {
                             PreviewAttachmentSummary(parts = round.replyParts)
@@ -485,7 +485,7 @@ private fun PreviewCheckpointCard(
                     query = query,
                     maxLines = 2,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                    color = colors.onSecondaryContainer.copy(alpha = 0.8f),
                 )
             }
         }
@@ -553,8 +553,8 @@ private fun PreviewAttachmentSummary(parts: List<UIMessagePart>) {
     if (images == 0 && files == 0 && tools.isEmpty()) return
 
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (images > 0) AttachmentChip(icon = HugeIcons.Image01, label = images.toString())
         if (files > 0) AttachmentChip(icon = HugeIcons.Attachment01, label = files.toString())
