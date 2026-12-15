@@ -1,11 +1,15 @@
 package me.rerere.rikkahub.ui.pages.backup.tabs
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,8 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ui.toast.ToastType
 import kotlinx.coroutines.launch
@@ -130,11 +132,17 @@ fun WebDavTab(
                 headlineContent = { Text(stringResource(R.string.backup_page_password)) },
             ) {
                 var passwordVisible by remember { mutableStateOf(false) }
-                OutlinedTextField(
+                val passwordState = rememberTextFieldState(initialText = webDavConfig.password)
+                LaunchedEffect(passwordState.text) {
+                    val text = passwordState.text.toString()
+                    if (text != webDavConfig.password) {
+                        updateWebDavConfig(webDavConfig.copy(password = text.trim()))
+                    }
+                }
+                OutlinedSecureTextField(
                     modifier = Modifier.fillMaxWidth(),
-                    value = webDavConfig.password,
-                    onValueChange = { updateWebDavConfig(webDavConfig.copy(password = it.trim())) },
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    state = passwordState,
+                    textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     trailingIcon = {
                         val image = if (passwordVisible) {
                             HugeIcons.ViewOff
@@ -145,7 +153,6 @@ fun WebDavTab(
                             Icon(imageVector = image, contentDescription = null)
                         }
                     },
-                    singleLine = true
                 )
             }
             formItem(

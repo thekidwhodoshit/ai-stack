@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
@@ -17,12 +19,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +38,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ui.toast.ToastType
@@ -164,6 +166,15 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
     }
 
     if (proxyDialogVisible) {
+        // 密码框由 state 持有自己��文本，草稿只是镜像；打开对话框时用草稿重新播种，
+        // Reset 时要显式清空 state，否则框里还留着旧密码而草稿已经空了。
+        val proxyPasswordState = rememberTextFieldState(initialText = proxyPasswordDraft)
+        LaunchedEffect(proxyPasswordState.text) {
+            val text = proxyPasswordState.text.toString()
+            if (text != proxyPasswordDraft) {
+                proxyPasswordDraft = text
+            }
+        }
         AlertDialog(
             onDismissRequest = { proxyDialogVisible = false },
             modifier = Modifier.imePadding(),
@@ -205,15 +216,14 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                         label = { Text(stringResource(R.string.backup_page_username)) },
                         singleLine = true,
                     )
-                    OutlinedTextField(
-                        value = proxyPasswordDraft,
-                        onValueChange = { proxyPasswordDraft = it },
+                    OutlinedSecureTextField(
+                        state = proxyPasswordState,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.backup_page_password)) },
-                        visualTransformation = if (proxyPasswordVisible) {
-                            VisualTransformation.None
+                        textObfuscationMode = if (proxyPasswordVisible) {
+                            TextObfuscationMode.Visible
                         } else {
-                            PasswordVisualTransformation()
+                            TextObfuscationMode.Hidden
                         },
                         trailingIcon = {
                             IconButton(
@@ -230,10 +240,12 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true,
                     )
                     TextButton(
-                        onClick = ::resetProxy,
+                        onClick = {
+                            proxyPasswordState.setTextAndPlaceCursorAtEnd("")
+                            resetProxy()
+                        },
                         modifier = Modifier.align(Alignment.End),
                         enabled = proxyUrlDraft.isNotEmpty() ||
                             proxyUsernameDraft.isNotEmpty() ||
