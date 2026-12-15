@@ -176,11 +176,11 @@ check of the fields migrated in the 271/281 builds (SSH target and jump-host pas
 and passphrase, MCP header value) and of the two fields migrated in the 290 build
 (provider API key, provider service-account private key, TTS Volcengine API key).
 
-## BasicTextField → TextFieldState (2 sites) — NOT mechanical
+## BasicTextField → TextFieldState (2 sites) — implemented 2026-12-15, awaiting the build
 
 `ui/components/ai/CompressContextDialog.kt:89` and `ui/pages/chat/ChatListPreview.kt:301`
-use foundation's value-based `BasicTextField`. The state-based overload changes how input
-is filtered and observed, so each site needs reading, not a find-and-replace:
+used foundation's value-based `BasicTextField`. The state-based overload changes how input
+is filtered and observed, so each site needed reading, not a find-and-replace:
 
 - input filtering moves to `InputTransformation`
 - `visualTransformation` → `OutputTransformation`
@@ -188,6 +188,35 @@ is filtered and observed, so each site needs reading, not a find-and-replace:
 - `decorationBox` → `TextFieldDecorator`
 - `keyboardActions` → `KeyboardActionHandler`
 - observe changes with `snapshotFlow { state.text }`, not `onValueChange`
+
+**What the state-based overload actually looks like** (foundation, verified against the
+pinned version on 2026-12-15): the parameters are `state`, `lineLimits`,
+`inputTransformation`, `outputTransformation`, `decorator` (a `TextFieldDecorator?`, not
+the old `decorationBox`), `onKeyboardAction` (not `keyboardActions`), `scrollState`,
+`readOnly`, `textStyle`, `keyboardOptions`, `cursorBrush`, `interactionSource`,
+`onTextLayout`. `BasicSecureTextField` calls the overload with the full list, so that
+call is the cheapest reference — no need to read foundation's `BasicTextField.kt`.
+
+**The recipe that shipped:**
+
+- The field owns its text: the value is pushed out through
+  `LaunchedEffect(state.text)`, and a value changed from outside the field is pushed
+  back in with `state.setTextAndPlaceCursorAtEnd(value)`. The search bar's clear button
+  needs that, or the field would keep showing the old text while the parent's value is
+  empty.
+- `InputTransformation.byValue { current, proposed -> … }` is the easy way to implement
+  the old `onValueChange` filter: it hands over the current and the proposed text and
+  takes back what to accept, and it updates the selection for you. The keep-recent
+  counter's digits-only filter became one `byValue` call.
+- A programmatic write SKIPS the transformation — the counter's +/- buttons write into
+  the state directly and do not have to re-normalize the text.
+- `TextFieldLineLimits.SingleLine` replaces `singleLine = true`.
+- Neither site had a `visualTransformation` or a `keyboardActions`, so there was no
+  `OutputTransformation` or `KeyboardActionHandler` to write.
+
+**Still to check on device:** the keep-recent counter (digits only, max 4, no leading
+zeros, a lone zero stays zero, the +/- buttons) and the message-overview search box
+(typing, the clear button, the result count).
 
 ## The noise bucket (not deprecations, same log)
 
