@@ -39,11 +39,12 @@ pickers, the Local Tools toggles):
 - Current interim answer for all of the above: the patch fragment *is* the config —
   edit `patches/subagent-tools.kt`, rebuild, reinstall.
 
-*(CLOSED 2026-12-13: shipped as the global Sub Agents library + the per-assistant Sub
-Agent page — define globally (worker, thinking, steps, return shape, prompt, MCP pool,
-auto-approve, avatar, web search, workspaces), toggle per assistant. The toolset-preset
-remainder was resolved by the scope decision above: the coarse grants ARE the preset
-UI, and workspaces joined them via apply-compat.sh edit 11. Nothing left to build.)*
+*(CLOSED 2026-12-13: shipped as the global Sub Assistants library + the per-assistant
+Sub Assistants page — define globally (worker, thinking, steps, return shape, prompt,
+MCP pool, auto-approve, avatar, web search, workspaces), toggle per assistant. The
+toolset-preset remainder was resolved by the scope decision above: the coarse grants ARE
+the preset UI, and workspaces joined them via apply-compat.sh edit 11. Nothing left to
+build.)*
 
 ## 2. Sub-agent-only MCP servers (operator request, 2026-12-12) — CLOSED
 
@@ -110,18 +111,18 @@ online sources through sub-agent retrieval.
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
   The operator or the dispatching model briefs a scribe: "index the docs at <URL> into
   <collection>".
-- **Division of labor**: main models query granted collections directly for small
+- **Division of labor:** main models query granted collections directly for small
   lookups; heavy build-the-corpus jobs go through dispatch — the pure-mode split.
-- **Slices**: (1) store + `search_docs` keyword-scoring only + a minimal manual/URL
+- **Slices:** (1) store + `search_docs` keyword-scoring only + a minimal manual/URL
   ingest — no embedding dependency, and the tool signature does not change when vectors
   arrive; (2) `ragCollections` on definitions + child-pool injection; (3) `rag_upsert` +
   agentic ingestion.
-- **Real dependency**: embeddings need an `/v1/embeddings` client — the ai module's
+- **Real dependency:** embeddings need an `/v1/embeddings` client — the ai module's
   providers are chat-shaped. Verify before promising vector recall; the keyword-only
   slice ships without it.
-- **Do not duplicate upstream memory**: memory stays per-assistant auto-consolidated
+- **Do not duplicate upstream memory:** memory stays per-assistant auto-consolidated
   notes; collections are the explicit, grantable, any-source corpus beside it.
-- **Costs**: embedding spend scales with ingestion (dedupe by content hash +
+- **Costs:** embedding spend scales with ingestion (dedupe by content hash +
   per-collection caps keep it sane); scraped-page quality is the classic web-RAG weak
   point — the dispatching sub-agent judging what to keep is the mitigation.
 
@@ -208,6 +209,10 @@ survive without remembering to do it.
   with backoff, one file per destination overwritten, last-run timestamp on the
   backup page.
 
+*(DECIDED 2026-12-15: the operator wants auto backup OFF by default and turns it on
+in settings. The remaining open decisions above can be settled with the defaults
+proposed, unless the operator says otherwise.)*
+
 ## 7. Multi-account / multi-key fallback per provider (operator request, 2026-12-15)
 
 **Want:** one provider entry holds several credentials — several OAuth accounts for a
@@ -215,6 +220,42 @@ free-tier endpoint, several API keys for a key-based endpoint — and the reques
 falls over to the next when one is rate-limited. Today the operator works around it
 by registering the same provider twice ("ChatGPT(main)", "ChatGPT(sub)" in the
 providers list) and pointing different assistants at each.
+
+**What already exists (verified 2026-12-15, read at commit 1bd425cc):**
+
+- `ProviderSetting` is already split in two: `ApiKey` (openai / google / claude —
+  `apiKey: String`, `baseUrl`, `quotaQuery`) and `Account` (chatgpt / grok — a single
+  `credential: OAuthCredential?`, and no baseUrl so a token can never be sent to a
+  third-party address).
+- `AccountCredentialProvider.getCredential(setting, rejectedAccessToken)` already
+  exists: the app layer refreshes a token on demand, and a token the server rejected
+  with 401 forces a refresh (the parameter's own doc says exactly that).
+- `ProviderQuota.UsageLimits` already carries `limitReached: Boolean` plus per-window
+  `resetsAt` — for account providers the app can already see "this account is over its
+  limit, and this is when it lifts".
+- `QuotaQuery`'s doc says a multi-key provider "picks one of the keys, rotating like
+  the chat request does" — so key rotation may already exist in the request path.
+  TO CONFIRM by reading the provider request code before building on it.
+
+**The gap that matters — error classification (what the operator asked to see before
+choosing the failover trigger):**
+
+- The ai module's error type is `HttpException(message)` — a message string with NO
+  status code. `parseErrorDetail()` only digs a human-readable string out of the JSON
+  body (error / detail / message / description). Nothing in the error path knows "this
+  was a 429"; a provider seeing a non-2xx response throws that string.
+- So today the only machine-readable limit signal is the quota path
+  (`UsageLimits.limitReached` + `resetsAt`), and the only machine-readable auth signal
+  is the 401-driven refresh in `AccountCredentialProvider`.
+- Proposal: give the ai module's error a status code so the pipeline can classify:
+  - **429** → rate limited / quota exhausted → fail over to the next credential
+  - **401 / 403** → this credential is dead → quarantine it (for account providers the
+    existing refresh path handles 401 before giving up)
+  - **5xx / network** → not credential-specific → no failover
+  - **400 / other** → a bad request, not a credential problem → no failover
+- OPEN (operator, pending this classification): which of those classes should trigger
+  a failover, and whether a 401/403 should quarantine the credential rather than just
+  failing over.
 
 **Design (sketch, decisions pending):**
 
@@ -225,14 +266,10 @@ providers list) and pointing different assistants at each.
   per provider today, so multi-account means keying the token store by (provider,
   account) instead of provider.
 - **Failover point:** the switch has to happen before the first token is emitted.
-  Once a stream has produced content, swapping credentials mid-stream would
-  duplicate or contradict what the operator already sees, so a late rate-limit is
-  surfaced as an error instead. The failover therefore lives in the request pipeline
-  (ai module), not in the UI.
-- **What triggers failover:** 429 / quota-exhausted is the operator's case. A 401/403
-  (a credential that is dead) could quarantine that credential and try the next;
-  5xx and network errors are not credential-specific, so failing over on them would
-  multiply traffic without reason.
+  Once a stream has produced content, swapping credentials mid-stream would duplicate
+  or contradict what the operator already sees, so a late rate-limit is surfaced as an
+  error instead. The failover therefore lives in the request pipeline (ai module), not
+  in the UI.
 - **Rotation policy:** sticky primary — use credential 1 until it fails — with a
   rate-limited credential quarantined for a window so the next request does not start
   with it again.
@@ -243,10 +280,9 @@ providers list) and pointing different assistants at each.
   (run the OAuth flow again for a second account), add a key, label, reorder, delete,
   see the rate-limited state and when it lifts. The providers list shows how many
   credentials an entry has.
-- **Open decisions:** is OAuth multi-account in scope for the first cut or API keys
-  only; does a 401/403 quarantine the credential; the quarantine window; and whether
-  a switch is surfaced to the operator (a note on the message) or silent.
+- **Open decisions:** the quarantine window; and whether a switch is surfaced to the
+  operator (a note on the message) or silent.
 - **Defaults proposed if the operator does not say:** API keys and OAuth accounts both
-  in scope, failover on 429 and on 401/403 (quarantining the dead credential for an
-  hour), 5xx does not fail over, and the switch is recorded on the message rather than
-  announced.
+  in scope (operator decision 2026-12-15), failover on 429 and on 401/403
+  (quarantining the dead credential for an hour), 5xx does not fail over, and the
+  switch is recorded on the message rather than announced.
