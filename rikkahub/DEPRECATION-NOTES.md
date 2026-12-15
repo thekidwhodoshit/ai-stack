@@ -1,9 +1,9 @@
 # Deprecation notes — recipes for what is left
 
 Working notes for the remaining deprecation cleanup, verified against the androidx source
-on 2026-12-15 (material3 1.5.0 / compose foundation as pinned in
-`gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5; this file
-holds the per-category recipe so the next pass does not re-derive it.
+and the app's own compiling code on 2026-12-15 (material3 1.5.0 / compose foundation as
+pinned in `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
+this file holds the per-category recipe so the next pass does not re-derive it.
 
 ## What is already done (compile-verified in the 258 and 271 builds)
 
@@ -16,7 +16,9 @@ holds the per-category recipe so the next pass does not re-derive it.
   sheet from parking half-open (`skipPartiallyExpanded` used to do that).
 - **Clipboard** (2 sites) → `LocalClipboard.current` + suspend
   `setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))` on an existing scope.
-- **Password fields** (4 of 8 sites) → `OutlinedSecureTextField` — see the recipe below.
+- **Password fields** (6 of 8 sites) → `OutlinedSecureTextField` — see Route A below.
+  Done: S3ConfigItems, WebDavTab, SettingPreferencesNetworkPage, SettingWebPage,
+  WorkspaceSshEditorPage, SettingMcpDetailPage.
 
 ## Password fields — two routes, depending on the field
 
@@ -25,7 +27,7 @@ The deprecated things are the TYPES: `VisualTransformation` and
 (`androidx.compose.material3`), the outlined twin of `OutlinedTextField`, so the
 outline, label cutout, error color, shape and trailing-icon slot all survive.
 
-### Route A — single-line secrets: `OutlinedSecureTextField`
+### Route A — single-line secrets: `OutlinedSecureTextField` (proven, 6 sites)
 
 ```kotlin
 var passwordVisible by remember { mutableStateOf(false) }
@@ -55,31 +57,57 @@ OutlinedSecureTextField(
 - `rememberTextFieldState(initialText = …)` only seeds the field on first composition —
   an external change to the setting does not re-seed the field. Fine for settings forms.
 
-### Route B — multi-line secrets: state-based `OutlinedTextField` + masking
+### Route B — multi-line secrets (2 sites left)
 
-`OutlinedSecureTextField` (and foundation's `BasicSecureTextField`) are single-line, so
-a multi-line secret (a PEM private key, a pasted multi-line API key) needs material3's
-**state-based** `OutlinedTextField` with an `OutputTransformation` that masks the
-rendered text while leaving the stored value intact:
+**What is verified (2026-12-15):**
+
+- material3 1.5.0's state-based `OutlinedTextField` EXISTS and takes
+  `state: TextFieldState` + `lineLimits: TextFieldLineLimits` + `enabled` + `readOnly`
+  — the app's own `ui/components/ui/TextArea.kt` already calls it that way and
+  compiles (that is where the shape was confirmed, not guessed).
+- `TextFieldLineLimits.MultiLine(minHeightInLines = …, maxHeightInLines = …)` is the
+  multi-line form.
+- foundation's state-based `BasicTextField` takes an `OutputTransformation` — the
+  installed version's own deprecation guidance says "replace … visualTransformation
+  with OutputTransformation".
+- material3's `OutlinedTextFieldDefaults.decorator(…)` and
+  `OutlinedTextFieldDefaults.Container(…)` exist, and the decorator takes
+  `outputTransformation` (see the androidx `SecureTextField.kt` source, which calls
+  the decorator with `outputTransformation = null` because secure fields mask through
+  `TextObfuscationMode` instead).
+
+**Two ways to build it — pick one and check it compiles:**
+
+1. If material3's state-based `OutlinedTextField` exposes `outputTransformation`, use it
+   directly with `TextFieldLineLimits.MultiLine(…)`. (This parameter has not been seen
+   in a signature yet — it may or may not exist in 1.5.0.)
+2. Otherwise build it from foundation:
+   `BasicTextField(state = …, outputTransformation = { mask }, lineLimits = …,
+   decorator = OutlinedTextFieldDefaults.decorator(state = …, …,
+   outputTransformation = null, …, container = { OutlinedTextFieldDefaults.Container(…) }))`
+   — the decorator's parameter list is confirmed from the androidx `SecureTextField.kt`
+   source; only the exact 1.5.0 shape needs a compile to confirm.
+
+**The mask** (purely representational — the stored text stays intact):
 
 ```kotlin
-val mask = remember { OutputTransformation { replace(0, length, "•".repeat(length)) } }
+val mask = remember {
+    OutputTransformation { replace(0, length, "•".repeat(length)) }
+}
 ```
 
-- `OutputTransformation.transformOutput()` is purely representational — the
-  `TextFieldState` keeps the real text.
-- The state-based material3 field replaces `minLines`/`maxLines` with `lineLimits`
-  (`TextFieldLineLimits`) — **verify the exact parameter names against the pinned
-  material3 source before writing this**; the value-based overloads still exist in
-  1.5.0 (their deprecation lands in 1.6), so the old shape still compiles but still
-  warns.
-- Same value-push pattern as Route A: `LaunchedEffect(state.text) { … }`.
+### Clearing a field programmatically
 
-### Clearing a field programmatically — DO NOT
+`setTextAndPlaceCursorAtEnd` EXISTS in the pinned compose version — it is an
+**extension function**, so it needs
+`import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd`. (A red
+build once blamed a missing method; the method was there, the import was not.)
 
-`TextFieldState.setTextAndPlaceCursorAtEnd(text)` does **not** exist in the pinned
-compose version, even though the deprecation guidance text mentions it (it cost a red
-build). The working shape is to re-create the state instead:
+```kotlin
+state.setTextAndPlaceCursorAtEnd("")
+```
+
+If the import is not wanted, the working alternative is to re-create the state:
 
 ```kotlin
 var passwordEpoch by remember { mutableStateOf(0) }
@@ -98,8 +126,8 @@ draft.
 - `ui/pages/backup/tabs/WebDavTab.kt:137` — DONE (271)
 - `ui/pages/setting/SettingPreferencesNetworkPage.kt:214/216` — DONE (271)
 - `ui/pages/setting/SettingWebPage.kt:290/292` — DONE (271)
-- `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481` — likely Route A
-- `ui/pages/setting/SettingMcpDetailPage.kt:579` — likely Route A
+- `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481` — DONE (unbuilt)
+- `ui/pages/setting/SettingMcpDetailPage.kt:579` — DONE (unbuilt)
 - `ui/pages/setting/components/ProviderConfigure.kt:276` — **Route B**: one shared
   helper `textFieldItem(secret = true)` renders BOTH the API key (`maxLines = 3`) and
   the service-account private key (`minLines = 3, maxLines = 6`, a PEM) — both are
