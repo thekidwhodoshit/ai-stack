@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ProgressIndicatorDefaults
@@ -18,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,8 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import me.rerere.ui.toast.ToastType
 import me.rerere.ai.provider.ClaudePromptCacheTtl
@@ -246,12 +250,11 @@ private val OFFICIAL_PROVIDER_HOSTS = setOf(
 
 // 标题在上、输入框在下的表单项；secret 为 true 时默认遮住内容，右侧是显示/隐藏按钮
 //
-// The secret variant still uses the deprecated VisualTransformation, and the warning is left
-// visible on purpose: material3 1.5.0's OutlinedSecureTextField is single-line by
-// construction, and both secrets here are multi-line (the API key up to 3 lines, the
-// service-account private key 3-6). The replacement is the state-based field with a
-// masking OutputTransformation - deferred until that path is verified against the
-// pinned compose version (see DEPRECATION-NOTES.md, "Route B").
+// The secret variant uses the state-based field with a masking OutputTransformation.
+// material3 1.5.0's OutlinedSecureTextField is single-line by construction (the secure
+// field hardcodes TextFieldLineLimits.SingleLine), and both secrets here are multi-line
+// (the API key up to 3 lines, the service-account private key 3-6), so the secure field
+// cannot take them. The mask is purely representational - the stored text is untouched.
 private fun CardGroupScope.textFieldItem(
     @StringRes label: Int,
     value: String,
@@ -268,32 +271,79 @@ private fun CardGroupScope.textFieldItem(
     headlineContent = { Text(stringResource(label)) },
 ) {
     var visible by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = enabled,
-        isError = isError,
-        minLines = minLines,
-        maxLines = maxLines,
-        textStyle = if (monospace) {
-            MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono)
-        } else LocalTextStyle.current,
-        supportingText = supportingText,
-        visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
-        trailingIcon = if (secret) {
-            {
+    // 遮罩只影响显示，存下来的还是原文
+    // A new instance per visibility state: foundation keys the transformed text on the
+    // transformation, so the reveal toggle re-masks the field right away - the same
+    // trick the secure field uses with textObfuscationMode.
+    val mask = remember(visible) {
+        if (visible) {
+            null
+        } else {
+            object : OutputTransformation {
+                override fun TextFieldBuffer.transformOutput() {
+                    replace(0, length, "\u2022".repeat(length))
+                }
+            }
+        }
+    }
+    if (secret) {
+        // The field owns its text now (the state-based field), so the value is pushed out
+        // through the state instead of an onValueChange callback. A change that comes
+        // from outside the field - an imported service account JSON - is pushed back
+        // into it, otherwise the field would keep showing the old secret.
+        val secretState = rememberTextFieldState(initialText = value)
+        LaunchedEffect(value) {
+            if (value != secretState.text.toString()) {
+                secretState.setTextAndPlaceCursorAtEnd(value)
+            }
+        }
+        LaunchedEffect(secretState.text) {
+            val text = secretState.text.toString()
+            if (text != value) {
+                onValueChange(text)
+            }
+        }
+        OutlinedTextField(
+            state = secretState,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            isError = isError,
+            lineLimits = TextFieldLineLimits.MultiLine(
+                minHeightInLines = minLines,
+                maxHeightInLines = maxLines,
+            ),
+            textStyle = if (monospace) {
+                MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono)
+            } else LocalTextStyle.current,
+            supportingText = supportingText,
+            outputTransformation = mask,
+            trailingIcon = {
                 IconButton(onClick = { visible = !visible }) {
                     Icon(if (visible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = null)
                 }
-            }
-        } else trailingIcon,
-    )
+            },
+        )
+    } else {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            isError = isError,
+            minLines = minLines,
+            maxLines = maxLines,
+            textStyle = if (monospace) {
+                MaterialTheme.typography.bodySmall.copy(fontFamily = JetbrainsMono)
+            } else LocalTextStyle.current,
+            supportingText = supportingText,
+            trailingIcon = trailingIcon,
+        )
+    }
 }
 
 private fun CardGroupScope.nameItem(
     provider: ProviderSetting,
-    onEdit: (ProviderSetting) -> Unit,
+    onEdit: (provider: ProviderSetting) -> Unit
 ) = textFieldItem(
     label = R.string.setting_provider_page_name,
     value = provider.name,
@@ -408,8 +458,8 @@ private fun ProviderConfigureAccount(
             item(
                 onClick = { CustomTabsOAuthAuthorizationLauncher.launch(context, status.verificationUrl) },
                 leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
-                overlineContent = { Text(stringResource(R.string.setting_provider_page_device_code_hint)) },
-                supportingContent = { Text(stringResource(R.string.setting_provider_page_device_code_reopen)) },
+                overlineContent = { Text(status.userCode) },
+                supportingContent = { Text(stringResource(R.string.setting_provider_page_device_code_hint)) },
                 headlineContent = {
                     Text(
                         text = status.userCode,
@@ -426,8 +476,12 @@ private fun ProviderConfigureAccount(
         } else if (status == AccountLoginStatus.Authorizing) {
             item(
                 onClick = { accountManager.cancelLogin(provider.id) },
-                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
-                supportingContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization_desc)) },
+                leadingContent = { CardGroupIcon(HugeIcons.Cancel01) },
+                headlineContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization_desc)) },
+            )
+            item(
+                onClick = { accountManager.cancelLogin(provider.id) },
+                leadingContent = { CardGroupIcon(HugeIcons.Cancel01) },
                 headlineContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization)) },
             )
         } else {
@@ -463,7 +517,7 @@ private fun AccountUsage(provider: ProviderSetting.Account) {
     CardGroup(title = { Text(stringResource(R.string.setting_provider_page_usage)) }) {
         when {
             result == null -> item(
-                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
+                leadingContent = { ContainedLoadingIndicator() },
                 headlineContent = { Text(stringResource(R.string.setting_provider_page_usage_loading)) },
             )
 
@@ -484,7 +538,7 @@ private fun AccountUsage(provider: ProviderSetting.Account) {
             )
 
             else -> limits.windows.forEach { window ->
-                val reached = limits.limitReached || window.usedPercent >= 100
+                val reached = window.limitReached || window.usedPercent >= 100
                 formItem(
                     headlineContent = { Text(window.longLabel()) },
                     supportingContent = window.resetsAt?.let { resetsAt ->
@@ -631,7 +685,7 @@ private fun ProviderConfigureGoogle(
                 checked = provider.useInteractionsApi,
                 onCheckedChange = { onEdit(provider.copy(useInteractionsApi = it)) },
                 headlineContent = { Text("Interactions API (Beta)") },
-                supportingContent = if (useServiceAccount) {
+                supportingContent = if (!provider.vertexAI || useServiceAccount) {
                     { Text("Vertex AI only supports the global, us and eu locations; other locations use generateContent") }
                 } else null,
             )
