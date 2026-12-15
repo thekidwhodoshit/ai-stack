@@ -18,12 +18,14 @@ holds the per-category recipe so the next pass does not re-derive it.
   `setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))` on an existing scope.
 - **Password fields** (4 of 8 sites) → `OutlinedSecureTextField` — see the recipe below.
 
-## Password fields — the recipe (4 sites left)
+## Password fields — two routes, depending on the field
 
 The deprecated things are the TYPES: `VisualTransformation` and
 `PasswordVisualTransformation`. material3 1.5.0 ships `OutlinedSecureTextField`
 (`androidx.compose.material3`), the outlined twin of `OutlinedTextField`, so the
 outline, label cutout, error color, shape and trailing-icon slot all survive.
+
+### Route A — single-line secrets: `OutlinedSecureTextField`
 
 ```kotlin
 var passwordVisible by remember { mutableStateOf(false) }
@@ -45,12 +47,33 @@ OutlinedSecureTextField(
 - `TextObfuscationMode.Hidden` replaces `PasswordVisualTransformation()`; `.Visible`
   replaces `VisualTransformation.None`. `.System` (the default) honours the OS "show
   passwords" setting — `Hidden` is exact parity with the old always-masked field.
-- The secure field is single-line by construction (the old `singleLine = true` goes away).
+- The secure field is **single-line by construction** — the old `singleLine = true`
+  goes away, and a multi-line secret CANNOT use this route.
 - The field owns its text now, so the value is pushed out through `LaunchedEffect` on
   `state.text` instead of `onValueChange`. Trimmed on the way out, exactly as the old
   `onValueChange` did.
 - `rememberTextFieldState(initialText = …)` only seeds the field on first composition —
   an external change to the setting does not re-seed the field. Fine for settings forms.
+
+### Route B — multi-line secrets: state-based `OutlinedTextField` + masking
+
+`OutlinedSecureTextField` (and foundation's `BasicSecureTextField`) are single-line, so
+a multi-line secret (a PEM private key, a pasted multi-line API key) needs material3's
+**state-based** `OutlinedTextField` with an `OutputTransformation` that masks the
+rendered text while leaving the stored value intact:
+
+```kotlin
+val mask = remember { OutputTransformation { replace(0, length, "•".repeat(length)) } }
+```
+
+- `OutputTransformation.transformOutput()` is purely representational — the
+  `TextFieldState` keeps the real text.
+- The state-based material3 field replaces `minLines`/`maxLines` with `lineLimits`
+  (`TextFieldLineLimits`) — **verify the exact parameter names against the pinned
+  material3 source before writing this**; the value-based overloads still exist in
+  1.5.0 (their deprecation lands in 1.6), so the old shape still compiles but still
+  warns.
+- Same value-push pattern as Route A: `LaunchedEffect(state.text) { … }`.
 
 ### Clearing a field programmatically — DO NOT
 
@@ -75,10 +98,14 @@ draft.
 - `ui/pages/backup/tabs/WebDavTab.kt:137` — DONE (271)
 - `ui/pages/setting/SettingPreferencesNetworkPage.kt:214/216` — DONE (271)
 - `ui/pages/setting/SettingWebPage.kt:290/292` — DONE (271)
-- `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481`
-- `ui/pages/setting/SettingMcpDetailPage.kt:579`
-- `ui/pages/setting/components/ProviderConfigure.kt:276`
-- `ui/pages/setting/components/TTSProviderConfigure.kt:1276`
+- `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481` — likely Route A
+- `ui/pages/setting/SettingMcpDetailPage.kt:579` — likely Route A
+- `ui/pages/setting/components/ProviderConfigure.kt:276` — **Route B**: one shared
+  helper `textFieldItem(secret = true)` renders BOTH the API key (`maxLines = 3`) and
+  the service-account private key (`minLines = 3, maxLines = 6`, a PEM) — both are
+  multi-line, so `OutlinedSecureTextField` cannot replace them
+- `ui/pages/setting/components/TTSProviderConfigure.kt:1276` — check the field's shape
+  first; likely Route B as well
 
 On-device check after the sweep: mask on load, the reveal toggle flips to plain text,
 the IME stays a password keyboard, and the error state still paints red.
