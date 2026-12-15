@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -41,8 +45,17 @@ fun CompressContextDialog(
 ) {
     var additionalPrompt by remember { mutableStateOf("") }
     // 默认全部压缩，请求前缀与对话一致，缓存命中最好
-    var keepRecentText by remember { mutableStateOf("0") }
-    val keepRecentMessages = keepRecentText.toIntOrNull() ?: 0
+    // The field owns its text now (the state-based BasicTextField): the digits-only
+    // filter moved into an InputTransformation, and the +/- buttons write into the
+    // state directly - a programmatic write skips the transformation.
+    val keepRecentState = rememberTextFieldState(initialText = "0")
+    val keepRecentTransformation = remember {
+        InputTransformation.byValue { _, proposed ->
+            val digits = proposed.toString().filter { it.isDigit() }.take(4)
+            digits.trimStart('0').ifEmpty { digits.take(1) }
+        }
+    }
+    val keepRecentMessages = keepRecentState.text.toString().toIntOrNull() ?: 0
 
     // 确认后压缩在对话里后台进行，弹窗直接关掉：聊天页显示压缩中，停止生成可以取消
     AlertDialog(
@@ -81,18 +94,19 @@ fun CompressContextDialog(
                             modifier = Modifier.weight(1f),
                         )
                         FilledTonalIconButton(
-                            onClick = { keepRecentText = (keepRecentMessages - 1).toString() },
+                            onClick = {
+                                keepRecentState.setTextAndPlaceCursorAtEnd(
+                                    (keepRecentMessages - 1).toString()
+                                )
+                            },
                             enabled = keepRecentMessages > 0,
                         ) {
                             Icon(HugeIcons.Remove01, contentDescription = stringResource(R.string.compress_context_decrease))
                         }
                         BasicTextField(
-                            value = keepRecentText,
-                            onValueChange = { input ->
-                                val digits = input.filter { it.isDigit() }.take(4)
-                                keepRecentText = digits.trimStart('0').ifEmpty { digits.take(1) }
-                            },
-                            singleLine = true,
+                            state = keepRecentState,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            inputTransformation = keepRecentTransformation,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             textStyle = MaterialTheme.typography.titleMediumEmphasized.copy(
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -108,7 +122,13 @@ fun CompressContextDialog(
                                 )
                                 .padding(vertical = 8.dp),
                         )
-                        FilledTonalIconButton(onClick = { keepRecentText = (keepRecentMessages + 1).toString() }) {
+                        FilledTonalIconButton(
+                            onClick = {
+                                keepRecentState.setTextAndPlaceCursorAtEnd(
+                                    (keepRecentMessages + 1).toString()
+                                )
+                            }
+                        ) {
                             Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.compress_context_increase))
                         }
                     }
