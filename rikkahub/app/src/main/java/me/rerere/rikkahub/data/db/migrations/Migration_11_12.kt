@@ -71,7 +71,11 @@ val Migration_11_12 = object : Migration(11, 12) {
                             val nodeId = Uuid.random().toString()
                             db.execSQL(
                                 "INSERT INTO message_node (id, conversation_id, node_index, messages, select_index) VALUES (?, ?, ?, ?, ?)",
-                                arrayOf(nodeId, conversationId, index, messagesJson, selectIndex)
+                                // The type argument is explicit: the elements are String and
+                                // Int, and the inferred common type is the intersection
+                                // Comparable<*> & Serializable, which arrayOf's reified T
+                                // cannot use - an error from Kotlin 2.6 on.
+                                arrayOf<Any>(nodeId, conversationId, index, messagesJson, selectIndex)
                             )
                             nodeCount++
                         }
