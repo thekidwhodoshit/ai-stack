@@ -549,7 +549,7 @@ private fun ProviderConfigureClaude(
                     ConnectedChoiceLabel(
                         text = when (ttl) {
                             ClaudePromptCacheTtl.FIVE_MINUTES -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_5m)
-                            ClaudePromptCacheTtl.ONE_HOOR -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_1h)
+                            ClaudePromptCacheTtl.ONE_HOUR -> stringResource(R.string.setting_provider_page_claude_prompt_cache_ttl_1h)
                         },
                         selected = selected,
                     )
