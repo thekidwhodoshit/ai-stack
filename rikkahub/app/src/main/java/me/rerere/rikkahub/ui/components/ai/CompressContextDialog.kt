@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -50,9 +51,20 @@ fun CompressContextDialog(
     // state directly - a programmatic write skips the transformation.
     val keepRecentState = rememberTextFieldState(initialText = "0")
     val keepRecentTransformation = remember {
-        InputTransformation.byValue { _, proposed ->
-            val digits = proposed.toString().filter { it.isDigit() }.take(4)
-            digits.trimStart('0').ifEmpty { digits.take(1) }
+        object : InputTransformation {
+            override fun TextFieldBuffer.transformInput() {
+                // The buffer holds the PROPOSED text (the current text with the edit
+                // applied). Only rewrite it when the filter actually changed
+                // something: replacing the text unconditionally would move the caret,
+                // because the change tracker adjusts the selection.
+                val current = asCharSequence().toString()
+                val digits = current.filter { it.isDigit() }.take(4)
+                val normalized = digits.trimStart('0').ifEmpty { digits.take(1) }
+                if (normalized != current) {
+                    replace(0, length, normalized)
+                    placeCursorBeforeCharAt(length)
+                }
+            }
         }
     }
     val keepRecentMessages = keepRecentState.text.toString().toIntOrNull() ?: 0
