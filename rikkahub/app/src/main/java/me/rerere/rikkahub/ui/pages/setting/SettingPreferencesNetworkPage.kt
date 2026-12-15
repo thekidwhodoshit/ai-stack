@@ -166,8 +166,10 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
     }
 
     if (proxyDialogVisible) {
-        // 密码框由 state 持有自己��文本，草稿只是镜像；打开对话框时用草稿重新播种，
-        // Reset 时要显式清空 state，否则框里还留着旧密码而草稿已经空了。
+        // The password field owns its text in a state; the draft is only a mirror. The state is
+        // created here so it re-seeds from the saved proxy when the dialog opens, and Reset clears
+        // it explicitly - otherwise the field would still show the old password while the draft
+        // had already been emptied.
         val proxyPasswordState = rememberTextFieldState(initialText = proxyPasswordDraft)
         LaunchedEffect(proxyPasswordState.text) {
             val text = proxyPasswordState.text.toString()
