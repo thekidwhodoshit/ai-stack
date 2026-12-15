@@ -343,7 +343,7 @@ private fun CardGroupScope.textFieldItem(
 
 private fun CardGroupScope.nameItem(
     provider: ProviderSetting,
-    onEdit: (provider: ProviderSetting) -> Unit
+    onEdit: (ProviderSetting) -> Unit,
 ) = textFieldItem(
     label = R.string.setting_provider_page_name,
     value = provider.name,
@@ -458,8 +458,8 @@ private fun ProviderConfigureAccount(
             item(
                 onClick = { CustomTabsOAuthAuthorizationLauncher.launch(context, status.verificationUrl) },
                 leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
-                overlineContent = { Text(status.userCode) },
-                supportingContent = { Text(stringResource(R.string.setting_provider_page_device_code_hint)) },
+                overlineContent = { Text(stringResource(R.string.setting_provider_page_device_code_hint)) },
+                supportingContent = { Text(stringResource(R.string.setting_provider_page_device_code_reopen)) },
                 headlineContent = {
                     Text(
                         text = status.userCode,
@@ -476,12 +476,8 @@ private fun ProviderConfigureAccount(
         } else if (status == AccountLoginStatus.Authorizing) {
             item(
                 onClick = { accountManager.cancelLogin(provider.id) },
-                leadingContent = { CardGroupIcon(HugeIcons.Cancel01) },
-                headlineContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization_desc)) },
-            )
-            item(
-                onClick = { accountManager.cancelLogin(provider.id) },
-                leadingContent = { CardGroupIcon(HugeIcons.Cancel01) },
+                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
+                supportingContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization_desc)) },
                 headlineContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization)) },
             )
         } else {
@@ -517,7 +513,7 @@ private fun AccountUsage(provider: ProviderSetting.Account) {
     CardGroup(title = { Text(stringResource(R.string.setting_provider_page_usage)) }) {
         when {
             result == null -> item(
-                leadingContent = { ContainedLoadingIndicator() },
+                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
                 headlineContent = { Text(stringResource(R.string.setting_provider_page_usage_loading)) },
             )
 
@@ -685,7 +681,7 @@ private fun ProviderConfigureGoogle(
                 checked = provider.useInteractionsApi,
                 onCheckedChange = { onEdit(provider.copy(useInteractionsApi = it)) },
                 headlineContent = { Text("Interactions API (Beta)") },
-                supportingContent = if (!provider.vertexAI || useServiceAccount) {
+                supportingContent = if (useServiceAccount) {
                     { Text("Vertex AI only supports the global, us and eu locations; other locations use generateContent") }
                 } else null,
             )
