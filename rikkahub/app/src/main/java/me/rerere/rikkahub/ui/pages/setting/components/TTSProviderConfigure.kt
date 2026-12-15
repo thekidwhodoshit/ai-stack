@@ -368,7 +368,7 @@ private fun CardGroupScope.miniMaxTTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://api.minimax.chat") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
@@ -392,7 +392,7 @@ private fun CardGroupScope.miniMaxTTSItems(
         "male-qn-qingse",
         "male-qn-jingying",
         "male-qn-badao",
-        "male-qn-wanwu",
+        "male-qn-daxuesheng",
         "female-shaonv",
         "female-yujie",
         "female-chengshu",
@@ -513,9 +513,9 @@ private fun CardGroupScope.systemTTSItems(
     ) {
         OutlinedNumberInput(
             value = setting.speechRate,
-            onValueChange = { newSpeechRate ->
-                if (newSpeechRate in 0.1f..3.0f) {
-                    onValueChange(setting.copy(speechRate = newSpeechRate))
+            onValueChange = { newRate ->
+                if (newRate in 0.1f..3.0f) {
+                    onValueChange(setting.copy(speechRate = newRate))
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -571,7 +571,7 @@ private fun CardGroupScope.qwenTTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://dashscope.aliyuncs.com/compatible-mode/v1") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
@@ -610,11 +610,8 @@ private fun CardGroupScope.qwenTTSItems(
         "qwen-audio-3.0-tts-flash" -> listOf(
             "longanfengyue", "longanyuanfei", "longanlingxi", "longanxiaoxin",
             "longanhuan_v3.6", "longjielidou_v3.6", "longpaopao_v3.6",
-            "longhuohuo_v3.6", "longchunshan_v3.6", "longwan_v3.6",
-            "longyue_v3.6", "longcheng_v3.6", "longhua_v3.6",
-            "loongmary",
-            "loongeva_v3.6",
-            "loongjohn",
+            "longhuohuo_v3.6", "longchuanshu_v3.6", "loongmary",
+            "loongeva_v3.6", "loongjohn",
         )
 
         else -> emptyList()
@@ -633,8 +630,7 @@ private fun CardGroupScope.qwenTTSItems(
             onOptionSelected = { voice ->
                 onValueChange(setting.copy(voice = voice))
             },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("longanfengyue") }
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
@@ -661,14 +657,14 @@ private fun CardGroupScope.qwenTTSItems(
 
     formItem(
         headlineContent = { Text("Sample Rate") },
-        supportingContent = { Text("Sample rate in Hz") }
+        supportingContent = { Text("Audio sample rate in Hz") }
     ) {
         SelectTextField(
             value = setting.sampleRate.toString(),
             options = sampleRates,
             readOnly = true,
-            onOptionSelected = { rate ->
-                onValueChange(setting.copy(sampleRate = rate))
+            onOptionSelected = { sampleRate ->
+                onValueChange(setting.copy(sampleRate = sampleRate))
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -705,7 +701,7 @@ private fun CardGroupScope.groqTTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://api.groq.com") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
@@ -724,25 +720,21 @@ private fun CardGroupScope.groqTTSItems(
         )
     }
 
-    // Voice ID
-    val voiceIds = listOf(
-        "austin" to "Austin",
-        "natalie" to "Natalie",
-        "kailin" to "Kailin"
-    )
+    // Voice
+    val voices = listOf("austin", "natalie", "kailin")
 
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_voice_id)) },
-        supportingContent = { Text(stringResource(R.string.setting_tts_page_voice_id_description)) }
+        headlineContent = { Text(stringResource(R.string.setting_tts_page_voice)) },
+        supportingContent = { Text(stringResource(R.string.setting_tts_page_voice_description)) }
     ) {
         SelectTextField(
-            value = setting.voiceId,
-            options = voiceIds,
-            onValueChange = { newVoiceId ->
-                onValueChange(setting.copy(voiceId = newVoiceId))
+            value = setting.voice,
+            options = voices,
+            onValueChange = { newVoice ->
+                onValueChange(setting.copy(voice = newVoice))
             },
-            onOptionSelected = { (newId, _) ->
-                onValueChange(setting.copy(voiceId = newId))
+            onOptionSelected = { voice ->
+                onValueChange(setting.copy(voice = voice))
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -779,31 +771,33 @@ private fun CardGroupScope.xAITTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://api.x.ai/v1") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
     // Voice ID
-    val voiceIds = listOf(
+    val voices = listOf(
         "eve" to "Eve",
         "ara" to "Ara",
         "rex" to "Rex",
-        "sam" to "Sam"
+        "sal" to "Sal",
+        "leo" to "Leo"
     )
 
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_voice_id)) },
-        supportingContent = { Text(stringResource(R.string.setting_tts_page_voice_id_description)) }
+        headlineContent = { Text(stringResource(R.string.setting_tts_page_voice)) },
+        supportingContent = { Text(stringResource(R.string.setting_tts_page_voice_description)) }
     ) {
         SelectTextField(
             value = setting.voiceId,
-            options = voiceIds,
+            options = voices,
             onValueChange = { newVoiceId ->
                 onValueChange(setting.copy(voiceId = newVoiceId))
             },
-            onOptionSelected = { (newId, _) ->
-                onValueChange(setting.copy(voiceId = newId))
+            onOptionSelected = { (voiceId, _) ->
+                onValueChange(setting.copy(voiceId = voiceId))
             },
+            optionToString = { (_, description) -> description },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -811,8 +805,8 @@ private fun CardGroupScope.xAITTSItems(
     // Language
     val languages = listOf(
         "auto" to "Auto-detect",
-        "zh" to "Chinese (Simplified)",
         "en" to "English",
+        "zh" to "Chinese (Simplified)",
         "ja" to "Japanese",
         "ko" to "Korean",
         "fr" to "French",
@@ -821,15 +815,18 @@ private fun CardGroupScope.xAITTSItems(
         "es-MX" to "Spanish (Mexico)",
         "pt-BR" to "Portuguese (Brazil)",
         "pt-PT" to "Portuguese (Portugal)",
+        "it" to "Italian",
         "ru" to "Russian",
         "ar-EG" to "Arabic (Egypt)",
         "hi" to "Hindi",
         "tr" to "Turkish",
-        "vi" to "Vietnamese"
+        "vi" to "Vietnamese",
+        "id" to "Indonesian",
+        "bn" to "Bengali"
     )
 
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_language)) },
+        headlineContent = { Text("Language") },
     ) {
         SelectTextField(
             value = setting.language,
@@ -837,7 +834,10 @@ private fun CardGroupScope.xAITTSItems(
             onValueChange = { newLanguage ->
                 onValueChange(setting.copy(language = newLanguage))
             },
-            onOptionSelected = { (code, _) -> onValueChange(setting.copy(language = code)) },
+            onOptionSelected = { (code, _) ->
+                onValueChange(setting.copy(language = code))
+            },
+            optionToString = { (code, displayName) -> "$displayName ($code)" },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -873,7 +873,7 @@ private fun CardGroupScope.elevenLabsTTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://api.elevenlabs.io") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
@@ -897,14 +897,15 @@ private fun CardGroupScope.elevenLabsTTSItems(
             onOptionSelected = { (modelId, _) ->
                 onValueChange(setting.copy(model = modelId))
             },
+            optionToString = { (modelId, displayName) -> "$displayName ($modelId)" },
             modifier = Modifier.fillMaxWidth()
         )
     }
 
     // Voice ID
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_voice_id)) },
-        supportingContent = { Text(stringResource(R.string.setting_tts_page_voice_id_description)) }
+        headlineContent = { Text(stringResource(R.string.setting_tts_page_voice)) },
+        supportingContent = { Text(stringResource(R.string.setting_tts_page_voice_description)) }
     ) {
         OutlinedTextField(
             value = setting.voiceId,
@@ -977,7 +978,7 @@ private fun CardGroupScope.fishAudioTTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://api.fish.audio") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
@@ -1002,8 +1003,8 @@ private fun CardGroupScope.fishAudioTTSItems(
             onOptionSelected = { (modelId, _) ->
                 onValueChange(setting.copy(model = modelId))
             },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("s2.1-pro") }
+            optionToString = { (modelId, displayName) -> "$displayName ($modelId)" },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
@@ -1030,7 +1031,7 @@ private fun CardGroupScope.fishAudioTTSItems(
         OutlinedNumberInput(
             value = setting.temperature,
             onValueChange = { newTemperature ->
-                onValueChange(setting.copy(temperature = newTemperature.coerceIn(0f, 2f)))
+                onValueChange(setting.copy(temperature = newTemperature.coerceIn(0f, 1f)))
             },
             modifier = Modifier.fillMaxWidth(),
             label = "0.7",
@@ -1083,16 +1084,16 @@ private fun CardGroupScope.stepTTSItems(
                 onValueChange(setting.copy(baseUrl = newBaseUrl))
             },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("https://api.stepfun.com") }
+            placeholder = { Text(stringResource(R.string.setting_tts_page_base_url_placeholder)) }
         )
     }
 
     // Model
     val models = listOf(
-        "step-tts-mini" to "简洁（轻量，快）",
-        "step-tts-vivid" to "情感丰富",
-        "stepaudio-2.5-tts" to "语境感知（支持 instruction）",
-        "step-tts-2" to "上一代",
+        "step-tts-mini" to "step-tts-mini (轻量, 便宜)",
+        "step-tts-vivid" to "step-tts-vivid (情感丰富)",
+        "stepaudio-2.5-tts" to "stepaudio-2.5-tts (语境感知, 支持 instruction)",
+        "step-tts-2" to "step-tts-2 (上一代)",
     )
 
     formItem(
@@ -1108,39 +1109,46 @@ private fun CardGroupScope.stepTTSItems(
             onOptionSelected = { (modelId, _) ->
                 onValueChange(setting.copy(model = modelId))
             },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("step-tts-mini") }
+            optionToString = { (_, description) -> description },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
     // Voice
-    // 部分常用 voice-id，完整列表见官方开发指南
+    // 部分常用 voice-id, 完整列表见官方开发指南
     // https://platform.stepfun.com/docs/zh/guides/developer/tts
     val voices = listOf(
         "elegantgentle-female" to "气质温婉 (elegantgentle-female)",
         "livelybreezy-female" to "活力轻快 (livelybreezy-female)",
         "energeticconfident-female" to "活力自信 (energeticconfident-female)",
         "jingdiannvsheng" to "经典女声 (jingdiannvsheng)",
-        "wenroushunv" to "温柔淑女 (wenroushunv)",
-        "tianmeinvsheng" to "甜美女生 (tianmeinvsheng)",
-        "qinhenvsheng" to "亲切女声 (qinhenvsheng)",
-        "huolinvsheng" to "活力女神 (huolinvsheng)",
-        "jiajiajunsheng" to "娇娇女声 (jiajiajunsheng)",
-        "qingshengsheng" to "轻声女神 (qingshengsheng)",
-        "yinghuasheng" to "英华女声 (yinghuasheng)",
-        "qiaonvsheng" to "俏丽女声 (qiaonvsheng)",
-        "youyannvsheng" to "优雅女声 (youyannvsheng)",
-        "lengyannvsheng" to "冷艳御姐 (lengyannvsheng)",
-        "shuangkuaijieqieqie" to "爽快姐姐 (shuangkuaijieqieqie)",
-        "wanjuanvsheng" to "温婉女声 (wanjuanvsheng)",
+        "wenroushunv" to "温柔熟女 (wenroushunv)",
+        "tianmeinvsheng" to "甜美女声 (tianmeinvsheng)",
+        "qingchunshaonv" to "清纯少女 (qingchunshaonv)",
+        "wenrounvsheng" to "温柔女声 (wenrounvsheng)",
+        "ruanmengnvsheng" to "软萌女生 (ruanmengnvsheng)",
+        "youyanvsheng" to "优雅女生 (youyanvsheng)",
+        "lengyanyujie" to "冷艳御姐 (lengyanyujie)",
+        "shuangkuaijiejie" to "爽快姐姐 (shuangkuaijiejie)",
         "wenjingxuejie" to "文静学姐 (wenjingxuejie)",
         "linjiajiejie" to "邻家姐姐 (linjiajiejie)",
         "linjiameimei" to "邻家妹妹 (linjiameimei)",
         "zhixingjiejie" to "知性姐姐 (zhixingjiejie)",
         "cixingnansheng" to "磁性男声 (cixingnansheng)",
-        "moyinnansheng" to "魔音少年 (moyinnansheng)",
-        "wenroucongzi" to "温柔纯子 (wenroucongzi)",
-        "qiniannaxuesheng" to "青年男学生 (qiniannaxuesheng)",
+        "wenrounansheng" to "温柔男声 (wenrounansheng)",
+        "yuanqinansheng" to "元气男声 (yuanqinansheng)",
+        "zhengpaiqingnian" to "正派青年 (zhengpaiqingnian)",
+        "ruyananshi" to "儒雅男士 (ruyananshi)",
+        "boyinnansheng" to "播音男声 (boyinnansheng)",
+        "shenchennanyin" to "深沉男音 (shenchennanyin)",
+        "shuangkuainansheng" to "爽快男声 (shuangkuainansheng)",
+        "ganliannvsheng" to "干练女声 (ganliannvsheng)",
+        "qinhenvsheng" to "亲切女声 (qinhenvsheng)",
+        "huolinvsheng" to "活力女声 (huolinvsheng)",
+        "jilingshaonv" to "机灵少女 (jilingshaonv)",
+        "yuanqishaonv" to "元气少女 (yuanqishaonv)",
+        "wenrougongzi" to "温柔公子 (wenrougongzi)",
+        "qingniandaxuesheng" to "青年大学生 (qingniandaxuesheng)",
     )
 
     formItem(
@@ -1156,8 +1164,8 @@ private fun CardGroupScope.stepTTSItems(
             onOptionSelected = { (voiceId, _) ->
                 onValueChange(setting.copy(voice = voiceId))
             },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("shuangkuaijieqieqie") }
+            optionToString = { (_, description) -> description },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
@@ -1165,8 +1173,8 @@ private fun CardGroupScope.stepTTSItems(
     val formats = listOf("mp3", "wav", "pcm", "opus", "flac")
 
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_response_format)) },
-        supportingContent = { Text(stringResource(R.string.setting_tts_page_response_format_description)) }
+        headlineContent = { Text("Response Format") },
+        supportingContent = { Text("音频编码格式 (注意 StepFun API 字段名为 camelCase)") }
     ) {
         SelectTextField(
             value = setting.responseFormat,
@@ -1177,38 +1185,39 @@ private fun CardGroupScope.stepTTSItems(
             onOptionSelected = { format ->
                 onValueChange(setting.copy(responseFormat = format))
             },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("mp3") }
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
     // Speed
     formItem(
         headlineContent = { Text(stringResource(R.string.setting_tts_page_speed)) },
-        supportingContent = { Text("语速 (0.5 - 2.0)，0.5 为最慢，2.0 为最快") }
+        supportingContent = { Text("语速 (0.5 - 2.0, 1.0 为正常)") }
     ) {
         OutlinedNumberInput(
             value = setting.speed,
             onValueChange = { newSpeed ->
-                onValueChange(setting.copy(speed = newSpeed.coerceIn(0.5f, 2f)))
+                if (newSpeed in 0.5f..2.0f) {
+                    onValueChange(setting.copy(speed = newSpeed))
+                }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "1.0",
+            label = stringResource(R.string.setting_tts_page_speed)
         )
     }
 
     // Volume
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_volume)) },
-        supportingContent = { Text("音量 (0 - 100)，0 为无声，100 为最大音量") }
+        headlineContent = { Text("Volume") },
+        supportingContent = { Text("音量 (0.1 - 2.0, 1.0 为正常)") }
     ) {
         OutlinedNumberInput(
             value = setting.volume,
             onValueChange = { newVolume ->
-                onValueChange(setting.copy(volume = newVolume.coerceIn(0, 100)))
+                onValueChange(setting.copy(volume = newVolume))
             },
             modifier = Modifier.fillMaxWidth(),
-            label = "Volume",
+            label = "Volume"
         )
     }
 
@@ -1216,8 +1225,8 @@ private fun CardGroupScope.stepTTSItems(
     val sampleRates = listOf(8000, 16000, 22050, 24000)
 
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_sample_rate)) },
-        supportingContent = { Text(stringResource(R.string.setting_tts_page_sample_rate_description)) }
+        headlineContent = { Text("Sample Rate") },
+        supportingContent = { Text("采样率 (Hz)") }
     ) {
         SelectTextField(
             value = setting.sampleRate.toString(),
@@ -1226,14 +1235,14 @@ private fun CardGroupScope.stepTTSItems(
             onOptionSelected = { rate ->
                 onValueChange(setting.copy(sampleRate = rate))
             },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("24000") }
+            optionToString = { rate -> "$rate Hz" },
+            modifier = Modifier.fillMaxWidth()
         )
     }
 
     // Instruction (仅 stepaudio-2.5-tts 生效)
     formItem(
-        headlineContent = { Text(stringResource(R.string.setting_tts_page_instruction)) },
+        headlineContent = { Text("Instruction") },
         supportingContent = { Text("全局语境指令, 仅 stepaudio-2.5-tts 生效 (≤200 字符, 留空不下发)") }
     ) {
         OutlinedTextField(
@@ -1369,7 +1378,8 @@ private fun CardGroupScope.deepSeekTTSItems(
             value = setting.voiceId,
             options = voices,
             onValueChange = { onValueChange(setting.copy(voiceId = it)) },
-            onOptionSelected = { (code, _) -> onValueChange(setting.copy(voiceId = code)) },
+            onOptionSelected = { (voiceId, _) -> onValueChange(setting.copy(voiceId = voiceId)) },
+            optionToString = { (_, label) -> label },
             modifier = Modifier.fillMaxWidth()
         )
     }
