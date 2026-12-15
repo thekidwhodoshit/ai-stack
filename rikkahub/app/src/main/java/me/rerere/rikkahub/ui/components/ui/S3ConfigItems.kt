@@ -1,18 +1,20 @@
 package me.rerere.rikkahub.ui.components.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.View
 import me.rerere.hugeicons.stroke.ViewOff
@@ -51,11 +53,17 @@ fun CardGroupScope.s3ConnectionItems(
         headlineContent = { Text(stringResource(R.string.backup_page_s3_secret_access_key)) },
     ) {
         var passwordVisible by remember { mutableStateOf(false) }
-        OutlinedTextField(
+        val secretState = rememberTextFieldState(initialText = config.secretAccessKey)
+        LaunchedEffect(secretState.text) {
+            val text = secretState.text.toString()
+            if (text != config.secretAccessKey) {
+                onUpdate(config.copy(secretAccessKey = text.trim()))
+            }
+        }
+        OutlinedSecureTextField(
             modifier = Modifier.fillMaxWidth(),
-            value = config.secretAccessKey,
-            onValueChange = { onUpdate(config.copy(secretAccessKey = it.trim())) },
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            state = secretState,
+            textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
             trailingIcon = {
                 val image = if (passwordVisible) {
                     HugeIcons.ViewOff
@@ -66,7 +74,6 @@ fun CardGroupScope.s3ConnectionItems(
                     Icon(imageVector = image, contentDescription = null)
                 }
             },
-            singleLine = true
         )
     }
     formItem(
