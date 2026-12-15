@@ -4,6 +4,16 @@ Working notes for the SearchMob work (operator direction, 2026-12-15). Verified 
 source on 2026-12-15: `FlintWave/SearchMob` at `e9ee5a4` (upstream), and this repo's
 `rikkahub/search/` + `app/.../data/ai/tools/SearchTools.kt` at `e105c69c`.
 
+## DECIDED 2026-12-15 (operator)
+
+- **Shape: vendor it.** SearchMob's engine goes INTO the app and runs in-process — no second
+  APK, no patch line, no SearXNG aliasing. The app owns its storage; the served browser page
+  and the Glance widget are dropped or re-homed.
+- **Order: deprecation cleanup first.** The SearchMob work waits until the deprecation sweep
+  (item 5 in `V2-BACKLOG.md`) is finished.
+- The page-read capability is fixed **in SearchMob** (an endpoint there, exposed through the
+  app's provider), not with an app-side reader.
+
 ## The situation today
 
 - The app talks to SearchMob **through the SearXNG provider**, pointed at
@@ -48,32 +58,20 @@ So the port splits cleanly in two:
   standalone app UI, its own storage/keystore. RikkaHub already runs its own embedded Ktor
   server for the web UI (`:web`), so a second server would need port handling.
 
-## Two readings of "integrate SearchMob directly into RikkaHub"
+## What the integration gives up, and what it buys
 
-- **(A) Native provider, no vendoring:** add a first-class `SearchMob` service type in
-  `rikkahub/search` that speaks SearchMob's API directly (no SearXNG aliasing), so the
-  `content`→`snippet` patch can retire and the app stops depending on the SearXNG shape.
-  Small, keeps SearchMob a separate APK.
-- **(B) Vendor the engine, run it in-process:** bring SearchMob's engine half into the app
-  as a module and call it directly — no loopback server, no second APK, no patch line. The
-  app owns its storage; the served browser page and the widget are dropped or re-homed.
-  This is the "huge one".
+- Gives up: the separate APK, the `apply-compat.sh` patch, the daily searchmob build, and the
+  SearXNG shape the app currently borrows.
+- Buys: the app's search service becomes SearchMob itself — no protocol translation, no
+  `content`→`snippet` alias, no second app to keep installed and updated.
 
-(A) is a step toward (B); (B) subsumes it.
+## Still open
 
-## The scrape capability (operator direction: fix it in SearchMob)
-
-Add a page-read capability to SearchMob — an endpoint that fetches a URL and returns its
-readable text (it already depends on jsoup and okhttp) — and expose it through the app's
-provider the way Tavily/Jina do, so `scrape_web` exists for the SearchMob service. The
-app-side reader stays out of it.
-
-## Open decisions
-
-- (A), (B), or (A) then (B)?
 - Does the served browser page survive the integration, or does the app's own search UI
   replace it?
 - Where does SearchMob's storage land in the app — the app's own DataStore/Room, or
   SearchMob's SQLCipher database kept as-is?
 - Which engine/ranking features come first: the plain fan-out, or the full personalization
   (rules, scopes, goggles, learned clicks)?
+- The page-read endpoint's shape (and whether it reuses the engine's fetch path or the
+  privacy-proxied client the app already has).

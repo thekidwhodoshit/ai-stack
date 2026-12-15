@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -46,8 +49,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -272,9 +273,10 @@ fun SettingWebPage() {
                         headlineContent = { Text(stringResource(R.string.setting_page_web_server_password)) },
                         supportingContent = { Text(stringResource(R.string.setting_page_web_server_password_desc)) },
                         trailingContent = {
-                            TextField(
-                                value = accessPasswordText,
-                                onValueChange = { value ->
+                            val accessPasswordState = rememberTextFieldState(initialText = accessPasswordText)
+                            LaunchedEffect(accessPasswordState.text) {
+                                val value = accessPasswordState.text.toString()
+                                if (value != accessPasswordText) {
                                     accessPasswordText = value
                                     scope.launch {
                                         settingsStore.update {
@@ -284,12 +286,15 @@ fun SettingWebPage() {
                                             )
                                         }
                                     }
-                                },
+                                }
+                            }
+                            OutlinedSecureTextField(
+                                state = accessPasswordState,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                                visualTransformation = if (passwordVisible) {
-                                    VisualTransformation.None
+                                textObfuscationMode = if (passwordVisible) {
+                                    TextObfuscationMode.Visible
                                 } else {
-                                    PasswordVisualTransformation()
+                                    TextObfuscationMode.Hidden
                                 },
                                 trailingIcon = {
                                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -299,7 +304,6 @@ fun SettingWebPage() {
                                         )
                                     }
                                 },
-                                singleLine = true,
                                 isError = settings.webServerJwtEnabled && accessPasswordText.isBlank(),
                                 modifier = Modifier.width(180.dp),
                                 shape = CircleShape,
