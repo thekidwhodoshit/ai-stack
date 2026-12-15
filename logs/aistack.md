@@ -1,8 +1,8 @@
 # aistack
 
-- run: 49424492695, attempt 1
-- at: 2026-12-15T00:07:33Z
-- commit: c20ff2fd18d759479f321ba15d072fb62024a274
+- run: 49430502808, attempt 1
+- at: 2026-12-15T00:47:20Z
+- commit: 3f9490755f2b28960d3fac9e19dc2ffb4a22a337
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 252
-version name: 3.4.0-c20ff2f
-release tag:  aistack/c20ff2f
+version code: 255
+version name: 3.4.0-3f94907
+release tag:  aistack/3f94907
 ```
 
 ## signing
@@ -30,6 +30,15 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
+> Task :workspace:processReleaseManifest
+> Task :common:mapReleaseSourceSetPaths
+> Task :common:compileReleaseLibraryResources
+> Task :document:mapReleaseSourceSetPaths
+> Task :document:compileReleaseLibraryResources
+> Task :material3:mapReleaseSourceSetPaths
+> Task :material3:compileReleaseLibraryResources
+> Task :mediagen:mapReleaseSourceSetPaths
+> Task :mediagen:compileReleaseLibraryResources
 > Task :oauth:mapReleaseSourceSetPaths
 > Task :oauth:compileReleaseLibraryResources
 > Task :search:mapReleaseSourceSetPaths
@@ -54,158 +63,56 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :ui:bundleLibRuntimeToJarRelease
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
+> Task :app:processGithubReleaseMainManifest
 > Task :app:extractProguardFiles
 > Task :common:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
 > Task :material3:processReleaseJavaRes
+> Task :app:processGithubReleaseManifest
 > Task :mediagen:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
-> Task :speech:processReleaseJavaRes
+> Task :app:processGithubReleaseManifestForPackage
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
-> Task :app:processGithubReleaseMainManifest
-> Task :web:processReleaseJavaRes
+> Task :speech:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
-> Task :app:mergeGithubReleaseStartupProfile
+> Task :web:processReleaseJavaRes
 > Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :ai:mergeReleaseAssets
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :common:mergeReleaseAssets
+> Task :ai:mergeReleaseAssets
 > Task :document:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
+> Task :common:mergeReleaseAssets
 > Task :material3:generateReleaseAssets UP-TO-DATE
-> Task :app:processGithubReleaseManifest
-> Task :material3:mergeReleaseAssets
+> Task :document:mergeReleaseAssets
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :app:processGithubReleaseManifestForPackage
+> Task :material3:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
-> Task :speech:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
+> Task :speech:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
 > Task :ui:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :web:mergeReleaseAssets
-> Task :workspace:mergeReleaseAssets
 > Task :ai:extractProguardFiles
+> Task :workspace:mergeReleaseAssets
 > Task :common:createFullJarRelease
 > Task :common:extractProguardFiles
 > Task :app:mergeGithubReleaseAssets
-> Task :ai:compileReleaseKotlin
 > Task :app:compressGithubReleaseAssets
 > Task :common:prepareLintJarForPublish
 > Task :common:checkReleaseAarMetadata
 > Task :common:extractDeepLinksForAarRelease
 > Task :common:extractReleaseAnnotations
 > Task :common:mergeReleaseConsumerProguardFiles
-> Task :common:generateReleaseLintModel
-> Task :common:writeReleaseLintModelMetadata
-> Task :ai:prepareLintJarForPublish
-> Task :document:createFullJarRelease
-> Task :document:extractProguardFiles
-> Task :document:generateReleaseLintModel
-> Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
-> Task :common:syncReleaseLibJars
-> Task :common:bundleReleaseLocalLintAar
-> Task :material3:generateReleaseLintModel
-> Task :material3:prepareLintJarForPublish
-> Task :mediagen:extractProguardFiles
-> Task :mediagen:createFullJarRelease
-> Task :mediagen:prepareLintJarForPublish
-> Task :oauth:createFullJarRelease
-> Task :oauth:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
-> Task :oauth:prepareLintJarForPublish
-> Task :search:extractProguardFiles
-> Task :search:prepareLintJarForPublish
-> Task :speech:createFullJarRelease
-> Task :speech:extractProguardFiles
-> Task :oauth:generateReleaseLintModel
-> Task :speech:prepareLintJarForPublish
-> Task :terminal:createFullJarRelease
-> Task :terminal:extractProguardFiles
-> Task :terminal:generateReleaseLintModel
-> Task :terminal:prepareLintJarForPublish
-> Task :ui:createFullJarRelease
-> Task :ui:extractProguardFiles
-> Task :speech:generateReleaseLintModel
-> Task :ui:prepareLintJarForPublish
-> Task :web:createFullJarRelease
-> Task :web:extractProguardFiles
-> Task :web:generateReleaseLintModel
-> Task :web:prepareLintJarForPublish
-> Task :workspace:createFullJarRelease
-> Task :ui:generateReleaseLintModel
-> Task :workspace:extractProguardFiles
-> Task :workspace:prepareLintJarForPublish
-> Task :workspace:generateReleaseLintModel
-> Task :search:extractDeepLinksForAarRelease
-> Task :search:checkReleaseAarMetadata
-> Task :ai:extractDeepLinksForAarRelease
-> Task :ai:checkReleaseAarMetadata
-> Task :web:checkReleaseAarMetadata
-> Task :web:extractDeepLinksForAarRelease
-> Task :ai:extractReleaseAnnotations
-> Task :web:extractReleaseAnnotations
-> Task :web:mergeReleaseConsumerProguardFiles
-> Task :document:checkReleaseAarMetadata
-> Task :document:extractDeepLinksForAarRelease
-> Task :document:extractReleaseAnnotations
-> Task :document:mergeReleaseConsumerProguardFiles
-> Task :document:mergeReleaseJavaResource
-> Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars
-> Task :document:syncReleaseLibJars
-> Task :document:bundleReleaseLocalLintAar
-> Task :web:bundleReleaseLocalLintAar
-> Task :speech:checkReleaseAarMetadata
-> Task :speech:extractDeepLinksForAarRelease
-> Task :speech:mergeReleaseConsumerProguardFiles
-> Task :speech:extractReleaseAnnotations
-> Task :speech:mergeReleaseJavaResource
-> Task :mediagen:checkReleaseAarMetadata
-> Task :mediagen:extractDeepLinksForAarRelease
-> Task :mediagen:extractReleaseAnnotations
-> Task :mediagen:mergeReleaseConsumerProguardFiles
-> Task :mediagen:mergeReleaseJavaResource
-> Task :speech:syncReleaseLibJars
-> Task :mediagen:syncReleaseLibJars
-> Task :speech:bundleReleaseLocalLintAar
-> Task :mediagen:bundleReleaseLocalLintAar
-> Task :material3:extractDeepLinksForAarRelease
-> Task :material3:checkReleaseAarMetadata
-> Task :material3:mergeReleaseConsumerProguardFiles
-> Task :material3:extractReleaseAnnotations
-> Task :material3:mergeReleaseJavaResource
-> Task :ui:checkReleaseAarMetadata
-> Task :ui:extractDeepLinksForAarRelease
-> Task :ui:extractReleaseAnnotations
-> Task :ui:mergeReleaseConsumerProguardFiles
-> Task :material3:syncReleaseLibJars
-> Task :material3:bundleReleaseLocalLintAar
-> Task :ui:mergeReleaseJavaResource
-> Task :workspace:checkReleaseAarMetadata
-> Task :workspace:extractDeepLinksForAarRelease
-> Task :workspace:extractReleaseAnnotations
-> Task :workspace:mergeReleaseConsumerProguardFiles
-> Task :workspace:mergeReleaseJavaResource
-> Task :ui:syncReleaseLibJars
-> Task :workspace:syncReleaseLibJars
-> Task :ui:bundleReleaseLocalLintAar
-> Task :workspace:bundleReleaseLocalLintAar
-> Task :terminal:extractDeepLinksForAarRelease
-> Task :terminal:extractReleaseAnnotations
-> Task :terminal:mergeReleaseConsumerProguardFiles
 
 > Task :ai:compileReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:258:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
@@ -234,28 +141,135 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/util/ErrorParser.kt:46:9 'when' is exhaustive so 'else' is redundant here.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/util/RequestLog.kt:39:9 Unused return value of 'runCatching'.
 
+> Task :common:generateReleaseLintModel
+> Task :common:writeReleaseLintModelMetadata
+> Task :ai:prepareLintJarForPublish
+> Task :document:createFullJarRelease
+> Task :document:extractProguardFiles
+> Task :document:generateReleaseLintModel
+> Task :common:mergeReleaseJavaResource
+> Task :document:prepareLintJarForPublish
+> Task :material3:createFullJarRelease
+> Task :material3:extractProguardFiles
+> Task :common:syncReleaseLibJars
+> Task :common:bundleReleaseLocalLintAar
+> Task :material3:prepareLintJarForPublish
+> Task :mediagen:createFullJarRelease
+> Task :mediagen:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
+> Task :material3:generateReleaseLintModel
+> Task :mediagen:prepareLintJarForPublish
+> Task :oauth:createFullJarRelease
+> Task :oauth:extractProguardFiles
+> Task :oauth:prepareLintJarForPublish
+> Task :search:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
+> Task :speech:createFullJarRelease
+> Task :speech:extractProguardFiles
+> Task :speech:generateReleaseLintModel
+> Task :search:prepareLintJarForPublish
+> Task :speech:prepareLintJarForPublish
+> Task :terminal:createFullJarRelease
+> Task :terminal:extractProguardFiles
+> Task :terminal:generateReleaseLintModel
+> Task :ai:processReleaseJavaRes
+> Task :ui:createFullJarRelease
+> Task :ui:extractProguardFiles
+> Task :terminal:prepareLintJarForPublish
+> Task :ui:prepareLintJarForPublish
+> Task :web:createFullJarRelease
+> Task :web:extractProguardFiles
+> Task :web:generateReleaseLintModel
+> Task :web:prepareLintJarForPublish
+> Task :workspace:createFullJarRelease
+> Task :workspace:extractProguardFiles
+> Task :workspace:generateReleaseLintModel
+> Task :ai:compileReleaseJavaWithJavac
+> Task :workspace:prepareLintJarForPublish
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :ai:generateReleaseLintVitalModel
+> Task :app:mergeGithubReleaseResources
+> Task :ui:generateReleaseLintModel
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :search:checkReleaseAarMetadata
+> Task :search:extractDeepLinksForAarRelease
+> Task :search:extractReleaseAnnotations
+> Task :ai:checkReleaseAarMetadata
+> Task :ai:extractDeepLinksForAarRelease
+> Task :ai:extractReleaseAnnotations
+> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
+> Task :ai:syncReleaseLibJars
+> Task :ai:bundleReleaseLocalLintAar
+> Task :web:checkReleaseAarMetadata
+> Task :web:extractDeepLinksForAarRelease
+> Task :web:extractReleaseAnnotations
+> Task :web:mergeReleaseConsumerProguardFiles
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars
+> Task :web:bundleReleaseLocalLintAar
+> Task :document:checkReleaseAarMetadata
+> Task :document:extractDeepLinksForAarRelease
+> Task :document:extractReleaseAnnotations
+> Task :document:mergeReleaseConsumerProguardFiles
+> Task :document:mergeReleaseJavaResource
+> Task :document:syncReleaseLibJars
+> Task :document:bundleReleaseLocalLintAar
+> Task :speech:checkReleaseAarMetadata
+> Task :speech:extractDeepLinksForAarRelease
+> Task :speech:extractReleaseAnnotations
+> Task :speech:mergeReleaseConsumerProguardFiles
+> Task :speech:mergeReleaseJavaResource
+> Task :speech:syncReleaseLibJars
+> Task :speech:bundleReleaseLocalLintAar
+> Task :mediagen:checkReleaseAarMetadata
+> Task :mediagen:extractDeepLinksForAarRelease
+> Task :mediagen:extractReleaseAnnotations
+> Task :mediagen:mergeReleaseConsumerProguardFiles
+> Task :mediagen:mergeReleaseJavaResource
+> Task :mediagen:syncReleaseLibJars
+> Task :mediagen:bundleReleaseLocalLintAar
+> Task :material3:checkReleaseAarMetadata
+> Task :material3:extractDeepLinksForAarRelease
+> Task :material3:extractReleaseAnnotations
+> Task :material3:mergeReleaseConsumerProguardFiles
+> Task :material3:mergeReleaseJavaResource
+> Task :material3:syncReleaseLibJars
+> Task :material3:bundleReleaseLocalLintAar
+> Task :ui:checkReleaseAarMetadata
+> Task :ui:extractDeepLinksForAarRelease
+> Task :ui:extractReleaseAnnotations
+> Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:mergeReleaseJavaResource
+> Task :ui:syncReleaseLibJars
+> Task :ui:bundleReleaseLocalLintAar
+> Task :workspace:checkReleaseAarMetadata
+> Task :workspace:extractDeepLinksForAarRelease
+> Task :workspace:extractReleaseAnnotations
+> Task :workspace:mergeReleaseConsumerProguardFiles
+> Task :workspace:mergeReleaseJavaResource
+> Task :workspace:syncReleaseLibJars
+> Task :workspace:bundleReleaseLocalLintAar
 > Task :terminal:checkReleaseAarMetadata
+> Task :terminal:extractDeepLinksForAarRelease
+> Task :terminal:extractReleaseAnnotations
+> Task :terminal:mergeReleaseConsumerProguardFiles
 > Task :terminal:mergeReleaseJavaResource
 > Task :terminal:syncReleaseLibJars
 > Task :terminal:bundleReleaseLocalLintAar
+> Task :oauth:checkReleaseAarMetadata
 > Task :oauth:extractDeepLinksForAarRelease
 > Task :oauth:extractReleaseAnnotations
 > Task :oauth:mergeReleaseConsumerProguardFiles
-> Task :oauth:checkReleaseAarMetadata
 > Task :oauth:mergeReleaseJavaResource
-> Task :ai:processReleaseJavaRes
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
 > Task :ai:writeReleaseLintModelMetadata
-> Task :ai:mergeReleaseJavaResource
-> Task :ai:compileReleaseJavaWithJavac
-> Task :ai:bundleLibCompileToJarRelease
-> Task :app:mergeGithubReleaseResources
-> Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:exportReleaseConsumerProguardFiles
-> Task :ai:bundleLibRuntimeToJarRelease
 > Task :app:processGithubReleaseResources
-> Task :ai:generateReleaseLintVitalModel
 
 > Task :search:compileReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/rerere/search/GrokSearchService.kt:136:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
@@ -276,19 +290,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :common:lintVitalAnalyzeRelease
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :search:processReleaseJavaRes
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
 > Task :search:createFullJarRelease
 > Task :search:generateReleaseLintModel
-> Task :search:extractReleaseAnnotations
 > Task :search:mergeReleaseConsumerProguardFiles
 > Task :search:mergeReleaseJavaResource
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
-> Task :ai:mergeReleaseConsumerProguardFiles
-> Task :ai:syncReleaseLibJars
-> Task :ai:bundleReleaseLocalLintAar
 > Task :document:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
 > Task :material3:lintVitalAnalyzeRelease
@@ -297,15 +306,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease
 > Task :search:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :speech:writeReleaseLintModelMetadata
 > Task :terminal:lintVitalAnalyzeRelease
 > Task :terminal:writeReleaseLintModelMetadata
 > Task :search:lintVitalAnalyzeRelease
 > Task :ui:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -350,21 +358,16 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/webdav/WebDavClient.kt:377:43 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/webdav/WebDavClient.kt:381:51 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/webdav/WebDavSync.kt:28:36 Unused return value of 'getOrThrow'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/AssistantPicker.kt:218:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/BackgroundTasksSheet.kt:96:22 'fun rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = ..., confirmValueChange: (SheetValue) -> Boolean = ...): SheetState' is deprecated. Use rememberBottomSheetState with Hidden initial value.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/CompressContextDialog.kt:89:25 'fun BasicTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = ..., enabled: Boolean = ..., readOnly: Boolean = ..., textStyle: TextStyle = ..., keyboardOptions: KeyboardOptions = ..., keyboardActions: KeyboardActions = ..., singleLine: Boolean = ..., maxLines: Int = ..., minLines: Int = ..., visualTransformation: VisualTransformation = ..., onTextLayout: (TextLayoutResult) -> Unit = ..., interactionSource: MutableInteractionSource? = ..., cursorBrush: Brush = ..., decorationBox: ComposableFunction1<ComposableFunction0<Unit>, Unit> = ...): Unit' is deprecated. Use the BasicTextField(state: TextFieldState, ...) overload instead. To migrate: create a TextFieldState via rememberTextFieldState(initialText) in composition or TextFieldState(initialText) in a state holder; read text from state.text and update it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; and replace onValueChange input filtering with InputTransformation, visualTransformation with OutputTransformation (or BasicSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, decorationBox with TextFieldDecorator, and keyboardActions with KeyboardActionHandler. See https://developer.android.com/develop/ui/compose/text/migrate-state-based for full migration guidance.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/FilesPicker.kt:272:87 Unnecessary safe call on a receiver of non-null type 'WorkspaceEntity'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/ModelList.kt:722:14 This declaration is in a preview state and can be changed in a backwards-incompatible manner with a best-effort migration. Its usage should be marked with '@kotlinx.coroutines.FlowPreview' or '@OptIn(kotlinx.coroutines.FlowPreview::class)' if you accept the drawback of relying on preview API
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceCwdPicker.kt:128:21 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:90:13 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:120:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/completion/WorkspaceCompletionProvider.kt:165:15 Unused return value of 'fold'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageEditedFiles.kt:86:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageEditedFiles.kt:175:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageNerdLine.kt:138:22 'fun rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = ..., confirmValueChange: (SheetValue) -> Boolean = ...): SheetState' is deprecated. Use rememberBottomSheetState with Hidden initial value.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt:234:42 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/MaterialMarkdown.kt:210:25 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ui/CardGroup.kt:294:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ui/S3ConfigItems.kt:58:57 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ui/S3ConfigItems.kt:58:88 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ui/VideoPlayerDialog.kt:114:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
@@ -381,13 +384,11 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceTerminalSession.kt:186:71 'static field SHOW_IMPLICIT: Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceVM.kt:27:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceVM.kt:33:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/history/HistoryPage.kt:294:9 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/imggen/ImgGenPage.kt:548:28 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpDetailPage.kt:579:80 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingMcpDetailPage.kt:579:111 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesNetworkPage.kt:214:29 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingPreferencesNetworkPage.kt:216:29 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingThemePage.kt:324:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingWebPage.kt:79:28 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingWebPage.kt:287:37 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/SettingWebPage.kt:289:37 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
@@ -396,7 +397,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/QuotaQueryOption.kt:176:95 Cast is redundant.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/TTSProviderConfigure.kt:1276:52 'fun interface VisualTransformation : Any' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to OutputTransformation.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/TTSProviderConfigure.kt:1276:83 'constructor(mask: Char = ...): PasswordVisualTransformation' is deprecated. The TextField flavors that use VisualTransformation are deprecated. Please refer to BasicSecureTextField and other SecureTextField composables for password inputs.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/share/handler/ShareHandlerPage.kt:98:21 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt:85:16 'fun unsafeCheckOpNoThrow(p0: String, p1: Int, p2: String): Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt:203:49 'static field ACTION_MEDIA_SCANNER_SCAN_FILE: String' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt:256:49 'static field ACTION_MEDIA_SCANNER_SCAN_FILE: String' is deprecated. Deprecated in Java.
@@ -420,14 +420,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 > Task :app:optimizeGithubReleaseResources
 > Task :app:mergeGithubReleaseComposeMapping
 > Task :app:compileGithubReleaseArtProfile
+> Task :app:uploadCrashlyticsMappingFileGithubRelease
 > Task :app:packageGithubRelease
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
-> Task :app:uploadCrashlyticsMappingFileGithubRelease
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 8m 32s
+BUILD SUCCESSFUL in 10m 27s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -435,6 +435,6 @@ Configuration cache entry stored.
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/c20ff2f
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/3f94907
 ```
 
