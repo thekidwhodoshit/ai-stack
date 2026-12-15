@@ -245,6 +245,14 @@ private val OFFICIAL_PROVIDER_HOSTS = setOf(
 )
 
 // 标题在上、输入框在下的表单项；secret 为 true 时默认遮住内容，右侧是显示/隐藏按钮
+//
+// The secret variant still uses the deprecated VisualTransformation: material3 1.5.0's
+// OutlinedSecureTextField is single-line by construction, and both secrets here are
+// multi-line (the API key up to 3 lines, the service-account private key 3-6). The
+// replacement is the state-based field with a masking OutputTransformation - deferred
+// until that path is verified against the pinned compose version (see
+// DEPRECATION-NOTES.md, "Route B").
+@Suppress("DEPRECATION")
 private fun CardGroupScope.textFieldItem(
     @StringRes label: Int,
     value: String,
