@@ -50,7 +50,7 @@ build.)*
 
 **Want:** MCP servers whose tools the MAIN model never sees — only dispatched subs can
 be granted them — selected per assistant. The operator's use case: repo-touching MCP
-tools available to the spurious crew, invisible to the front office.
+tools available to the crew, invisible to the front office.
 
 **Design (worked out, ready to implement):**
 
