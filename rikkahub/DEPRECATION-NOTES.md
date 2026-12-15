@@ -176,7 +176,7 @@ check of the fields migrated in the 271/281 builds (SSH target and jump-host pas
 and passphrase, MCP header value) and of the two fields migrated in the 290 build
 (provider API key, provider service-account private key, TTS Volcengine API key).
 
-## BasicTextField → TextFieldState (2 sites) — implemented 2026-12-15, awaiting the build
+## BasicTextField → TextFieldState (2 sites) — the 295 build was red, fixed, awaiting the next build
 
 `ui/components/ai/CompressContextDialog.kt:89` and `ui/pages/chat/ChatListPreview.kt:301`
 used foundation's value-based `BasicTextField`. The state-based overload changes how input
@@ -204,10 +204,21 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
   back in with `state.setTextAndPlaceCursorAtEnd(value)`. The search bar's clear button
   needs that, or the field would keep showing the old text while the parent's value is
   empty.
-- `InputTransformation.byValue { current, proposed -> … }` is the easy way to implement
-  the old `onValueChange` filter: it hands over the current and the proposed text and
-  takes back what to accept, and it updates the selection for you. The keep-recent
-  counter's digits-only filter became one `byValue` call.
+- The old `onValueChange` filter becomes an `InputTransformation`, written as an object
+  expression:
+  `object : InputTransformation { override fun TextFieldBuffer.transformInput() { … } }`.
+  **Do not** call the `byValue` helper as `InputTransformation.byValue { … }`: `byValue`
+  is a TOP-LEVEL extension function in `androidx.compose.foundation.text.input`, not a
+  member of the interface, so the call needs its own import
+  (`import androidx.compose.foundation.text.input.byValue`). Without it the compiler
+  says "Unresolved reference 'byValue'" and then cannot type the lambda's parameters
+  — that is exactly what the 295 build did.
+- Inside the transformation the buffer holds the PROPOSED text (the current text with
+  the edit applied). Rewrite it only when the filter actually changed something: a
+  replacement always moves the caret, because the change tracker adjusts the
+  selection. So: `replace(0, length, normalized)` followed by
+  `placeCursorBeforeCharAt(length)` when it changed, and nothing at all when it did
+  not — otherwise every keystroke would throw the caret to the front of the field.
 - A programmatic write SKIPS the transformation — the counter's +/- buttons write into
   the state directly and do not have to re-normalize the text.
 - `TextFieldLineLimits.SingleLine` replaces `singleLine = true`.
@@ -215,8 +226,8 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
   `OutputTransformation` or `KeyboardActionHandler` to write.
 
 **Still to check on device:** the keep-recent counter (digits only, max 4, no leading
-zeros, a lone zero stays zero, the +/- buttons) and the message-overview search box
-(typing, the clear button, the result count).
+zeros, a lone zero stays zero, the caret stays put while typing, the +/- buttons) and
+the message-overview search box (typing, the clear button, the result count).
 
 ## The noise bucket (not deprecations, same log)
 
