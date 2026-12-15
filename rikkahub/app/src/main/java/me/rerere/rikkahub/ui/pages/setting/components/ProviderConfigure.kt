@@ -534,7 +534,7 @@ private fun AccountUsage(provider: ProviderSetting.Account) {
             )
 
             else -> limits.windows.forEach { window ->
-                val reached = window.limitReached || window.usedPercent >= 100
+                val reached = limits.limitReached || window.usedPercent >= 100
                 formItem(
                     headlineContent = { Text(window.longLabel()) },
                     supportingContent = window.resetsAt?.let { resetsAt ->
