@@ -50,7 +50,7 @@ build.)*
 
 **Want:** MCP servers whose tools the MAIN model never sees — only dispatched subs can
 be granted them — selected per assistant. The operator's use case: repo-touching MCP
-tools available to the crew, invisible to the front office.
+tools available to the spurious crew, invisible to the front office.
 
 **Design (worked out, ready to implement):**
 
@@ -181,37 +181,42 @@ Agreed-but-not-built, ordered after item 4:
   marker, and Migration_11_12.kt's reified-intersection warning, which becomes an
   error in Kotlin 2.6.)*
 
-## 6. Scheduled auto backup (operator request, 2026-12-15)
+## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
 **Want:** backup is a reminder today — the app nags and the operator taps it. Want the
 backup to run itself at an interval, so settings, conversations and attachments
 survive without remembering to do it.
 
-**Design (sketch, decisions pending):**
+**Seam (verified 2026-12-15, read at commit 8c1da232):**
+
+- `BackupVM.backup()` → `webDavSync.backup(settings.webDavConfig)` then
+  `recordBackupTime()`; `BackupVM.backupToS3()` → `s3Sync.backupToS3(settings.s3Config)`
+  then `recordBackupTime()`; `exportToFile()` → `webDavSync.prepareBackupFile(config)`
+  (the payload builder) then `recordBackupTime()`.
+- `recordBackupTime()` writes `settings.backupReminderConfig.lastBackupTime` — the
+  reminder config already carries the timing, so the auto-backup settings belong in
+  that same config rather than a new settings root.
+- So the automatic job does NOT need a second backup implementation: it calls the same
+  `WebDavSync.backup` / `S3Sync.backupToS3` with the same config, and writes the same
+  `lastBackupTime`.
+
+**Design:**
 
 - **Trigger:** a WorkManager periodic worker (the app already depends on
-  androidx.work) running the same payload builder the manual backup uses, so there is
-  one backup path, not two. Periodic work is approximate — the OS defers it and doze
-  mode stretches it — so exact alarms (SCHEDULE_EXACT_ALARM on Android 12+) are not
-  worth it for a backup.
-- **Settings:** the same destinations the backup page already offers (WebDAV / S3 /
-  local) plus an interval (off / 6h / daily / weekly) and the same "include
-  attachments" choice the manual action has. The backup page shows when the last auto
-  backup ran, so a deferred job is visible rather than silent.
-- **Open decisions:** cadence default and whether a stale backup should also be run
-  when the app next opens (that covers the OS deferring the periodic job for days);
-  network conditions (any network vs unmetered/Wi-Fi only); failure policy (silent
-  retry with backoff vs a notification after N failures); whether auto-backup keeps
-  rotating copies or overwrites one file; whether it must reuse the manual backup's
-  encryption/password when the operator set one.
-- **Defaults proposed if the operator does not say:** interval off by default (it
-  writes to the operator's own storage, so it is opt-in), any network, silent retry
-  with backoff, one file per destination overwritten, last-run timestamp on the
-  backup page.
-
-*(DECIDED 2026-12-15: the operator wants auto backup OFF by default and turns it on
-in settings. The remaining open decisions above can be settled with the defaults
-proposed, unless the operator says otherwise.)*
+  androidx.work) running that same call. Periodic work is approximate — the OS defers
+  it and doze mode stretches it — so exact alarms (SCHEDULE_EXACT_ALARM on Android 12+)
+  are not worth it for a backup.
+- **Settings:** destination (the same WebDAV / S3 targets the backup page already
+  offers) + interval (off / 6h / daily / weekly) + the same "include attachments"
+  choice the manual action has, stored on `backupReminderConfig`. The backup page shows
+  when the last auto backup ran, so a deferred job is visible rather than silent.
+- **Defaults (operator decision 2026-12-15):** OFF by default — the operator turns it on
+  in settings. Any network, silent retry with backoff, one file per destination
+  overwritten, last-run timestamp on the backup page.
+- **Still open:** whether a stale backup should also run when the app next opens (covers
+  the OS deferring the periodic job for days); whether failure should notify after N
+  failures instead of only retrying; whether auto-backup must reuse the manual
+  backup's encryption/password when one is set.
 
 ## 7. Multi-account / multi-key fallback per provider (operator request, 2026-12-15)
 
@@ -247,15 +252,13 @@ choosing the failover trigger):**
 - So today the only machine-readable limit signal is the quota path
   (`UsageLimits.limitReached` + `resetsAt`), and the only machine-readable auth signal
   is the 401-driven refresh in `AccountCredentialProvider`.
-- Proposal: give the ai module's error a status code so the pipeline can classify:
-  - **429** → rate limited / quota exhausted → fail over to the next credential
-  - **401 / 403** → this credential is dead → quarantine it (for account providers the
-    existing refresh path handles 401 before giving up)
-  - **5xx / network** → not credential-specific → no failover
-  - **400 / other** → a bad request, not a credential problem → no failover
-- OPEN (operator, pending this classification): which of those classes should trigger
-  a failover, and whether a 401/403 should quarantine the credential rather than just
-  failing over.
+- Proposal: give the ai module's error a status code so the pipeline can classify.
+
+*(DECIDED 2026-12-15 — operator: failover triggers on **429**, on **401/403**, and on
+the app's built-in **limitReached** quota signal. 5xx and network errors do NOT fail
+over — they are not credential-specific, and failing over on them would multiply
+traffic. 400 / other does not fail over either. Build order: auto backup (item 6)
+first, this item second.)*
 
 **Design (sketch, decisions pending):**
 
@@ -282,7 +285,7 @@ choosing the failover trigger):**
   credentials an entry has.
 - **Open decisions:** the quarantine window; and whether a switch is surfaced to the
   operator (a note on the message) or silent.
-- **Defaults proposed if the operator does not say:** API keys and OAuth accounts both
-  in scope (operator decision 2026-12-15), failover on 429 and on 401/403
-  (quarantining the dead credential for an hour), 5xx does not fail over, and the
-  switch is recorded on the message rather than announced.
+- **Defaults proposed if the operator does not say:** both credential types in scope
+  (operator decision), failover on 429 / 401 / 403 / limitReached, a dead credential
+  quarantined for an hour, and the switch recorded on the message rather than
+  announced.
