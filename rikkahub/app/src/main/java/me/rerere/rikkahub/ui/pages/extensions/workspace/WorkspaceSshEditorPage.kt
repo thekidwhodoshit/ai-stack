@@ -92,7 +92,7 @@ fun WorkspaceSshEditorPage(id: String?) {
 
     val privateKeyPicker = rememberPrivateKeyPicker { key -> vm.update { it.copy(privateKey = key) } }
     val jumpPrivateKeyPicker = rememberPrivateKeyPicker { key ->
-        vm.update { it.copy(jumpHost = it.jumpHost.copy(privateKey = key)) }
+        vm.update { it.copy(jumpHost = it.jumpHost.copy(privateKey = key) } }
     }
 
     Scaffold(
@@ -614,7 +614,7 @@ private fun InputStream.readLimited(limit: Int): String? {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(8 * 1024)
     while (true) {
-        val read = buffer.size.let { input.read(buffer) }
+        val read = input.read(buffer)
         if (read < 0) break
         if (output.size() + read > limit) return null
         output.write(buffer, 0, read)
