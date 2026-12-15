@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.imggen
 
+import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,10 +70,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -545,7 +546,7 @@ private fun ImageGalleryScreen(
     val generatedImages = vm.generatedImages.collectAsLazyPagingItems()
     val context = LocalContext.current
     val filesManager: FilesManager = koinInject()
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
     val pullToRefreshState = rememberPullToRefreshState()
@@ -739,7 +740,11 @@ private fun ImageGalleryScreen(
                                         if (!selectionMode) Row {
                                             IconButton(
                                                 onClick = {
-                                                    clipboardManager.setText(AnnotatedString(it.prompt))
+                                                    scope.launch {
+                                                        clipboard.setClipEntry(
+                                                            ClipEntry(ClipData.newPlainText("prompt", it.prompt))
+                                                        )
+                                                    }
                                                     toaster.show(
                                                         message = "Prompt copied to clipboard",
                                                         type = ToastType.Success
