@@ -28,6 +28,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -167,10 +168,13 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
 
     if (proxyDialogVisible) {
         // The password field owns its text in a state; the draft is only a mirror. The state is
-        // created here so it re-seeds from the saved proxy when the dialog opens, and Reset clears
-        // it explicitly - otherwise the field would still show the old password while the draft
-        // had already been emptied.
-        val proxyPasswordState = rememberTextFieldState(initialText = proxyPasswordDraft)
+        // created here so it re-seeds from the saved proxy when the dialog opens. Reset bumps the
+        // epoch, which re-creates the state - empty, because the draft was cleared in the same
+        // click - rather than trying to clear the field's buffer in place.
+        var proxyPasswordEpoch by remember { mutableStateOf(0) }
+        val proxyPasswordState = key(proxyPasswordEpoch) {
+            rememberTextFieldState(initialText = proxyPasswordDraft)
+        }
         LaunchedEffect(proxyPasswordState.text) {
             val text = proxyPasswordState.text.toString()
             if (text != proxyPasswordDraft) {
@@ -245,7 +249,7 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                     )
                     TextButton(
                         onClick = {
-                            proxyPasswordState.setTextAndPlaceCursorAtEnd("")
+                            proxyPasswordEpoch++
                             resetProxy()
                         },
                         modifier = Modifier.align(Alignment.End),
