@@ -61,11 +61,11 @@ tools available to the crew, invisible to the front office.
 - `ChatToolFactory.createTools`: split the MCP block — parent list keeps
   `assistant.mcpServers` tools as-is; `subOnlyMcpTools =
   mcpManager.getAllAvailableTools(assistant.copy(mcpServers = subAgentMcpServers -
-  mcpServers))` builds the sub-only pool (name-validate just like mainline does). The
+  mcpServers))` builds the sub-only pool (name-validate like mainline does). The
   dispatch factory gains a `subOnlyPool` parameter; the child's grant pool is
   `grantedPool + subOnlyPool`.
 - **Discoverability:** the main model can't see sub-only tool names (they're not
-  declared to it), so the dispatch tool's `description` — rebuilt per dispatch —
+  declared to it), so the dispatch tool's `description` — rebuilt per request —
   appends the grantable sub-only tool names. The model grants them by name in `tools`.
 - **UI:** `McpPicker` is hardwired to `assistant.mcpServers` (reads and toggles that
   exact field), so it needs a variant taking the selected set + toggle callbacks, or an
@@ -109,7 +109,7 @@ online sources through sub-agent retrieval.
   `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
   judge what is worth keeping, summarize or quote) is the model's job at dispatch time;
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
-  The operator or the dispatching model briefs a scribe: "index the docs at <URL> in
+  The operator or the dispatching model briefs a scribe: "index the docs at <URL> into
   <collection>".
 - **Division of labor:** main models query granted collections directly for small
   lookups; heavy build-the-corpus jobs go through dispatch — the pure-mode split.
