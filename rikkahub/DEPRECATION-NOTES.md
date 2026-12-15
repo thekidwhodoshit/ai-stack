@@ -176,7 +176,7 @@ check of the fields migrated in the 271/281 builds (SSH target and jump-host pas
 and passphrase, MCP header value) and of the two fields migrated in the 290 build
 (provider API key, provider service-account private key, TTS Volcengine API key).
 
-## BasicTextField → TextFieldState (2 sites) — the 295 build was red, fixed, awaiting the next build
+## BasicTextField → TextFieldState (2 sites) — compile-verified in the 297 build
 
 `ui/components/ai/CompressContextDialog.kt:89` and `ui/pages/chat/ChatListPreview.kt:301`
 used foundation's value-based `BasicTextField`. The state-based overload changes how input
@@ -242,8 +242,11 @@ the message-overview search box (typing, the clear button, the result count).
 - `!!` on non-null receivers: WebDavClient:377/381, ChatMessageReasoning:234
 - unnecessary safe calls: SettingsExt:65, FilesPicker:272
 - unresolved opt-in marker: `androidx.navigation3.runtime.ExperimentalNavigation3Api`
-- **clock item:** `data/db/migrations/Migration_11_12.kt:74` — reified intersection type,
-  an error in Kotlin 2.6.
+- **clock item — DONE (implemented 2026-12-15, awaiting the build):**
+  `data/db/migrations/Migration_11_12.kt:74` — the insert's bind array mixes String and
+  Int, so `arrayOf`'s reified `T` inferred the intersection `Comparable<*> & Serializable`,
+  which reification cannot use and which becomes an error in Kotlin 2.6. `arrayOf<Any>(…)`
+  names the type argument and binds the same values.
 - **newly visible in the 290 log** (same sources as the 271 build — these did not show in
   the 281 log, so they are pre-existing and not something the 290 changes introduced):
   the ai module's provider files report unnecessary safe calls on a non-null
