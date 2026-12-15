@@ -6,14 +6,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import me.rerere.ai.core.InputSchema
 import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.utils.JsonInstantPretty
 import me.rerere.rikkahub.utils.toLocalString
-import me.rerere.search.PageScraper
 import me.rerere.search.SearchService
 import me.rerere.search.SearchServiceOptions
 import java.time.LocalDate
@@ -120,44 +117,6 @@ fun createSearchTools(settings: Settings): Set<Tool> {
                             commonOptions = settings.searchCommonOptions,
                             serviceOptions = options,
                         ).getOrThrow().copy(retrievedAt = Clock.System.now().toString())
-                        val payload = JsonInstantPretty.encodeToJsonElement(result).jsonObject
-                        listOf(UIMessagePart.Text(payload.toString()))
-                    }
-                ))
-        } else {
-            // The configured service only returns snippets (SearXNG, and therefore a local
-            // SearchMob). Without a reader the model could never open a page - while the search
-            // tool's description still told it to use scrape_web - so the tool falls back to a
-            // local reader instead of disappearing from the tool set.
-            add(
-                Tool(
-                    name = "scrape_web",
-                    description = """
-                        Read a URL and return its page content as text.
-                        Use this when the user requests content from a specific page, when search snippets are insufficient,
-                        or when a current claim needs verification against a specific source.
-                        The page is fetched on this device and only the URLs you pass are requested;
-                        private and loopback addresses are refused.
-                        """.trimIndent(),
-                    parameters = {
-                        InputSchema.Obj(
-                            properties = buildJsonObject {
-                                put("urls", buildJsonObject {
-                                    put("type", "array")
-                                    put("description", "urls to read")
-                                    put("items", buildJsonObject {
-                                        put("type", "string")
-                                    })
-                                })
-                            },
-                            required = listOf("urls")
-                        )
-                    },
-                    execute = {
-                        val urls = it.jsonObject["urls"]?.jsonArray?.map { url -> url.jsonPrimitive.content }
-                            ?: error("urls is required")
-                        val result = PageScraper.scrape(urls).getOrThrow()
-                            .copy(retrievedAt = Clock.System.now().toString())
                         val payload = JsonInstantPretty.encodeToJsonElement(result).jsonObject
                         listOf(UIMessagePart.Text(payload.toString()))
                     }
