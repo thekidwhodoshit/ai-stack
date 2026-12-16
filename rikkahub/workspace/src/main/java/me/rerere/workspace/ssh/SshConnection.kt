@@ -304,7 +304,9 @@ internal class SshConnection private constructor(
                 when (endpoint.authType) {
                     SshAuthType.PASSWORD -> {
                         setConfig("PreferredAuthentications", "password,keyboard-interactive")
-                        setPassword(endpoint.password)
+                        // JSch 废弃了 setPassword: session 上没有密码时, UserAuthPassword
+                        // 会向 UserInfo 要密码 - promptPassword 回答 yes, getPassword 给出
+                        // 密码, 所以密码认证走的还是同一条路径。
                         userInfo = PasswordUserInfo(endpoint.password!!)
                     }
 
