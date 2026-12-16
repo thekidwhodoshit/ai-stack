@@ -589,9 +589,9 @@ private class TrustedHostKeyRepository(
 
     override fun add(hostkey: HostKey, ui: UserInfo?) = Unit
 
-    override fun remove(host: String, type: String, key: ByteArray) = Unit
-
     override fun remove(host: String, type: String) = Unit
+
+    override fun remove(host: String, type: String, key: ByteArray) = Unit
 
     override fun getKnownHostsRepositoryID(): String = "rikkahub"
 
@@ -620,7 +620,7 @@ private class PasswordUserInfo(private val password: String) : UserInfo, UIKeybo
 
     override fun promptYesNo(message: String?): Boolean = false
 
-    override fun showMessage(message: String?): Unit = Unit
+    override fun showMessage(message: String?) = Unit
 
     override fun promptKeyboardInteractive(
         destination: String?,

@@ -204,9 +204,7 @@ jobs:
                     { "current_key": "AIzaSyA0000000000000000000000000000000000" }
                   ],
                   "services": {
-                    "appinvite_service": {
-                      "other_platform_oauth_client": []
-                    }
+                    "appinvite_service": { "other_platform_oauth_client": [] }
                   }
                 }
               }
