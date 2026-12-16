@@ -198,14 +198,14 @@ jobs:
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
                   "android_client_info": {
                     "package_name": "dev.aistack"
-                  },
-                  "oauth_client": [],
-                  "api_key": [
-                    { "current_key": "AIzaSyA0000000000000000000000000000000000" }
-                  ],
-                  "services": {
-                    "appinvite_service": { "other_platform_oauth_client": [] }
                   }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  { "current_key": "AIzaSyA0000000000000000000000000000000000" }
+                ],
+                "services": {
+                  "appinvite_service": { "other_platform_oauth_client": [] }
                 }
               }
             ],
@@ -217,6 +217,26 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/gservices.log"
           exit $status
+
+      # The plugin reads client[0].api_key[0].current_key and
+      # client[0].client_info.android_client_info.package_name. If the placeholder's
+      # nesting is off, the build dies minutes later in
+      # :app:processGithubReleaseGoogleServices with a vaguer message - so check it
+      # here, where the file is written.
+      - name: Check the google-services placeholder
+        if: steps.version.outputs.skip != 'true'
+        working-directory: rikkahub
+        run: |
+          python3 - <<'PY'
+          import json
+          with open("app/google-services.json") as f:
+              d = json.load(f)
+          key = d["client"][0]["api_key"][0]["current_key"]
+          pkg = d["client"][0]["client_info"]["android_client_info"]["package_name"]
+          assert key, "api_key/current_key missing"
+          assert pkg == "dev.aistack", "package_name mismatch: " + pkg
+          print("placeholder ok: api_key present, package_name", pkg)
+          PY
 
       - name: Assemble the GitHub release APK
         if: steps.version.outputs.skip != 'true'
