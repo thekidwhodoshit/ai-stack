@@ -85,7 +85,9 @@ internal class SshTerminalTransport(
 
     private fun runControl(block: () -> Unit) {
         try {
-            control.execute { runCatching(block) }
+            // The control task only exists for its side effect (the resize or the
+            // close), so the Result is discarded - the chain ends in `let`.
+            control.execute { runCatching(block).let { } }
         } catch (_: RejectedExecutionException) {
             // 已经 close, shell 也已关闭
         }
