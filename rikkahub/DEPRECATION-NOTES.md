@@ -5,12 +5,13 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-16):** the 338 build (`aistack/f65c257`) is green, and every warning the
-316 build logged as "not a deprecation" is gone from it — except the two `getOrNull`
-chains that the 316 log could not show (the log is truncated, see below); both are fixed
-in source now. What is left is the platform/upstream deprecation list and the ai
-module's `UIMessagePart.ToolCall` / `ToolResult` / `Search`; both need an operator
-decision. The next build is the check for the last two chains.
+**State (2026-12-16):** the 341 build (`aistack/7ddd783`) is green. Everything the 338
+build printed as "not a deprecation" is gone from it except four unused-result chains in
+the `:workspace` module (that module's compile output had never landed inside the log's
+400-line window before) — those are fixed in source now, together with JSch's deprecated
+`setPassword` which joins the platform list below. What is left is the
+platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` /
+`ToolResult` / `Search`; both need an operator decision. The next build is the check.
 
 ## What is already done
 
@@ -36,8 +37,9 @@ decision. The next build is the check for the last two chains.
   the reified intersection is gone.
 - **The ai module's providers** (16 sites in 4 files) → unnecessary safe calls on a
   non-null `ResponseBody` (okhttp 5) and one redundant `toString()`.
-- **The noise bucket** → closed in source; the 338 build (`aistack/f65c257`) is green and
-  shows only the two `getOrNull` chains that are fixed since. See below.
+- **The noise bucket** → closed in source; the 341 build (`aistack/7ddd783`) is green and
+  its only remaining non-deprecation warnings are the four workspace chains that are fixed
+  since. See below.
 
 ## Password fields — two routes, depending on the field
 
@@ -263,13 +265,17 @@ twice: GestureIndicator.kt:72 and OAuthLoopbackCallbackServer.kt:142, both chain
 block returns Unit. The fix is the same in both cases: end the chain in `let { }`, which
 makes the expression Unit and says in the source that the value is dropped on purpose.
 
+A chain that has to PROPAGATE a failure keeps its `getOrThrow()` and gains a `let`
+after it — RootfsInstaller.kt:214 is the example: a hard link that cannot be made must
+fail the install, so the throw stays and only the discarded value is made explicit.
+
 **The build log is truncated — a missing site is not a closed site.** The workflow
-publishes only the last 400 lines of the assemble step (`tail -n 400`), so a module whose
-Kotlin compile runs early falls outside the window. The 316 log looked as if it had no
-oauth warning at all, and that is where the "the OAuth site is closed" claim came from;
-the 338 log, where `:oauth:compileReleaseKotlin` happened to land inside the window,
-shows `OAuthLoopbackCallbackServer.kt:142:90 Unused return value of 'getOrNull'`. A site
-that is missing from a log has to be checked in the source, not assumed closed.
+published only the last 400 lines of the assemble step (`tail -n 400`), so a module whose
+Kotlin compile ran early fell outside the window: the 316 log looked as if it had no
+oauth warning, and the 338 log did not show the `:workspace` module at all. Both modules
+had sites. The workflow now publishes a `warnings` section — every `w:` line of the
+assemble log, one per line — so the work order is complete and a site missing from the
+log can no longer be mistaken for a closed one.
 
 **The per-category fixes (all in source; the next build is the check):**
 
@@ -284,6 +290,10 @@ that is missing from a log has to be checked in the source, not assumed closed.
   GestureIndicator:72 (the overlay removal — the 70514d3c commit changed it to
   `.getOrNull()`, which moved the warning instead of ending it) and
   OAuthLoopbackCallbackServer.kt:142 (the stop-server chain).
+- the four `:workspace` chains the 341 build showed → the chain ends in `let { }`:
+  RootfsInstaller.kt:214 (the hard-link chain keeps its getOrThrow — a link that cannot
+  be made must fail the install), SshConnection.kt:115 (the stdin close), :203 (the kill
+  signal) and SshConnectionPool.kt:43 (the idle sweep).
 - `!!` on non-null receivers → WebDavClient:377/381 (`currentHref` is smart-cast by the
   `!= null` check).
 - unnecessary safe calls → FilesPicker:272 (`showCwd` carries the null check, so
@@ -313,8 +323,9 @@ that is missing from a log has to be checked in the source, not assumed closed.
 - `NsdServiceRegistrar.kt:118/119` `WifiInfo.connectionInfo` / `ipAddress`
 - `WorkspaceTerminalSession.kt:186` `SHOW_IMPLICIT`
 - `web/routes/FilesRoutes.kt:69` `dispose` → `release`
+- `workspace/ssh/SshConnection.kt:305` `setPassword` (JSch) — deprecated in Java
 - vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` → `UIMessagePart.Tool`
   (Message.kt:303-305, UIMessagePart.kt:140-141)
 
-These are exactly the warnings the 338 build still prints, so the list is verified
-against a run rather than a plan.
+These are exactly the warnings the 341 build prints, so the list is verified against a
+run rather than a plan.
