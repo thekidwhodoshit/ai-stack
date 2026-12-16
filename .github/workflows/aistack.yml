@@ -46,7 +46,7 @@ jobs:
   build:
     name: Assemble, release
     # Pinned off ubuntu-latest while the 26.04 migration plays out (three runs on
-    # 2026-12-13 died in Gradle 9.6.0's Kotlin-DSL evaluation on 26.04 runners).
+    # 2026-12-13 died in Gradle 9.6.0's Kotlin-SSL evaluation on 26.04 runners).
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -198,14 +198,16 @@ jobs:
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
                   "android_client_info": {
                     "package_name": "dev.aistack"
+                  },
+                  "oauth_client": [],
+                  "api_key": [
+                    { "current_key": "AIzaSyA0000000000000000000000000000000000" }
+                  ],
+                  "services": {
+                    "appinvite_service": {
+                      "other_platform_oauth_client": []
+                    }
                   }
-                },
-                "oauth_client": [],
-                "api_key": [
-                  { "current_key": "AIzaSyA0000000000000000000000000000000000" }
-                ],
-                "services": {
-                  "appinvite_service": { "other_platform_oauth_client": [] }
                 }
               }
             ],
@@ -238,6 +240,24 @@ jobs:
           # full log stays in the run.
           tail -n 200 "$RUNNER_TEMP/assemble.log"
           exit $status
+
+      # The published log keeps only the last 400 lines of the build, which is
+      # not enough: a module whose Kotlin compile runs early falls outside that
+      # window, so its warnings never reach the logs branch. A site missing from
+      # the log is not a closed site - this file is the complete warning list.
+      - name: Collect the compiler warnings
+        if: always()
+        run: |
+          {
+            echo "Every 'w:' line of the assemble log, one per line."
+            echo
+            if [ -f "$RUNNER_TEMP/assemble.log" ]; then
+              grep -E '^w: ' "$RUNNER_TEMP/assemble.log" || echo "(none)"
+            else
+              echo "(no assemble log: the assemble step did not run)"
+            fi
+          } > "$RUNNER_TEMP/warnings.log"
+          cat "$RUNNER_TEMP/warnings.log"
 
       - name: Publish the release
         if: steps.version.outputs.skip != 'true'
@@ -298,7 +318,7 @@ jobs:
             echo "- commit: $GITHUB_SHA"
             echo "- result: ${{ job.status }}"
             echo
-            for name in resolve signing gservices assemble publish; do
+            for name in resolve signing gservices assemble warnings publish; do
               echo "## $name"
               echo
               echo '```'
@@ -333,7 +353,9 @@ jobs:
               'live job.' \
               '' \
               'Each step is truncated to its last 400 lines - the error is in the tail, and the' \
-              'full log stays in the run. This branch is a sink: no history in common with' \
+              'full log stays in the run. The `warnings` section is the exception: it lists every' \
+              "compiler warning of the build, so no module's warnings are lost to the truncation." \
+              'This branch is a sink: no history in common with' \
               '`main`, never merged, nothing committed by hand.' \
               > "$dir/logs/README.md"
             git -C "$dir" config user.name "github-actions[bot]"
