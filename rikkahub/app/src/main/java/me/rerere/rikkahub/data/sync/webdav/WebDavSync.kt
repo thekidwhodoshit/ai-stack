@@ -25,8 +25,10 @@ class WebDavSync(
     suspend fun testConnection(config: WebDavConfig) = withContext(Dispatchers.IO) {
         val client = getClient(config)
         // Test by listing the root directory - the listing is the test, the entries
-        // themselves are not needed.
-        client.propfind(depth = 0).getOrThrow().also { }
+        // themselves are not needed. The chain ends in `let` so the expression is
+        // Unit: the inspection flags a Result-typed expression, and the unwrapped
+        // listing is meaningful.
+        client.propfind(depth = 0).getOrThrow().let { }
         Log.i(TAG, "testConnection: Connection successful")
     }
 

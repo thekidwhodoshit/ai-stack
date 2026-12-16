@@ -25,8 +25,10 @@ class S3Sync(
     suspend fun testS3(config: S3Config) = withContext(Dispatchers.IO) {
         val client = getS3Client(config)
         // Test by listing objects with max 1 result - the listing is the test, the
-        // objects themselves are not needed.
-        client.listObjects(maxKeys = 1).getOrThrow().also { }
+        // objects themselves are not needed. The chain ends in `let` so the expression
+        // is Unit: the inspection flags a Result-typed expression, and the unwrapped
+        // listing is meaningful.
+        client.listObjects(maxKeys = 1).getOrThrow().let { }
         Log.i(TAG, "testS3: Connection successful")
     }
 

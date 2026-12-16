@@ -37,7 +37,9 @@ object CompatCapture {
     fun dump(tag: String, label: String, content: () -> String) {
         val dirPath = directory ?: return
         // Best effort: a failure to write the dump must not break the caller, so the
-        // result is dropped on purpose.
+        // result is dropped on purpose. The chain ends in `let` so the expression is
+        // Unit - the inspection flags a Result-typed expression, and also the
+        // unwrapped value when it is meaningful (renameTo returns a Boolean).
         runCatching {
             val dir = java.io.File(dirPath)
             if (!dir.exists()) dir.mkdirs()
@@ -52,6 +54,6 @@ object CompatCapture {
                 if (rolled.exists()) rolled.delete()
                 file.renameTo(rolled)
             }
-        }.getOrNull()
+        }.let { }
     }
 }
