@@ -427,15 +427,15 @@ class OAuthLoopbackCallbackServer(
         """.trimIndent()
     }
 
-    // The ampersand of each entity is written as a unicode escape so the entities
-    // survive source processing - a literal "&" here would arrive as a bare "&"
-    // and turn the escaping into a no-op.
+    // The entities are assembled from two parts on purpose: a literal ampersand
+    // followed by the entity name can be decoded before it reaches the file, which
+    // would silently turn this escaping into a no-op.
     private fun String.escapeHtml(): String = this
-        .replace("&", "&#38;")
-        .replace("<", "&#60;")
-        .replace(">", "&#62;")
-        .replace("\"", "&#34;")
-        .replace("'", "'")
+        .replace("&", "&" + "#38;")
+        .replace("<", "&" + "#60;")
+        .replace(">", "&" + "#62;")
+        .replace("\"", "&" + "#34;")
+        .replace("'", "&" + "#39;")
 }
 
 class OAuthLoopbackCallbackSession internal constructor(
