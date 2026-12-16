@@ -5,15 +5,12 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-16):** the noise bucket is closed in source. The 345 build
-(`aistack/bb84767`) was red for a reason of its own making — a workflow edit nested the
-google-services placeholder's `api_key` inside `client_info`, and the plugin stopped
-finding it — and that is fixed; the build after it is the check. The 345 run is also the
-first one whose log carries the COMPLETE warning list (the workflow now publishes every
-`w:` line), so the work order below is the whole one: the `common`, `document`,
-`material3`, `speech` and `ui` modules had never appeared in a log before. What is left
-is the platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` /
-`ToolResult` / `Search`; both need an operator decision.
+**State (2026-12-16):** the 354 build (`aistack/d8490b8`) is green, and its warnings
+section is the complete list — every module's warnings, not a truncated window. The noise
+bucket is closed and verified against that list. The platform/upstream list is closed in
+source as well (the next build is the check). What is left is upstream code we don't
+touch (material-color-utilities' three `!!`) and the ai module's tool-part migration,
+which is rikkahub's own code but a shape change rather than a warning fix.
 
 ## What is already done
 
@@ -39,7 +36,7 @@ is the platform/upstream deprecation list and the ai module's `UIMessagePart.Too
   the reified intersection is gone.
 - **The ai module's providers** (16 sites in 4 files) → unnecessary safe calls on a
   non-null `ResponseBody` (okhttp 5) and one redundant `toString()`.
-- **The noise bucket** → closed in source; see the list below for what it covers.
+- **The noise bucket** → closed and verified against the 354 build's complete list.
 
 ## Password fields — two routes, depending on the field
 
@@ -255,7 +252,7 @@ pushed back with `state.setTextAndPlaceCursorAtEnd(value)` — otherwise the fie
 showing the old text while the parent's value has changed. `decorator` replaces
 `decorationBox` and `onKeyboardAction` replaces `keyboardActions`.
 
-## The noise bucket (not deprecations, same log) — CLOSED in source 2026-12-16
+## The noise bucket (not deprecations, same log) — CLOSED and verified
 
 **The rule the unused-result inspection follows:** it flags a discarded expression whose
 value is meaningful. A `Result`-typed expression is flagged, and so is the unwrapped
@@ -277,7 +274,7 @@ had sites. The workflow now publishes a `warnings` section — every `w:` line o
 assemble log, one per line — so the work order is complete and a site missing from the
 log can no longer be mistaken for a closed one.
 
-**The per-category fixes (all in source; the next build is the check):**
+**The per-category fixes (all in source; the 354 build's list is the check):**
 
 - unused `runCatching` / `getOrThrow` / `fold` results → the chain ends in `let { }`:
   RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274,
@@ -329,22 +326,49 @@ log can no longer be mistaken for a closed one.
   `kotlinx.coroutines.FlowPreview` (ModelList.kt) and
   `coil3.annotation.ExperimentalCoilApi` (RouteActivity.kt's image loader).
 
-## Other deprecations (platform / upstream, decide separately)
+## Platform / upstream deprecations — CLOSED in source 2026-12-16
 
-- `ChatPage.kt:157` `currentWindowDpSize` → `LocalWindowInfo`
-- `ContextUtil.kt:85/203/256` `unsafeCheckOpNoThrow`, `ACTION_MEDIA_SCANNER_SCAN_FILE`
-- `PhoneUseAccessibilityService.kt:116` `isChecked`
-- `NsdServiceRegistrar.kt:118/119` `WifiInfo.connectionInfo` / `ipAddress`
-- `WorkspaceTerminalSession.kt:186` `SHOW_IMPLICIT`
-- `web/routes/FilesRoutes.kt:69` `dispose` → `release`
-- `workspace/ssh/SshConnection.kt:305` `setPassword` (JSch) — deprecated in Java
-- `common/http/AcceptLang.kt:61` `Locale.locale` — deprecated in Java
-- `ui/components/Tooltip.kt:18` `rememberTooltipPositionProvider` — deprecated
+Each entry names the replacement the platform itself points at, and what stays the same:
+
+- `common/http/AcceptLang.kt:61` `Configuration.locale` → `getLocales()`; the module's
+  minSdk is 26, so the old API-level branch was dead code and went with it.
+- `ui/components/Tooltip.kt:18` `rememberTooltipPositionProvider()` → the overload
+  taking `TooltipAnchorPosition.Above`, which is exactly what the deprecation asks for.
+- `app/.../web/routes/FilesRoutes.kt:69` ktor's `PartData.dispose` → `PartData.release`.
+- `app/.../web/NsdServiceRegistrar.kt:118/119` `WifiInfo.connectionInfo` / `ipAddress`
+  → the Wi-Fi network's `LinkProperties`; the network is still picked by transport
+  (Wi-Fi only) and only IPv4 is taken, so the address is the same one the old int
+  produced. The old path was redacted to 0 on API 31+ without location permission, so
+  this also fixes that.
+- `app/.../utils/ContextUtil.kt:85` `unsafeCheckOpNoThrow` → `checkOpNoThrow`: the
+  platform deprecated the "unsafe" name in API 36, and both return the mode without
+  throwing, so the usage is the same and the API-level branch went away with it.
+- `app/.../utils/ContextUtil.kt:203/256` `ACTION_MEDIA_SCANNER_SCAN_FILE` →
+  `MediaScannerConnection.scanFile`, which also drops the file:// Uri from the
+  broadcast.
+- `app/.../phoneuse/PhoneUseAccessibilityService.kt:116`
+  `AccessibilityNodeInfo.isChecked` — kept, with the deprecation suppressed: the
+  platform gives no equivalent at the pinned API level, and the value is only reported
+  to the model, never acted on.
+- `app/.../ui/pages/chat/ChatPage.kt:157` `currentWindowDpSize()` →
+  `LocalWindowInfo.current.containerSize` (the adaptive helper's own deprecation names
+  this); the wide-screen threshold is unchanged.
+- `app/.../workspace/WorkspaceTerminalSession.kt:186`
+  `InputMethodManager.SHOW_IMPLICIT` — the same flag value is passed directly: the
+  platform's replacement is a new `ShowFlags` enum whose shape at the pinned API level
+  is not established here, and the implicit-show semantics are what this call wants.
+- `workspace/.../ssh/SshConnection.kt:307` JSch's `Session.setPassword` → dropped:
+  with no password on the session, `UserAuthPassword` asks the `UserInfo` for it
+  (`promptPassword` → yes, `getPassword` → the password), which `PasswordUserInfo`
+  already answers, so the password-auth path is unchanged.
+
+## What is left, by the operator's rule (rikkahub's own code goes, upstream's does not)
+
 - `material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902/1105/1251`
   — three unnecessary `!!` in VENDORED upstream code: removing them means diverging from
-  upstream, so it is a decision, not a cleanup
-- vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` → `UIMessagePart.Tool`
-  (Message.kt:303-305, UIMessagePart.kt:140-141)
-
-These are exactly the warnings the 341 and 345 builds print, so the list is verified
-against runs rather than a plan.
+  upstream, and the next re-vendor would reintroduce them, so they stay.
+- the vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` →
+  `UIMessagePart.Tool` (Message.kt:303-305, UIMessagePart.kt:140-141) — six warnings.
+  This one IS rikkahub's own code, so it goes, but it is a shape change in the message
+  part model — the tool rendering and the approval flow read those parts — so it wants
+  its own pass, not a warning sweep.

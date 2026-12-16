@@ -182,23 +182,33 @@ Agreed-but-not-built, ordered after item 4:
   state-based overload — compile-verified in the 297 build. Also closed: the two
   redundant casts, the unnecessary safe call in SettingsExt, the unnecessary !! in
   ChatMessageReasoning, and Migration_11_12.kt's reified-intersection warning (an
-  error from Kotlin 2.6 on).)*
-  *(CLOSED IN SOURCE 2026-12-16, awaiting the build: the noise bucket — the unused
-  runCatching/getOrThrow/fold results (~22 sites across 18 files), WebDavClient's two
-  !! on non-null receivers, FilesPicker's unnecessary safe call, the search module's
-  ten unnecessary safe calls on a non-null ResponseBody, the unresolved navigation3
-  opt-in marker, ErrorParser's redundant else in an exhaustive when, and the two
-  opt-in requests the build log made (FlowPreview, Coil's ExperimentalCoilApi). What
-  is left is the platform/upstream list (currentWindowDpSize, unsafeCheckOpNoThrow,
-  ACTION_MEDIA_SCANNER_SCAN_FILE, isChecked, WifiInfo.connectionInfo / ipAddress,
-  SHOW_IMPLICIT, dispose → release) and the ai module's UIMessagePart.ToolCall /
-  ToolResult / Search — both need an operator decision. `DEPRECATION-NOTES.md` holds
-  the per-site work order with file:line references, the recipe each category needed,
-  the pinned-version facts (material3 1.5.0's state-based OutlinedTextField takes
-  outputTransformation; the secure field is single-line by construction), the two
-  file-level facts (the OAuth callback page's escaping, the state-based BasicTextField)
-  and the unused-result rule (end the chain in `let { }` when the discarded value is
-  meaningful).)*
+  error from Kotlin 2.6 on).*
+  *(CLOSED AND VERIFIED 2026-12-16: the 354 build (`aistack/d8490b8`) is green and its
+  warnings section — every compiler warning of the build, which the workflow now
+  publishes because the old 400-line log window hid whole modules — carries no noise-bucket
+  warning at all. Closed: the unused runCatching/getOrThrow/fold results (~40 sites across
+  20 files), WebDavClient's two !! on non-null receivers, FilesPicker's unnecessary safe
+  call, the search module's ten unnecessary safe calls on a non-null ResponseBody, the
+  unresolved navigation3 opt-in marker, ErrorParser's and JsonExpression's redundant else
+  in an exhaustive when, the speech module's chains and safe calls, and the two opt-in
+  requests the build log made (FlowPreview, Coil's ExperimentalCoilApi). The
+  platform/upstream list is closed in source as well — currentWindowDpSize →
+  LocalWindowInfo's container size, unsafeCheckOpNoThrow → checkOpNoThrow,
+  ACTION_MEDIA_SCANNER_SCAN_FILE → MediaScannerConnection.scanFile, WifiInfo's
+  connectionInfo/ipAddress → the Wi-Fi network's LinkProperties, ktor's dispose →
+  release, JSch's setPassword → the UserInfo path, the locale field → getLocales(), the
+  tooltip's position provider → the TooltipAnchorPosition overload. Two remain by the
+  operator's rule (rikkahub's own code goes, upstream's does not): material3's three !!
+  in vendored material-color-utilities, and the ai module's own
+  UIMessagePart.ToolCall / ToolResult / Search → UIMessagePart.Tool — that one is a shape
+  change in the message-part model, so it wants its own pass.
+  `DEPRECATION-NOTES.md` holds the per-site work order with file:line references, the
+  recipe each category needed, the pinned-version facts (material3 1.5.0's state-based
+  OutlinedTextField takes outputTransformation; the secure field is single-line by
+  construction), the two file-level facts (the OAuth callback page's escaping, the
+  state-based BasicTextField), the unused-result rule (end the chain in `let { }` when
+  the discarded value is meaningful) and the log-truncation lesson (a site missing from
+  the log is not a closed site).)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
