@@ -145,6 +145,10 @@ android {
         compilerOptions.optIn.add("kotlin.uuid.ExperimentalUuidApi")
         compilerOptions.optIn.add("kotlin.time.ExperimentalTime")
         compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
+        // The 316 build flagged the preview API in ModelList.kt (FlowPreview) and
+        // Coil's experimental cache-control/crossfade in RouteActivity.kt.
+        compilerOptions.optIn.add("kotlinx.coroutines.FlowPreview")
+        compilerOptions.optIn.add("coil3.annotation.ExperimentalCoilApi")
         // No navigation3 opt-in: navigation3-runtime 1.2.2 has no
         // androidx.navigation3.runtime.ExperimentalNavigation3Api (the compiler reports
         // the marker as unresolved), and the app's nav3 usage reports no opt-in
