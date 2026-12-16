@@ -206,6 +206,5 @@ private fun isQuotaUrlValid(url: String): Boolean = runCatching {
             QuotaQuery.VARIABLE_API_KEY -> "key"
             else -> null
         }
-    }
-}.toHttpUrlOrNull() != null
+    }.toHttpUrlOrNull() != null
 }.getOrDefault(false)
