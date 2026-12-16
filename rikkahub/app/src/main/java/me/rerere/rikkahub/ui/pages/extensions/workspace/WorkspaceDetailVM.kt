@@ -91,7 +91,10 @@ class WorkspaceDetailVM(
                             failures += "${entry.name}：${error.message ?: "导出失败"}"
                         } finally {
                             // 只清理本次创建但未完整写入的文件。
-                            destination?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+                            destination?.let { document ->
+                                // 清理失败不影响导出结果，失败被有意吞掉。
+                                runCatching { DocumentsContract.deleteDocument(resolver, document) }.let { }
+                            }
                         }
                         _state.update { it.copy(exportCompleted = index + 1) }
                     }
@@ -251,8 +254,8 @@ class WorkspaceDetailVM(
     ): File? = repository.resolveFile(id, area, entry.path)
 
     /**
-     * 把当前区域下的文件导出到 cacheDir 的临时文件, 完成后回调 [onReady].
-     * 供分享 / 图片预览 / 交给系统应用打开等复用 (它们都需要一个 FileProvider 可访问的真实 File).
+     * 把当前区域下的文件导出到 cacheDir 的临时文件, 完成后回调 [onReady]。
+     * 供分享 / 图片预览 / 交给系统应用打开等复用 (它们都需要一个 FileProvider 可访问的真实 File)。
      */
     fun exportToCacheFile(entry: WorkspaceFileEntry, cacheDir: File, onReady: (File) -> Unit) {
         viewModelScope.launch {

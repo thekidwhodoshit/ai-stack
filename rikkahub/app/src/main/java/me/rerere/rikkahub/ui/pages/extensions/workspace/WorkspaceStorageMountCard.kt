@@ -305,6 +305,7 @@ private fun Context.openAllFilesAccessSettings() {
         startActivity(appIntent)
     } catch (_: ActivityNotFoundException) {
         // 部分定制系统没有单个应用的授权页, 退回到总列表
-        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+        // 退回页也可能不存在, 失败被有意吞掉 - 链尾用 `let` 让表达式为 Unit。
+        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }.let { }
     }
 }

@@ -24,13 +24,17 @@ class WorkspaceVM(
 
     fun create(name: String) {
         viewModelScope.launch {
-            runCatching { repository.create(name) }
+            // The created workspace shows up in the list on its own, so the
+            // result is discarded - the chain ends in `let`.
+            runCatching { repository.create(name) }.let { }
         }
     }
 
     fun rename(workspace: WorkspaceEntity, name: String) {
         viewModelScope.launch {
-            runCatching { repository.rename(workspace.id, name) }
+            // The renamed workspace shows up in the list on its own, so the
+            // result is discarded - the chain ends in `let`.
+            runCatching { repository.rename(workspace.id, name) }.let { }
         }
     }
 
