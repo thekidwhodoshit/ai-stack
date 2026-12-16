@@ -135,7 +135,7 @@ class VolcengineASRController(
 
     override fun pauseCapture() {
         recorderJob?.cancel()
-        runCatching { audioRecord?.stop() }
+        runCatching { audioRecord?.stop() }.let { }
     }
 
     override fun stop() {
@@ -245,8 +245,8 @@ class VolcengineASRController(
                     if (webSocket === socket) setError(e.message ?: "Audio recording failed")
                 }
             } finally {
-                runCatching { recorder.stop() }
-                runCatching { recorder.release() }
+                runCatching { recorder.stop() }.let { }
+                runCatching { recorder.release() }.let { }
                 if (audioRecord === recorder) audioRecord = null
             }
         }
