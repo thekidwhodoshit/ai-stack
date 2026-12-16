@@ -1,8 +1,8 @@
 # aistack
 
-- run: 49672622626, attempt 1
-- at: 2026-12-15T23:29:55Z
-- commit: 91d6d5947a26fb2def11f8b2c50cb79ee1b001f9
+- run: 49690239683, attempt 1
+- at: 2026-12-16T01:18:34Z
+- commit: 5bfdaf1cdd95e8fb245e499836e147465fe0d975
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 297
-version name: 3.4.0-91d6d59
-release tag:  aistack/91d6d59
+version code: 310
+version name: 3.4.0-5bfdaf1
+release tag:  aistack/5bfdaf1
 ```
 
 ## signing
@@ -30,7 +30,32 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
+> Task :material3:writeReleaseAarMetadata
+> Task :oauth:writeReleaseAarMetadata
+> Task :mediagen:writeReleaseAarMetadata
+> Task :search:writeReleaseAarMetadata
+> Task :speech:writeReleaseAarMetadata
+> Task :terminal:writeReleaseAarMetadata
+> Task :web:writeReleaseAarMetadata
+> Task :ui:writeReleaseAarMetadata
+> Task :workspace:writeReleaseAarMetadata
+> Task :app:compileGithubReleaseNavigationResources
+
+> Task :oauth:compileReleaseKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/oauth/src/main/java/me/rerere/oauth/OAuthLoopbackCallbackServer.kt:140:13 Unused return value of 'runCatching'.
+
+> Task :app:checkGithubReleaseAarMetadata
+> Task :app:createGithubReleaseCompatibleScreenManifests
+> Task :ai:extractDeepLinksRelease
+> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :oauth:mergeReleaseGeneratedProguardFiles
+> Task :oauth:exportReleaseConsumerProguardFiles
+> Task :oauth:bundleLibCompileToJarRelease
+> Task :app:extractDeepLinksGithubRelease
+> Task :common:extractDeepLinksRelease
+> Task :common:processReleaseManifest
 > Task :document:extractDeepLinksRelease
+> Task :ai:processReleaseManifest
 > Task :material3:extractDeepLinksRelease
 > Task :document:processReleaseManifest
 > Task :mediagen:extractDeepLinksRelease
@@ -39,12 +64,12 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :oauth:extractDeepLinksRelease
 > Task :search:extractDeepLinksRelease
 > Task :oauth:processReleaseManifest
-> Task :search:processReleaseManifest
 > Task :speech:extractDeepLinksRelease
+> Task :search:processReleaseManifest
 > Task :terminal:extractDeepLinksRelease
 > Task :speech:processReleaseManifest
-> Task :ui:extractDeepLinksRelease
 > Task :terminal:processReleaseManifest
+> Task :ui:extractDeepLinksRelease
 > Task :web:extractDeepLinksRelease
 > Task :ui:processReleaseManifest
 > Task :workspace:extractDeepLinksRelease
@@ -79,46 +104,46 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :oauth:bundleLibRuntimeToJarRelease
 > Task :speech:bundleLibRuntimeToJarRelease
 > Task :terminal:bundleLibRuntimeToJarRelease
-> Task :app:processGithubReleaseMainManifest
 > Task :ui:bundleLibRuntimeToJarRelease
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
 > Task :app:extractProguardFiles
+> Task :app:processGithubReleaseMainManifest
 > Task :common:processReleaseJavaRes
-> Task :app:processGithubReleaseManifest
 > Task :document:processReleaseJavaRes
-> Task :app:processGithubReleaseManifestForPackage
 > Task :material3:processReleaseJavaRes
-> Task :oauth:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
+> Task :oauth:processReleaseJavaRes
+> Task :app:processGithubReleaseManifest
+> Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
-> Task :speech:processReleaseJavaRes
+> Task :app:processGithubReleaseManifestForPackage
 > Task :workspace:processReleaseJavaRes
 > Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :web:processReleaseJavaRes
+> Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :common:mergeReleaseAssets
+> Task :web:processReleaseJavaRes
 > Task :document:generateReleaseAssets UP-TO-DATE
-> Task :ai:mergeReleaseAssets
+> Task :common:mergeReleaseAssets
 > Task :material3:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :material3:mergeReleaseAssets
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :document:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :oauth:mergeReleaseAssets
-> Task :search:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
+> Task :search:generateReleaseAssets UP-TO-DATE
+> Task :oauth:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
-> Task :web:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
+> Task :web:generateReleaseAssets UP-TO-DATE
+> Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :workspace:mergeReleaseAssets
 > Task :web:mergeReleaseAssets
@@ -128,50 +153,8 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :app:mergeGithubReleaseAssets
 > Task :app:compressGithubReleaseAssets
 > Task :common:prepareLintJarForPublish
-> Task :common:checkReleaseAarMetadata
-> Task :common:extractDeepLinksForAarRelease
-> Task :common:generateReleaseLintModel
-> Task :common:mergeReleaseConsumerProguardFiles
 
 > Task :ai:compileReleaseKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:258:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:261:40 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:314:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/claude/ClaudeProvider.kt:317:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:153:41 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:222:86 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/google/GoogleProvider.kt:225:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt:112:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/ChatCompletionsAPI.kt:119:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:73:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:76:40 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:163:82 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:166:36 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:211:60 Redundant call of conversion method.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:225:82 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:296:78 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
-
-> Task :common:extractReleaseAnnotations
-> Task :common:writeReleaseLintModelMetadata
-> Task :ai:prepareLintJarForPublish
-> Task :document:createFullJarRelease
-> Task :document:extractProguardFiles
-> Task :document:generateReleaseLintModel
-> Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
-> Task :common:syncReleaseLibJars
-> Task :common:bundleReleaseLocalLintAar
-> Task :material3:prepareLintJarForPublish
-> Task :mediagen:createFullJarRelease
-> Task :mediagen:extractProguardFiles
-> Task :material3:generateReleaseLintModel
-> Task :mediagen:prepareLintJarForPublish
-> Task :oauth:createFullJarRelease
-
-> Task :ai:compileReleaseKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/provider/providers/openai/OpenAIProvider.kt:350:74 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:303:30 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:304:30 'data class ToolResult : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:305:30 'data object Search : UIMessagePart' is deprecated. Deprecated.
@@ -181,10 +164,31 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/util/ErrorParser.kt:46:9 'when' is exhaustive so 'else' is redundant here.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/util/RequestLog.kt:39:9 Unused return value of 'runCatching'.
 
-> Task :oauth:extractProguardFiles
-> Task :ai:processReleaseJavaRes
+> Task :common:checkReleaseAarMetadata
+> Task :common:extractDeepLinksForAarRelease
+> Task :common:extractReleaseAnnotations
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:generateReleaseLintModel
+> Task :common:writeReleaseLintModelMetadata
+> Task :ai:prepareLintJarForPublish
+> Task :common:mergeReleaseJavaResource
+> Task :document:createFullJarRelease
+> Task :document:extractProguardFiles
+> Task :common:syncReleaseLibJars
+> Task :document:generateReleaseLintModel
+> Task :document:prepareLintJarForPublish
+> Task :common:bundleReleaseLocalLintAar
+> Task :material3:createFullJarRelease
+> Task :material3:prepareLintJarForPublish
+> Task :material3:extractProguardFiles
+> Task :mediagen:createFullJarRelease
+> Task :mediagen:extractProguardFiles
 > Task :mediagen:generateReleaseLintModel
+> Task :mediagen:prepareLintJarForPublish
+> Task :oauth:createFullJarRelease
+> Task :material3:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
+> Task :oauth:extractProguardFiles
 > Task :search:extractProguardFiles
 > Task :search:prepareLintJarForPublish
 > Task :speech:createFullJarRelease
@@ -196,41 +200,42 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :terminal:generateReleaseLintModel
 > Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
-> Task :ui:extractProguardFiles
+> Task :ai:processReleaseJavaRes
 > Task :speech:generateReleaseLintModel
+> Task :ui:extractProguardFiles
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
-> Task :web:prepareLintJarForPublish
+> Task :ui:generateReleaseLintModel
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
-> Task :ui:generateReleaseLintModel
-> Task :workspace:prepareLintJarForPublish
-> Task :search:checkReleaseAarMetadata
-> Task :search:extractDeepLinksForAarRelease
-> Task :ai:extractDeepLinksForAarRelease
-> Task :ai:extractReleaseAnnotations
 > Task :ai:compileReleaseJavaWithJavac
-> Task :ai:checkReleaseAarMetadata
+> Task :web:prepareLintJarForPublish
+> Task :workspace:prepareLintJarForPublish
 > Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:mergeReleaseJavaResource
-> Task :ai:exportReleaseConsumerProguardFiles
 > Task :ai:bundleLibCompileToJarRelease
+> Task :ai:exportReleaseConsumerProguardFiles
 > Task :ai:bundleLibRuntimeToJarRelease
 > Task :ai:generateReleaseLintVitalModel
 > Task :ai:createFullJarRelease
 > Task :ai:generateReleaseLintModel
+> Task :search:checkReleaseAarMetadata
+> Task :search:extractDeepLinksForAarRelease
 > Task :search:extractReleaseAnnotations
+> Task :ai:checkReleaseAarMetadata
+> Task :ai:extractDeepLinksForAarRelease
+> Task :ai:extractReleaseAnnotations
 > Task :ai:mergeReleaseConsumerProguardFiles
-> Task :app:mergeGithubReleaseResources
+> Task :ai:mergeReleaseJavaResource
 > Task :ai:syncReleaseLibJars
 > Task :ai:bundleReleaseLocalLintAar
 > Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease
 > Task :web:extractReleaseAnnotations
 > Task :web:mergeReleaseConsumerProguardFiles
+> Task :app:mergeGithubReleaseResources
 > Task :web:mergeReleaseJavaResource
 > Task :web:syncReleaseLibJars
 > Task :web:bundleReleaseLocalLintAar
@@ -319,9 +324,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
 > Task :document:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease
@@ -333,9 +338,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/search/src/main/java/me/r
 > Task :terminal:writeReleaseLintModelMetadata
 > Task :search:lintVitalAnalyzeRelease
 > Task :ui:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -371,9 +376,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/ScreenTimeTool.kt:272:5 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/ScreenTimeTool.kt:273:5 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/ScreenTimeTool.kt:274:5 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsExt.kt:65:33 Unnecessary safe call on a receiver of non-null type 'Uuid'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/db/migrations/MigrationUtils.kt:85:45 Cast is redundant.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/db/migrations/Migration_11_12.kt:74:33 Type argument for reified type parameter 'T' was inferred to the intersection of ['Comparable<*>' & 'Serializable']. Reification of an intersection type results in the common supertype being used. This may lead to subtle issues and an explicit type argument is encouraged. This will become an error in language version 2.6. See: https://youtrack.jetbrains.com/issue/KTLC-399
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/FilesManager.kt:379:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/MediaCreationFiles.kt:129:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/S3Sync.kt:28:41 Unused return value of 'getOrThrow'.
@@ -385,7 +387,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/completion/WorkspaceCompletionProvider.kt:165:15 Unused return value of 'fold'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageEditedFiles.kt:86:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageEditedFiles.kt:175:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/message/ChatMessageReasoning.kt:234:42 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/MaterialMarkdown.kt:210:25 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ui/VideoPlayerDialog.kt:114:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/chat/ChatPage.kt:157:30 'fun currentWindowDpSize(): DpSize' is deprecated. Going to be removed in the next version. Prefer LocalWindowInfo instead.
@@ -396,7 +397,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceTerminalSession.kt:186:71 'static field SHOW_IMPLICIT: Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceVM.kt:27:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceVM.kt:33:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/QuotaQueryOption.kt:176:95 Cast is redundant.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt:85:16 'fun unsafeCheckOpNoThrow(p0: String, p1: Int, p2: String): Int' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt:203:49 'static field ACTION_MEDIA_SCANNER_SCAN_FILE: String' is deprecated. Deprecated in Java.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/utils/ContextUtil.kt:256:49 'static field ACTION_MEDIA_SCANNER_SCAN_FILE: String' is deprecated. Deprecated in Java.
@@ -405,9 +405,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/web/routes/FilesRoutes.kt:69:26 'val dispose: () -> Unit' is deprecated. Use release instead.
 
 > Task :app:processGithubReleaseJavaRes
-> Task :app:mergeGithubReleaseJavaResource
 > Task :app:compileGithubReleaseJavaWithJavac
 > Task :app:mergeGithubReleaseGeneratedProguardFiles
+> Task :app:mergeGithubReleaseJavaResource
 > Task :app:generateGithubReleaseLintVitalReportModel
 > Task :app:expandGithubReleaseArtProfileWildcards
 > Task :app:produceGithubReleaseComposeMapping
@@ -427,7 +427,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 8m 32s
+BUILD SUCCESSFUL in 7m 28s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -435,6 +435,6 @@ Configuration cache entry stored.
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/91d6d59
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/5bfdaf1
 ```
 
