@@ -82,7 +82,8 @@ internal class PdfTextExtractor(private val file: PdfFile) {
         // 每个注释从初始图形状态开始，不受页面内容遗留的裁剪等状态影响
         (file.resolve(page["Annots"]) as? PdfArray)?.items?.forEach { item ->
             val annot = file.resolve(item) as? PdfDict ?: return@forEach
-            runCatching { drawAnnotation(annot, Interpreter(pageSink)) }
+            // 一个注释画不出来不能影响整页的提取，失败被有意吞掉。
+            runCatching { drawAnnotation(annot, Interpreter(pageSink)) }.let { }
         }
     }
 
