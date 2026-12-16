@@ -187,8 +187,8 @@ class DeepSeekASRController(
                 Log.e(TAG, "Audio recording failed", e)
                 setError(e.message ?: "Audio recording failed")
             } finally {
-                runCatching { recorder.stop() }
-                runCatching { recorder.release() }
+                runCatching { recorder.stop() }.let { }
+                runCatching { recorder.release() }.let { }
                 if (audioRecord === recorder) audioRecord = null
             }
         }
@@ -268,8 +268,8 @@ class DeepSeekASRController(
 
     private fun releaseRecorder() {
         recorderJob = null
-        runCatching { audioRecord?.stop() }
-        runCatching { audioRecord?.release() }
+        runCatching { audioRecord?.stop() }.let { }
+        runCatching { audioRecord?.release() }.let { }
         audioRecord = null
     }
 }
