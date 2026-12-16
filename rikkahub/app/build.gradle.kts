@@ -95,11 +95,12 @@ android {
         }
     }
     // 按分发渠道区分：github 是 GitHub Release / 每日构建的 APK，play 是上架 Google Play 的 AAB
-    // 两个渠道共用同一个 applicationId，Play 版不能自更新，需要关闭的入口通过 BuildConfig.IS_PLAY_STORE 关闭
+    // 两个渠道共用同一个 applicationId，Play 版不能自更新，相关入口通过 BuildConfig.IS_PLAY_STORE 关闭
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
             dimension = "distribution"
+            isDefault = true
             buildConfigField("boolean", "IS_PLAY_STORE", "false")
         }
         create("play") {
@@ -129,8 +130,8 @@ android {
             useLegacyPackaging = true
         }
         resources {
-            // BouncyCastle's Picnic post-quantum signature lookup table (≈ 1.2MB), JSch doesn't need it
-            excludes += "com/bouncycastle/pqc/crypto/picnic/**"
+            // BouncyCastle 的 Picnic 后量子签名查找表（约 1.2MB），JSch 用不到
+            excludes += "org/bouncycastle/pqc/crypto/picnic/**"
         }
     }
     tasks.withType<KotlinCompile>().configureEach {
