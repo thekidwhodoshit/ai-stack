@@ -503,7 +503,7 @@ private fun WorkspaceBasicPage(
             item {
                 WorkspaceStorageMountCard(
                     workspace = workspace,
-                    onStorageMountsChange = onStorageMountsChange,
+                    onMountsChange = onStorageMountsChange,
                 )
             }
         }
