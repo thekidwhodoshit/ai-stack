@@ -113,7 +113,7 @@ class PhoneUseAccessibilityService : AccessibilityService(), PhoneController {
                         clickable = node.isClickable,
                         editable = node.isEditable,
                         scrollable = node.isScrollable,
-                        checked = if (node.isCheckable) node.isChecked else null,
+                        checked = node.checkedState(),
                         focused = node.isEditable && node.isFocused,
                     )
                     collected += node
@@ -138,6 +138,14 @@ class PhoneUseAccessibilityService : AccessibilityService(), PhoneController {
             truncated = truncated,
         )
     }
+
+    /**
+     * AccessibilityNodeInfo.isChecked 在当前 API 上已废弃, 平台没有给出等价的替代。
+     * 这个值只是报给模型看的, 不参与任何操作, 所以暂时保留调用并压制警告。
+     */
+    @Suppress("DEPRECATION")
+    private fun AccessibilityNodeInfo.checkedState(): Boolean? =
+        if (isCheckable) isChecked else null
 
     /**
      * 要读取的窗口根节点，最上层的在前。只看应用窗口和拿着焦点的系统窗口（比如下拉的通知栏），
