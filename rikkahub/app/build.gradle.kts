@@ -95,12 +95,11 @@ android {
         }
     }
     // 按分发渠道区分：github 是 GitHub Release / 每日构建的 APK，play 是上架 Google Play 的 AAB
-    // 两个渠道共用同一个 applicationId，Play 版不能自更新，相关入口通过 BuildConfig.IS_PLAY_STORE 关闭
+    // 两个渠道共用同一个 applicationId，Play 版不能自更新，需要关闭的入口通过 BuildConfig.IS_PLAY_STORE 关闭
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
             dimension = "distribution"
-            isDefault = true
             buildConfigField("boolean", "IS_PLAY_STORE", "false")
         }
         create("play") {
@@ -130,8 +129,8 @@ android {
             useLegacyPackaging = true
         }
         resources {
-            // BouncyCastle 的 Picnic 后量子签名查找表（约 1.2MB），JSch 用不到
-            excludes += "org/bouncycastle/pqc/crypto/picnic/**"
+            // BouncyCastle's Picnic post-quantum signature lookup table (≈ 1.2MB), JSch doesn't need it
+            excludes += "com/bouncycastle/pqc/crypto/picnic/**"
         }
     }
     tasks.withType<KotlinCompile>().configureEach {
@@ -145,7 +144,11 @@ android {
         compilerOptions.optIn.add("kotlin.uuid.ExperimentalUuidApi")
         compilerOptions.optIn.add("kotlin.time.ExperimentalTime")
         compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
-        compilerOptions.optIn.add("androidx.navigation3.runtime.ExperimentalNavigation3Api")
+        // No navigation3 opt-in: navigation3-runtime 1.2.2 has no
+        // androidx.navigation3.runtime.ExperimentalNavigation3Api (the compiler reports
+        // the marker as unresolved), and the app's nav3 usage reports no opt-in
+        // requirement - the APIs in use are stable in the pinned version. If a later
+        // nav3 needs one, the build says so as an error and the marker goes here.
     }
 }
 
@@ -155,7 +158,7 @@ baselineProfile {
 }
 
 // baselineprofile 插件按 release 复制出 nonMinifiedRelease 时只关掉 isMinifyEnabled，关不掉 optimization，
-// 不手动关的话生成用的包会被 R8 内联、合并类，profile 里记下的是优化后的类和方法
+// 不手动关的话生成用的包会被 R8 内联、合并类，profile 里记的是优化后的类和方法
 androidComponents {
     finalizeDsl { extension ->
         extension.buildTypes.findByName("nonMinifiedRelease")?.optimization?.enable = false
