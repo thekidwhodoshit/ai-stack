@@ -231,7 +231,8 @@ fun ChainOfThoughtScope.ChatMessageReasoningStep(
         label = {
             if (showThinkingTitle) {
                 ReasoningTitle(
-                    title = thinkingTitle!!,
+                    // showThinkingTitle already implies a non-null title
+                    title = thinkingTitle,
                     style = stepLabelTextStyle.copy(fontFamily = chatFontFamily),
                     color = stepLabelColor(),
                 )
