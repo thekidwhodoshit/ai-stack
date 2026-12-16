@@ -99,13 +99,13 @@ online sources through sub-agent retrieval.
 
 - **Collection store**: chunks + embeddings in Room (new entity + migration; vectors as
   blobs). A few thousand chunks cosine-scanned in Kotlin is fine — no vector DB.
-- **Main-model access**: a `search_docs(collection, query, k)` tool built in
+- **Main-model access:** a `search_docs(collection, query, k)` tool built in
   `ChatToolFactory` when the assistant has the collection toggled — the same gate shape
   as the MCP server picks.
-- **Sub-agent access**: `ragCollections: Set<String>` on SubAgentProfile, injected into
+- **Sub-agent access:** `ragCollections: Set<String>` on SubAgentProfile, injected into
   the child pool per dispatch — the `enableWebSearch` pattern again. The definition
   carries it, never inherited.
-- **Online ingestion through dispatch**: a sub-agent gets `scrape_web` + a
+- **Online ingestion through dispatch:** a sub-agent gets `scrape_web` + a
   `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
   judge what is worth keeping, summarize or quote) is the model's job at dispatch time;
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
@@ -174,15 +174,25 @@ Agreed-but-not-built, ordered after item 4:
 - **Deprecation cleanup.** Sweep the app for deprecated API usage and clean it.
   *(IN FLIGHT 2026-12-15: done and compile-verified — Slider (10 sites, moved to
   SliderState), ListItem (8 sites, trailing content lambda), bottom sheets
-  (rememberBottomSheetState), clipboard (LocalClipboard). Password fields are now all
-  migrated (8 of 8): the single-line ones to OutlinedSecureTextField (the TTS provider
-  key turned out to be single-line too, so it fits there), and ProviderConfigure's two
-  multi-line secrets to the state-based field with a masking OutputTransformation —
-  implemented, awaiting the build. Remaining: the 2 BasicTextField sites, and the noise
-  bucket — unused runCatching/getOrThrow/fold returns, redundant casts, `!!` on
-  non-null receivers, the unresolved navigation3 opt-in marker, and
-  Migration_11_12.kt's reified-intersection warning, which becomes an error in Kotlin
-  2.6.)*
+  (rememberBottomSheetState), clipboard (LocalClipboard). Password fields are all
+  migrated (8 of 8): the single-line ones to OutlinedSecureTextField, the two
+  multi-line provider secrets to the state-based field with a masking
+  OutputTransformation — compile-verified in the 290 build. The two BasicTextField
+  sites (the compress-context counter, the message-overview search box) moved to the
+  state-based overload — compile-verified in the 297 build. Also closed: the two
+  redundant casts, the unnecessary safe call in SettingsExt, the unnecessary !! in
+  ChatMessageReasoning, and Migration_11_12.kt's reified-intersection warning (an
+  error from Kotlin 2.6 on). What is left is the noise bucket: the unused
+  runCatching/getOrThrow/fold results (~22 sites across 18 files), WebDavClient's two
+  !! on non-null receivers, FilesPicker's unnecessary safe call, the search module's
+  ten unnecessary safe calls on a non-null ResponseBody, and the unresolved
+  navigation3 opt-in marker. `DEPRECATION-NOTES.md` holds the per-site work order
+  with file:line references and the recipe each category needed — including the
+  pinned-version facts (material3 1.5.0's state-based OutlinedTextField takes
+  outputTransformation; the secure field is single-line by construction) and the
+  two traps that cost a build each (InputTransformation.byValue needs its own
+  import; an input transformation that always rewrites the buffer throws the
+  caret to the front of the field).)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
