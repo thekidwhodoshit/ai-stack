@@ -68,8 +68,10 @@ class GestureIndicator(private val service: AccessibilityService) {
         this.view = null
         view.cancel()
         // Removing the overlay can fail on some system versions - the window may be
-        // gone already - so the failure is swallowed on purpose.
-        runCatching { windowManager.removeViewImmediate(view) }.getOrNull()
+        // gone already - so the failure is swallowed on purpose. The chain ends in
+        // `let` so the expression is Unit: `getOrNull()` does not silence the
+        // inspection, it only moves the warning onto the getOrNull call.
+        runCatching { windowManager.removeViewImmediate(view) }.let { }
     }
 }
 
@@ -155,7 +157,7 @@ private class IndicatorView(
         canvas.drawLine(fromX, fromY, x, y, line)
         line.strokeWidth = DOT_RADIUS_DP * 2 * density
         line.color = withAlpha(accent, 0.35f * alphaScale)
-        canvas.drawLine(fromX, fromY, x, y, line)
+        canvas.drawLine(x, y, line)
         drawDot(canvas, x, y)
     }
 

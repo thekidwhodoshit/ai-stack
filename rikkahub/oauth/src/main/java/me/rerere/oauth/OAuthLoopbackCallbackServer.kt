@@ -138,8 +138,10 @@ class OAuthLoopbackCallbackServer(
             }
         } catch (e: Exception) {
             // Stopping the half-started server must not mask the original failure,
-            // so the result is dropped on purpose.
-            runCatching { newServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000) }.getOrNull()
+            // so the result is dropped on purpose. The chain ends in `let` so the
+            // expression is Unit: `getOrNull()` does not silence the inspection, it
+            // only moves the warning onto the getOrNull call.
+            runCatching { newServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000) }.let { }
             throw e
         }
     }
