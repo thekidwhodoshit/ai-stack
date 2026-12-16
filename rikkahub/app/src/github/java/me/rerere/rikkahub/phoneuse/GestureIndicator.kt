@@ -157,7 +157,7 @@ private class IndicatorView(
         canvas.drawLine(fromX, fromY, x, y, line)
         line.strokeWidth = DOT_RADIUS_DP * 2 * density
         line.color = withAlpha(accent, 0.35f * alphaScale)
-        canvas.drawLine(x, y, line)
+        canvas.drawLine(fromX, fromY, x, y, line)
         drawDot(canvas, x, y)
     }
 
