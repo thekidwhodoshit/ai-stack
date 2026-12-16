@@ -74,8 +74,8 @@ tools available to the crew, invisible to the front office.
   read from the settings store.
 - **Known v1 acceptance:** sub-only MCP tools bypass the parent's 32KB output-truncation
   wrapper (the wrapper wraps the parent list; the sub-only pool is passed unwrapped).
-  Flooding stays contained to the child context; the return shape caps what reaches
-  the parent. Wrapping the sub-only pool the same way is a follow-up line, not a blocker.
+  Flooding stays contained to the child context; the return shape caps what reaches the
+  parent. Wrapping the sub-only pool the same way is a follow-up line, not a blocker.
 - **Status quo note:** without this, subs already inherit the assistant's MCP selection
   exactly (grant pool = parent list), and the MCP server's own token scoping remains the
   repo-access boundary. The gap this closes is specifically "subs have MCP, main model
@@ -97,7 +97,7 @@ online sources through sub-agent retrieval.
 
 **Design (agreed, not built):**
 
-- **Collection store:** chunks + embeddings in Room (new entity + migration; vectors as
+- **Collection store**: chunks + embeddings in Room (new entity + migration; vectors as
   blobs). A few thousand chunks cosine-scanned in Kotlin is fine — no vector DB.
 - **Main-model access**: a `search_docs(collection, query, k)` tool built in
   `ChatToolFactory` when the assistant has the collection toggled — the same gate shape
@@ -109,6 +109,8 @@ online sources through sub-agent retrieval.
   `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
   judge what is worth keeping, summarize or quote) is the model's job at dispatch time;
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
+  The operator or the dispatching model briefs a scribe: "index the docs at <URL> into
+  <collection>".
 - **Division of labor:** main models query granted collections directly for small
   lookups; heavy build-the-corpus jobs go through dispatch — the pure-mode split.
 - **Slices:** (1) store + `search_docs` keyword-scoring only + a minimal manual/URL
@@ -122,7 +124,7 @@ online sources through sub-agent retrieval.
   notes; collections are the explicit, grantable, any-source corpus beside it.
 - **Costs:** embedding spend scales with ingestion (dedupe by content hash +
   per-collection caps keep it sane); scraped-page quality is the classic web-RAG weak
-  point; the dispatching sub-agent judging what to keep is the mitigation.
+  point — the dispatching sub-agent judging what to keep is the mitigation.
 
 *(Slice 1 kickoff 2026-12-13 — decisions made before building:)*
 
@@ -136,11 +138,11 @@ online sources through sub-agent retrieval.
   provider backends are chatgpt/claude/google/grok/openai chat only, and nothing
   embedding-named exists anywhere in the module (agent/core/provider/registry/ui/util
   all listed). Vector recall requires a new client; keyword-only slice 1 is the only
-  option without it, exactly as planned.)*
+  option without one, exactly as planned.)*
 - *(Ingest for slice 1: `rag_upsert(collection, title, content)` granted to the MAIN
   model alongside search_docs — manual ingest is the operator telling the model to
   index it, URL ingest is the model scraping then upserting. This pulls the slice-3 tool
-  forward for the main model only — sub-agent grants remain slice 2.)*
+  forward for the main model only; sub-agent grants remain slice 2.)*
 
 *(STATUS 2026-12-14: slice 1 kickoff DEFERRED by the operator — RAG is not being built
 right now. The recorded plan above stays the plan of record; file-backed, no decision
@@ -180,7 +182,7 @@ Agreed-but-not-built, ordered after item 4:
   state-based overload — compile-verified in the 297 build. Also closed: the two
   redundant casts, the unnecessary safe call in SettingsExt, the unnecessary !! in
   ChatMessageReasoning, and Migration_11_12.kt's reified-intersection warning (an
-  error from Kotlin 2.6 on).)*
+  error from Kotlin 2.6 on).*
   *(CLOSED IN SOURCE 2026-12-16, awaiting the build: the noise bucket — the unused
   runCatching/getOrThrow/fold results (~22 sites across 18 files), WebDavClient's two
   !! on non-null receivers, FilesPicker's unnecessary safe call, the search module's

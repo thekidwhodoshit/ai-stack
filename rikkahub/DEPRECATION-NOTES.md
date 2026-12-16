@@ -238,11 +238,11 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
 
 **The OAuth callback page's HTML escaping** (`oauth/OAuthLoopbackCallbackServer.kt`):
 each entity is assembled from an ampersand and the entity body separately
-(`"&" + "#38;"`). A literal ampersand followed by an entity name can be decoded before
-it reaches the file — whatever touches the source can turn `&` back into `&` on the
-way in, which would silently leave `escapeHtml` a no-op. The numeric entities are
-equivalent to the named ones and cannot be lost that way. `&` is escaped first, then
-`<`, `>`, `"` and `'`.
+(`"&" + "#38;"`). A literal ampersand followed by the entity name can be decoded before
+it reaches the file — whatever touches the source can decode that pair back into a
+bare ampersand on the way in, which would silently leave `escapeHtml` a no-op. The
+numeric entities are equivalent to the named ones and cannot be lost that way. `&` is
+escaped first, then `<`, `>`, `"` and `'`.
 
 **The state-based BasicTextField** is not a find-and-replace of the value-based one: the
 filter moves into an `InputTransformation`, the value is observed through the field
