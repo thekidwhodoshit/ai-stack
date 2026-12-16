@@ -428,10 +428,10 @@ class OAuthLoopbackCallbackServer(
     }
 
     private fun String.escapeHtml(): String = this
-        .replace("&", "&")
-        .replace("<", "<")
-        .replace(">", ">")
-        .replace("\"", """)
+        .replace("&", "&#38;")
+        .replace("<", "&#60;")
+        .replace(">", "&#62;")
+        .replace("\"", "&#34;")
         .replace("'", "'")
 }
 
