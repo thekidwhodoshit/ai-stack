@@ -402,6 +402,7 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
                             ReasoningLevel.AUTO -> {} // 自动模式，不设置参数
                             ReasoningLevel.OFF -> put("thinkingLevel", "minimal")
                             ReasoningLevel.LOW -> put("thinkingLevel", "low")
+                            ReasoningLevel.MEDIUM -> put("thinkingLevel", "medium")
                             ReasoningLevel.HIGH -> put("thinkingLevel", "high")
                             ReasoningLevel.XHIGH, ReasoningLevel.MAX -> put("thinkingLevel", "xhigh")
                         }

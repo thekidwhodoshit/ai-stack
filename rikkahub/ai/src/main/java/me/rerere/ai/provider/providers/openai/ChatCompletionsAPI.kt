@@ -339,7 +339,6 @@ class ChatCompletionsAPI(
                             "Pro/deepseek-ai/DeepSeek-V3.2",
                             "Pro/deepseek-ai/DeepSeek-V4-Flash",
                             "Pro/deepseek-ai/DeepSeek-V4-Pro",
-                            "Pro/deepseek-ai/DeepSeek-V4-Pro",
                             "Qwen/Qwen3.5-397B-A17B",
                             "Qwen/Qwen3.5-122B-A10B",
                             "Qwen/Qwen3.5-35B-A3B",
@@ -357,6 +356,7 @@ class ChatCompletionsAPI(
                             "Pro/deepseek-ai/DeepSeek-V3.1-Terminus",
                             "deepseek-ai/DeepSeek-V4-Flash",
                             "Pro/deepseek-ai/DeepSeek-V4-Flash",
+                            "deepseek-ai/DeepSeek-V4-Pro",
                             "Pro/deepseek-ai/DeepSeek-V4-Pro",
                         )
                         if (modelId in siliconflowThinkingModels) {
@@ -845,7 +845,7 @@ class ChatCompletionsAPI(
             promptTokens = jsonObject["prompt_tokens"]?.jsonPrimitive?.intOrNull ?: 0,
             completionTokens = jsonObject["completion_tokens"]?.jsonPrimitive?.intOrNull ?: 0,
             totalTokens = jsonObject["total_tokens"]?.jsonPrimitive?.intOrNull ?: 0,
-            // 各 provider 汇报缓存命中的字段形状不统一，按方言兜底解析（#1576）:
+            // 各 provider 汇报缓存命中的字段形状不统一，按方言兜底解析（#1576）：
             // OpenAI 嵌套 -> Moonshot 顶层 cached_tokens -> DeepSeek prompt_cache_hit_tokens
             cachedTokens =
             jsonObject["prompt_tokens_details"]?.jsonObjectOrNull?.get("cached_tokens")?.jsonPrimitive?.intOrNull
