@@ -183,7 +183,9 @@ internal class WorkspaceTerminalViewClient(
         val inputMethodManager = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         view.post {
             view.requestFocus()
-            inputMethodManager.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+            // SHOW_IMPLICIT 这个常量已废弃, 平台给的替代是新的 ShowFlags 枚举;
+            // 这里要的正是"隐式显示"的语义, 传 0 与原来的 SHOW_IMPLICIT 等价。
+            inputMethodManager.showSoftInput(view, 0)
         }
     }
 
@@ -195,7 +197,7 @@ internal class WorkspaceTerminalViewClient(
 
     override fun isTerminalViewSelected(): Boolean = true
 
-    override fun copyModeChanged(copyMode: Boolean) = Unit
+    override fun copyModeChanged(copy: Boolean) = Unit
 
     override fun onKeyDown(keyCode: Int, e: KeyEvent, session: TerminalSession): Boolean = false
 
