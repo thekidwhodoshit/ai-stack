@@ -158,7 +158,7 @@ class OpenAIRealtimeASRController(
 
     override fun pauseCapture() {
         recorderJob?.cancel()
-        runCatching { audioRecord?.stop() }
+        runCatching { audioRecord?.stop() }.let { }
     }
 
     override fun stop() {
@@ -350,8 +350,8 @@ class OpenAIRealtimeASRController(
 
     private fun releaseRecorder() {
         recorderJob = null
-        runCatching { audioRecord?.stop() }
-        runCatching { audioRecord?.release() }
+        runCatching { audioRecord?.stop() }.let { }
+        runCatching { audioRecord?.release() }.let { }
         audioRecord = null
     }
 }
