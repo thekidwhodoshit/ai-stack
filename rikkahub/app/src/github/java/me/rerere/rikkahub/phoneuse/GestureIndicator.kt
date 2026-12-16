@@ -67,7 +67,9 @@ class GestureIndicator(private val service: AccessibilityService) {
         val view = view ?: return
         this.view = null
         view.cancel()
-        runCatching { windowManager.removeViewImmediate(view) }
+        // Removing the overlay can fail on some system versions - the window may be
+        // gone already - so the failure is swallowed on purpose.
+        runCatching { windowManager.removeViewImmediate(view) }.getOrNull()
     }
 }
 
