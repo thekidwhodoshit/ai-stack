@@ -173,7 +173,9 @@ fun SettingProviderQuotaQuery(
                         }
                         TextButton(
                             onClick = {
-                                val builtIn = DEFAULT_PROVIDERS.find { it.id == provider.id } as? ProviderSetting.ApiKey
+                                // DEFAULT_PROVIDERS holds API key providers only, so the
+                                // lookup already has that type - no downcast needed.
+                                val builtIn = DEFAULT_PROVIDERS.find { it.id == provider.id }
                                 onEdit(builtIn?.quotaQuery ?: provider.defaultQuotaQuery())
                             },
                         ) {
@@ -204,5 +206,6 @@ private fun isQuotaUrlValid(url: String): Boolean = runCatching {
             QuotaQuery.VARIABLE_API_KEY -> "key"
             else -> null
         }
-    }.toHttpUrlOrNull() != null
+    }
+}.toHttpUrlOrNull() != null
 }.getOrDefault(false)
