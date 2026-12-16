@@ -195,12 +195,14 @@ class RikkaHubApp : Application() {
 
     private fun cleanupToolOutputs() {
         get<AppScope>().launch(Dispatchers.IO) {
+            // Best effort: the stale tool outputs are cleaned on every launch, so a
+            // failure here must not break the app - the result is dropped on purpose.
             runCatching {
                 val dir = File(filesDir, FileFolders.TOOL_OUTPUTS)
                 if (dir.exists()) {
                     dir.deleteRecursively()
                 }
-            }
+            }.let { }
         }
     }
 

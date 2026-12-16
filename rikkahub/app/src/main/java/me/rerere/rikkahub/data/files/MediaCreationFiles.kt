@@ -126,7 +126,9 @@ object MediaCreationFiles {
         } catch (e: Exception) {
             null
         } finally {
-            runCatching { retriever.release() }
+            // Best effort: a retriever that cannot be released must not mask the
+            // result of the block, so the failure is swallowed on purpose.
+            runCatching { retriever.release() }.let { }
         }
     }
 

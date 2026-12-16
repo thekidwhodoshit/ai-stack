@@ -162,11 +162,13 @@ class WorkspaceCompletionProvider(
         if (path.isBlank()) return listOf("")
         val parts = path.split('/').filter { it.isNotBlank() }
         val result = mutableListOf("")
+        // The fold only exists for its side effect (filling `result`), so the
+        // accumulated string is discarded on purpose - the chain ends in `let`.
         parts.fold("") { current, part ->
             val next = if (current.isBlank()) part else "$current/$part"
             result += next
             next
-        }
+        }.let { }
         return result
     }
 

@@ -376,7 +376,9 @@ class FilesManager(
     suspend fun delete(id: Long, deleteFromDisk: Boolean = true): Boolean = withContext(Dispatchers.IO) {
         val entity = repository.getById(id) ?: return@withContext false
         if (deleteFromDisk) {
-            runCatching { getFile(entity).delete() }
+            // Best effort: the database row goes either way, so a failed disk delete
+            // is swallowed on purpose - the result is dropped.
+            runCatching { getFile(entity).delete() }.let { }
         }
         repository.deleteById(id) > 0
     }
