@@ -111,7 +111,9 @@ fun VideoPlayerDialog(
                                 setDataAndType(uri, "video/*")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                            // Best effort: no app may be able to open the video, and
+                            // that must not crash the dialog - the result is dropped.
+                            runCatching { context.startActivity(Intent.createChooser(intent, null)) }.let { }
                         }
                     ) {
                         Text(stringResource(R.string.video_player_open_with), color = Color.White)

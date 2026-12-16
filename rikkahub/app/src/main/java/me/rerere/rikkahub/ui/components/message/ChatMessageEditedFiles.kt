@@ -83,13 +83,15 @@ internal fun EditedFilesList(
         val path = selectedPath.also { selectedPath = null } ?: return@rememberLauncherForActivityResult
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
+            // Best effort: the export runs in the background and a failure must not
+            // break the sheet, so the result is dropped on purpose.
             runCatching {
                 val outputStream = withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri) }
                     ?: return@runCatching
                 outputStream.use { output ->
                     workspaceRepository.exportAbsoluteFile(workspaceId, path, output)
                 }
-            }
+            }.let { }
         }
     }
 
@@ -172,6 +174,8 @@ internal fun EditedFilesList(
                         val p = selectedPath ?: return@Card
                         selectedPath = null
                         scope.launch {
+                            // Best effort: a share that cannot start must not crash
+                            // the message, so the result is dropped on purpose.
                             runCatching {
                                 val dir = File(context.cacheDir, "workspace_share").apply { mkdirs() }
                                 val file = File(dir, p.substringAfterLast('/'))
@@ -189,7 +193,7 @@ internal fun EditedFilesList(
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
                                 context.startActivity(Intent.createChooser(intent, null))
-                            }
+                            }.let { }
                         }
                     },
                     shape = MaterialTheme.shapes.medium,
