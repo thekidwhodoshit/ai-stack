@@ -1,11 +1,17 @@
 # Deprecation notes — recipes for what is left
 
 Working notes for the remaining deprecation cleanup, verified against the androidx source
-and the app's own compiling code on 2026-12-15 (material3 1.5.0 / compose foundation as
-pinned in `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
+and the app's own compiling code (material3 1.5.0 / compose foundation as pinned in
+`gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-## What is already done (compile-verified in the 258 and 271 builds)
+**State (2026-12-16):** the noise bucket of the 316 build (`aistack/4db6d81`) is closed
+in source — every warning that build logs as "not a deprecation" has a fix. What is left
+is the platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` /
+`ToolResult` / `Search`; both need an operator decision. **Nothing after the 316 build is
+compile-verified yet**: the next AIStack build is what checks this pass.
+
+## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
   `rememberSliderState(value, steps, trackRange)`; the callback MUST write
@@ -19,10 +25,17 @@ this file holds the per-category recipe so the next pass does not re-derive it.
 - **Password fields** (8 of 8 sites) → `OutlinedSecureTextField` for the single-line
   secrets, the state-based `OutlinedTextField` with a masking `OutputTransformation`
   for the two multi-line ones — see Route A and Route B below.
-  Done and compile-verified: S3ConfigItems, WebDavTab, SettingPreferencesNetworkPage,
-  SettingWebPage, WorkspaceSshEditorPage, SettingMcpDetailPage.
-  Also done and compile-verified in the 290 build: ProviderConfigure (Route B),
-  TTSProviderConfigure (Route A — its Volcengine API key is `singleLine = true`).
+  Compile-verified: the 290 build (ProviderConfigure, TTSProviderConfigure); the 316
+  build compiles the whole app, so the other six are verified there too.
+- **BasicTextField** (2 sites) → the state-based overload, compile-verified in the 297
+  build.
+- **Redundant casts / downcast / safe call / `!!`** → MigrationUtils.kt:85,
+  QuotaQueryOption.kt:176, SettingsExt.kt:65, ChatMessageReasoning.kt:234.
+- **Migration_11_12.kt:74** → the clock item's bind array names its type argument, so
+  the reified intersection is gone.
+- **The ai module's providers** (16 sites in 4 files) → unnecessary safe calls on a
+  non-null `ResponseBody` (okhttp 5) and one redundant `toString()`.
+- **The noise bucket** → closed in source on 2026-12-16, awaiting the build. See below.
 
 ## Password fields — two routes, depending on the field
 
@@ -157,8 +170,8 @@ draft.
 - `ui/pages/backup/tabs/WebDavTab.kt:137` — DONE (271)
 - `ui/pages/setting/SettingPreferencesNetworkPage.kt:214/216` — DONE (271)
 - `ui/pages/setting/SettingWebPage.kt:290/292` — DONE (271)
-- `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481` — DONE (unbuilt)
-- `ui/pages/setting/SettingMcpDetailPage.kt:579` — DONE (unbuilt)
+- `ui/pages/extensions/workspace/WorkspaceSshEditorPage.kt:481` — DONE (compiled in 316)
+- `ui/pages/setting/SettingMcpDetailPage.kt:579` — DONE (compiled in 316)
 - `ui/pages/setting/components/ProviderConfigure.kt:276` — DONE (Route B, compile-verified
   in the 290 build): one shared helper `textFieldItem(secret = true)` renders BOTH the
   API key (`maxLines = 3`) and the service-account private key (`minLines = 3, maxLines
@@ -221,47 +234,63 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
 - Neither site had a `visualTransformation` or a `keyboardActions`, so there was no
   `OutputTransformation` or `KeyboardActionHandler` to write.
 
-## The noise bucket (not deprecations, same log)
+## Two file-level facts worth keeping
 
-**Closed (implemented 2026-12-16, awaiting the build):**
+**The OAuth callback page's HTML escaping** (`oauth/OAuthLoopbackCallbackServer.kt`):
+each entity is assembled from an ampersand and the entity body separately
+(`"&" + "#38;"`). A literal ampersand followed by an entity name can be decoded before
+it reaches the file — whatever touches the source can turn `&` back into `&` on the
+way in, which would silently leave `escapeHtml` a no-op. The numeric entities are
+equivalent to the named ones and cannot be lost that way. `&` is escaped first, then
+`<`, `>`, `"` and `'`.
 
-- `MigrationUtils.kt:85` — redundant cast: the compiler smart-casts the part to
-  `JsonObject` at the top of the lambda, so the later `as? JsonObject` did nothing; the
-  variable is declared `JsonObject` instead.
-- `QuotaQueryOption.kt:176` — redundant downcast: `DEFAULT_PROVIDERS` holds API key
-  providers only, so the lookup already has that type.
-- `SettingsExt.kt:65` — unnecessary safe call: `selectedTTSProviderId` is a non-null
-  `Uuid`.
-- `ChatMessageReasoning.kt:234` — unnecessary `!!`: the title is non-null inside the
-  branch, because the flag is derived from the null check.
-- `Migration_11_12.kt:74` — the clock item: the insert's bind array mixes `String` and
-  `Int`, so `arrayOf`'s reified `T` inferred the intersection `Comparable<*> & Serializable`,
-  which reification cannot use and which becomes an error in Kotlin 2.6. `arrayOf<Any>(…)`
-  names the type argument and binds the same values.
-- the ai module's providers (16 sites, 4 files) — unnecessary safe calls on a non-null
-  `ResponseBody`: okhttp 5's `Response.body` is non-null, so `response.body?.string()`
-  and the elvis that guarded a null body were dead code. ClaudeProvider.kt:258/261/314/317,
-  GoogleProvider.kt:153/222/225, ChatCompletionsAPI.kt:112/119,
-  OpenAIProvider.kt:73/76/163/166/225/296/350 — plus OpenAIProvider.kt:211, a redundant
-  `toString()` on a request body that is already a string.
+**The state-based BasicTextField** is not a find-and-replace of the value-based one: the
+filter moves into an `InputTransformation`, the value is observed through the field
+state (`LaunchedEffect(state.text)`), and a value changed from outside the field must be
+pushed back with `state.setTextAndPlaceCursorAtEnd(value)` — otherwise the field keeps
+showing the old text while the parent's value has changed. `decorator` replaces
+`decorationBox` and `onKeyboardAction` replaces `keyboardActions`.
 
-**Still to do:**
+## The noise bucket (not deprecations, same log) — CLOSED in source 2026-12-16
 
-- `!!` on non-null receivers: WebDavClient:377/381
-- unnecessary safe calls: FilesPicker:272
-- unresolved opt-in marker: `androidx.navigation3.runtime.ExperimentalNavigation3Api`
+**The rule the unused-result inspection follows:** it flags a `Result`-typed expression,
+and it also flags the unwrapped value when that value is meaningful. So:
+
+- a chain whose block returns `Unit` and ends in `getOrNull()` is silent — the OAuth
+  loopback server's stop-server chain is the example, and it never appeared in the log;
+- a chain whose block returns something meaningful (a `Boolean`, a listing, a `File`)
+  must end in `let { }`, which makes the expression `Unit` and says in the source that
+  the value is dropped on purpose.
+
+**The per-category fixes (all in source; the next build is the check):**
+
+- unused `runCatching` / `getOrThrow` / `fold` results → the chain ends in `let { }`:
+  GestureIndicator:70, RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274,
+  FilesManager:379, MediaCreationFiles:129, S3Sync:28, WebDavSync:28,
+  ChatMessageEditedFiles:86/175, MaterialMarkdown:210, SshTerminalTransport:88,
+  WorkspaceDetailPage:303, WorkspaceDetailVM:94, WorkspaceStorageMountCard:308,
+  WorkspaceVM:27/33, VideoPlayerDialog:114, WorkspaceCompletionProvider:165 (the fold),
+  RequestLog:39.
+- `!!` on non-null receivers → WebDavClient:377/381 (`currentHref` is smart-cast by the
+  `!= null` check).
+- unnecessary safe calls → FilesPicker:272 (`showCwd` carries the null check, so
+  `boundWorkspace` is non-null there).
 - unnecessary safe calls in the search module, on a non-null `ResponseBody`:
   GrokSearchService.kt:136, LinkUpService.kt:107/151, MetasoSearchService.kt:76/97,
   PerplexitySearchService.kt:117, RikkaHubSearchService.kt:85, SearXNGService.kt:114,
-  ZhipuSearchService.kt:75/95
-- ~24 unused `runCatching` / `getOrThrow` / `fold` returns — app: GestureIndicator:70,
-  RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274, FilesManager:379,
-  MediaCreationFiles:129, S3Sync:28, WebDavSync:28, ChatMessageEditedFiles:86/175,
-  MaterialMarkdown:210, SshTerminalTransport:88, WorkspaceDetailPage:303,
-  WorkspaceDetailVM:94, WorkspaceStorageMountCard:308, WorkspaceVM:27/33,
-  VideoPlayerDialog:114, WorkspaceCompletionProvider:165 (unused `fold`); ai module:
-  RequestLog:39.
-- `oauth/OAuthLoopbackCallbackServer.kt:140` — unused return value of `runCatching`.
+  ZhipuSearchService.kt:75/95 — okhttp 5.5.1's `Response.body` is non-null.
+- the unresolved opt-in marker → `app/build.gradle.kts` no longer names
+  `androidx.navigation3.runtime.ExperimentalNavigation3Api`: navigation3-runtime 1.2.2
+  has no such class (the compiler reports the marker as unresolved and applies no
+  opt-in), and the app's nav3 usage reports no opt-in requirement, so the APIs in use
+  are stable in the pinned version. If a later navigation3 needs one, the build says
+  so as an error and the marker goes back into the module's opt-in list.
+- the redundant `else` in an exhaustive `when` → ai/util/ErrorParser.kt:46:
+  `JsonElement` is sealed (JsonObject, JsonArray, JsonPrimitive), so the else branch
+  was unreachable code.
+- the two opt-in requests the 316 log made → `app/build.gradle.kts` now opts into
+  `kotlinx.coroutines.FlowPreview` (ModelList.kt) and
+  `coil3.annotation.ExperimentalCoilApi` (RouteActivity.kt's image loader).
 
 ## Other deprecations (platform / upstream, decide separately)
 
