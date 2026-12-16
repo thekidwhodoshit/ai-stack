@@ -38,7 +38,7 @@ class LruCache<K, V>(
                         if (!entry.isExpired(now)) {
                             map[k] = entry
                         } else {
-                            runCatching { store.remove(k) }
+                            runCatching { store.remove(k) }.let { }
                         }
                         if (map.size >= capacity) break
                     }
@@ -61,7 +61,7 @@ class LruCache<K, V>(
                 lock.withLock { map[key] = entry }
                 entry.value
             } else {
-                runCatching { store.remove(key) }
+                runCatching { store.remove(key) }.let { }
                 null
             }
         }
@@ -100,7 +100,7 @@ class LruCache<K, V>(
         if (inMem) return true
         val entry = store.loadEntry(key)
         if (entry != null && !entry.isExpired(now())) return true
-        if (entry != null) runCatching { store.remove(key) }
+        if (entry != null) runCatching { store.remove(key) }.let { }
         return false
     }
 

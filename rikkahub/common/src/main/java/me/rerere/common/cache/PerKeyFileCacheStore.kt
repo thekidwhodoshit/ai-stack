@@ -38,13 +38,13 @@ class PerKeyFileCacheStore<K : Any, V : Any>(
     override fun remove(key: K) = lock.withLock {
         val f = fileFor(key)
         if (f.exists()) {
-            runCatching { f.delete() }
+            runCatching { f.delete() }.let { }
         }
     }
 
     override fun clear() = lock.withLock {
         if (!dir.exists()) return@withLock
-        dir.listFiles { file -> file.isFile && file.name.endsWith(ext) }?.forEach { runCatching { it.delete() } }
+        dir.listFiles { file -> file.isFile && file.name.endsWith(ext) }?.forEach { runCatching { it.delete() }.let { } }
     }
 
     override fun loadAllEntries(): Map<K, CacheEntry<V>> = lock.withLock {
