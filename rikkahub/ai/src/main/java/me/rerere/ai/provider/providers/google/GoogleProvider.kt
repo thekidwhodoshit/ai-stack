@@ -150,7 +150,7 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
             )
             val response = client.newCall(request).await()
             if (response.isSuccessful) {
-                val body = response.body?.string() ?: error("empty body")
+                val body = response.body.string()
                 logResponseContent(TAG) { "listModels: $body" }
                 val bodyObject = json.parseToJsonElement(body).jsonObject
                 val models = bodyObject["models"]?.jsonArray ?: return@withContext emptyList()
@@ -219,10 +219,10 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            throw Exception("Failed to get response: ${response.code} ${response.body?.string()}")
+            throw Exception("Failed to get response: ${response.code} ${response.body.string()}")
         }
 
-        val bodyStr = response.body?.string() ?: ""
+        val bodyStr = response.body.string()
         val bodyJson = json.parseToJsonElement(bodyStr).jsonObject
 
         val candidate = bodyJson["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
@@ -402,7 +402,6 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
                             ReasoningLevel.AUTO -> {} // 自动模式，不设置参数
                             ReasoningLevel.OFF -> put("thinkingLevel", "minimal")
                             ReasoningLevel.LOW -> put("thinkingLevel", "low")
-                            ReasoningLevel.MEDIUM -> put("thinkingLevel", "medium")
                             ReasoningLevel.HIGH -> put("thinkingLevel", "high")
                             ReasoningLevel.XHIGH, ReasoningLevel.MAX -> put("thinkingLevel", "xhigh")
                         }
