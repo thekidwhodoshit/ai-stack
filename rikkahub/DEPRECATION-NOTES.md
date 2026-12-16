@@ -5,11 +5,12 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-16):** the noise bucket of the 316 build (`aistack/4db6d81`) is closed
-in source — every warning that build logs as "not a deprecation" has a fix. What is left
-is the platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` /
-`ToolResult` / `Search`; both need an operator decision. **Nothing after the 316 build is
-compile-verified yet**: the next AIStack build is what checks this pass.
+**State (2026-12-16):** the 338 build (`aistack/f65c257`) is green, and every warning the
+316 build logged as "not a deprecation" is gone from it — except the two `getOrNull`
+chains that the 316 log could not show (the log is truncated, see below); both are fixed
+in source now. What is left is the platform/upstream deprecation list and the ai
+module's `UIMessagePart.ToolCall` / `ToolResult` / `Search`; both need an operator
+decision. The next build is the check for the last two chains.
 
 ## What is already done
 
@@ -35,7 +36,8 @@ compile-verified yet**: the next AIStack build is what checks this pass.
   the reified intersection is gone.
 - **The ai module's providers** (16 sites in 4 files) → unnecessary safe calls on a
   non-null `ResponseBody` (okhttp 5) and one redundant `toString()`.
-- **The noise bucket** → closed in source on 2026-12-16, awaiting the build. See below.
+- **The noise bucket** → closed in source; the 338 build (`aistack/f65c257`) is green and
+  shows only the two `getOrNull` chains that are fixed since. See below.
 
 ## Password fields — two routes, depending on the field
 
@@ -253,24 +255,35 @@ showing the old text while the parent's value has changed. `decorator` replaces
 
 ## The noise bucket (not deprecations, same log) — CLOSED in source 2026-12-16
 
-**The rule the unused-result inspection follows:** it flags a `Result`-typed expression,
-and it also flags the unwrapped value when that value is meaningful. So:
+**The rule the unused-result inspection follows:** it flags a discarded expression whose
+value is meaningful. A `Result`-typed expression is flagged, and so is the unwrapped
+value of a chain that ends in `getOrNull()` — **`getOrNull()` does not silence the
+inspection, it only moves the warning onto the getOrNull call.** The 338 build says so
+twice: GestureIndicator.kt:72 and OAuthLoopbackCallbackServer.kt:142, both chains whose
+block returns Unit. The fix is the same in both cases: end the chain in `let { }`, which
+makes the expression Unit and says in the source that the value is dropped on purpose.
 
-- a chain whose block returns `Unit` and ends in `getOrNull()` is silent — the OAuth
-  loopback server's stop-server chain is the example, and it never appeared in the log;
-- a chain whose block returns something meaningful (a `Boolean`, a listing, a `File`)
-  must end in `let { }`, which makes the expression `Unit` and says in the source that
-  the value is dropped on purpose.
+**The build log is truncated — a missing site is not a closed site.** The workflow
+publishes only the last 400 lines of the assemble step (`tail -n 400`), so a module whose
+Kotlin compile runs early falls outside the window. The 316 log looked as if it had no
+oauth warning at all, and that is where the "the OAuth site is closed" claim came from;
+the 338 log, where `:oauth:compileReleaseKotlin` happened to land inside the window,
+shows `OAuthLoopbackCallbackServer.kt:142:90 Unused return value of 'getOrNull'`. A site
+that is missing from a log has to be checked in the source, not assumed closed.
 
 **The per-category fixes (all in source; the next build is the check):**
 
 - unused `runCatching` / `getOrThrow` / `fold` results → the chain ends in `let { }`:
-  GestureIndicator:70, RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274,
+  RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274,
   FilesManager:379, MediaCreationFiles:129, S3Sync:28, WebDavSync:28,
   ChatMessageEditedFiles:86/175, MaterialMarkdown:210, SshTerminalTransport:88,
   WorkspaceDetailPage:303, WorkspaceDetailVM:94, WorkspaceStorageMountCard:308,
   WorkspaceVM:27/33, VideoPlayerDialog:114, WorkspaceCompletionProvider:165 (the fold),
   RequestLog:39.
+- the two `getOrNull` chains the 316 log could not show → the chain ends in `let { }`:
+  GestureIndicator:72 (the overlay removal — the 70514d3c commit changed it to
+  `.getOrNull()`, which moved the warning instead of ending it) and
+  OAuthLoopbackCallbackServer.kt:142 (the stop-server chain).
 - `!!` on non-null receivers → WebDavClient:377/381 (`currentHref` is smart-cast by the
   `!= null` check).
 - unnecessary safe calls → FilesPicker:272 (`showCwd` carries the null check, so
@@ -302,3 +315,6 @@ and it also flags the unwrapped value when that value is meaningful. So:
 - `web/routes/FilesRoutes.kt:69` `dispose` → `release`
 - vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` → `UIMessagePart.Tool`
   (Message.kt:303-305, UIMessagePart.kt:140-141)
+
+These are exactly the warnings the 338 build still prints, so the list is verified
+against a run rather than a plan.
