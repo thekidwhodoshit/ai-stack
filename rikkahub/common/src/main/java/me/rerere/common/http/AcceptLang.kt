@@ -52,14 +52,11 @@ class AcceptLanguageBuilder private constructor(
         }
 
         // Android 的系统 Locale 列表获取
+        // Configuration.locale 已废弃, getLocales() 从 API 24 起可用; 模块的 minSdk 是 26,
+        // 所以这里直接用 getLocales(), 旧的那个分支永远走不到。
         private fun systemLocalesAndroid(context: android.content.Context): List<Locale> {
-            val cfg = context.resources.configuration
-            return if (android.os.Build.VERSION.SDK_INT >= 24) {
-                val list = cfg.locales
-                (0 until list.size()).map { idx -> list[idx] }
-            } else {
-                listOf(cfg.locale)
-            }
+            val list = context.resources.configuration.locales
+            return (0 until list.size()).map { idx -> list[idx] }
         }
     }
 

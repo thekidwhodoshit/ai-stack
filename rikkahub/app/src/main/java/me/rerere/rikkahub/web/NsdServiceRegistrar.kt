@@ -1,10 +1,13 @@
 package me.rerere.rikkahub.web
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.Inet4Address
 import java.net.InetAddress
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceInfo
@@ -113,20 +116,19 @@ class NsdServiceRegistrar(
 
     private fun getLocalIpAddress(): InetAddress? {
         return try {
-            val wifiManager = context.applicationContext
-                .getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val wifiInfo = wifiManager?.connectionInfo
-            val ipInt = wifiInfo?.ipAddress ?: return null
-
-            if (ipInt == 0) return null
-
-            val ipBytes = byteArrayOf(
-                (ipInt and 0xff).toByte(),
-                (ipInt shr 8 and 0xff).toByte(),
-                (ipInt shr 16 and 0xff).toByte(),
-                (ipInt shr 24 and 0xff).toByte()
-            )
-            InetAddress.getByAddress(ipBytes)
+            val connectivityManager = context.applicationContext
+                .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+            // WifiInfo.ipAddress 已废弃, 且在 API 31 以后没有定位权限时会被脱敏成 0,
+            // 地址改从 Wi-Fi 网络的 LinkProperties 取。网络按传输方式挑, 所以答案仍然只来自
+            // Wi-Fi; 只取 IPv4, 和旧的 int 地址是同一个地址。
+            val wifiNetwork = connectivityManager.allNetworks.firstOrNull { network ->
+                connectivityManager.getNetworkCapabilities(network)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            } ?: return null
+            val linkProperties = connectivityManager.getLinkProperties(wifiNetwork) ?: return null
+            linkProperties.linkAddresses
+                .firstOrNull { it.address is Inet4Address }
+                ?.address
         } catch (e: Exception) {
             Log.e(TAG, "Failed to get local IP address", e)
             null
