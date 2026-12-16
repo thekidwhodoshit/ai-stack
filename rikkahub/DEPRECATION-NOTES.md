@@ -5,13 +5,15 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-16):** the 341 build (`aistack/7ddd783`) is green. Everything the 338
-build printed as "not a deprecation" is gone from it except four unused-result chains in
-the `:workspace` module (that module's compile output had never landed inside the log's
-400-line window before) — those are fixed in source now, together with JSch's deprecated
-`setPassword` which joins the platform list below. What is left is the
-platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` /
-`ToolResult` / `Search`; both need an operator decision. The next build is the check.
+**State (2026-12-16):** the noise bucket is closed in source. The 345 build
+(`aistack/bb84767`) was red for a reason of its own making — a workflow edit nested the
+google-services placeholder's `api_key` inside `client_info`, and the plugin stopped
+finding it — and that is fixed; the build after it is the check. The 345 run is also the
+first one whose log carries the COMPLETE warning list (the workflow now publishes every
+`w:` line), so the work order below is the whole one: the `common`, `document`,
+`material3`, `speech` and `ui` modules had never appeared in a log before. What is left
+is the platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` /
+`ToolResult` / `Search`; both need an operator decision.
 
 ## What is already done
 
@@ -37,9 +39,7 @@ platform/upstream deprecation list and the ai module's `UIMessagePart.ToolCall` 
   the reified intersection is gone.
 - **The ai module's providers** (16 sites in 4 files) → unnecessary safe calls on a
   non-null `ResponseBody` (okhttp 5) and one redundant `toString()`.
-- **The noise bucket** → closed in source; the 341 build (`aistack/7ddd783`) is green and
-  its only remaining non-deprecation warnings are the four workspace chains that are fixed
-  since. See below.
+- **The noise bucket** → closed in source; see the list below for what it covers.
 
 ## Password fields — two routes, depending on the field
 
@@ -294,6 +294,23 @@ log can no longer be mistaken for a closed one.
   RootfsInstaller.kt:214 (the hard-link chain keeps its getOrThrow — a link that cannot
   be made must fail the install), SshConnection.kt:115 (the stdin close), :203 (the kill
   signal) and SshConnectionPool.kt:43 (the idle sweep).
+- the common cache's chains → the chain ends in `let { }`: LruCache.kt:41/64/103,
+  PerKeyFileCacheStore.kt:41/47.
+- the speech module's chains → the chain ends in `let { }`, and the safe calls on the
+  non-null `ResponseBody` go away: DashScopeASRController.kt:139/155/356/357,
+  DeepSeekASRController.kt:190/191/271/272, MiMoASRController.kt:257/298/299,
+  OpenAIRealtimeASRController.kt:161/353/354, StepASRController.kt:436/437,
+  VolcengineASRController.kt:138/248/249, ElevenLabsTTSProvider.kt:53,
+  FishAudioTTSProvider.kt:61, GroqTTSProvider.kt:52, StepTTSProvider.kt:79/86,
+  SystemTTSProvider.kt:112 (the TTS instance is assigned before the cancellation handler
+  runs) and XAITTSProvider.kt:50.
+- the redundant `else` in an exhaustive `when` → ai/util/ErrorParser.kt:46 and
+  common/http/JsonExpression.kt:359: `JsonElement` is sealed (JsonObject, JsonArray,
+  JsonPrimitive), so the else branch was unreachable code.
+- the annotation the PDF extractor swallows → document/pdf/PdfTextExtractor.kt:85: an
+  annotation that cannot be drawn must not break the page extraction.
+- the platform's deprecated one-argument `onError` → speech SystemTTSProvider.kt:79: the
+  override stays, with `@Suppress("OVERRIDE_DEPRECATION")`.
 - `!!` on non-null receivers → WebDavClient:377/381 (`currentHref` is smart-cast by the
   `!= null` check).
 - unnecessary safe calls → FilesPicker:272 (`showCwd` carries the null check, so
@@ -308,9 +325,6 @@ log can no longer be mistaken for a closed one.
   opt-in), and the app's nav3 usage reports no opt-in requirement, so the APIs in use
   are stable in the pinned version. If a later navigation3 needs one, the build says
   so as an error and the marker goes back into the module's opt-in list.
-- the redundant `else` in an exhaustive `when` → ai/util/ErrorParser.kt:46:
-  `JsonElement` is sealed (JsonObject, JsonArray, JsonPrimitive), so the else branch
-  was unreachable code.
 - the two opt-in requests the 316 log made → `app/build.gradle.kts` now opts into
   `kotlinx.coroutines.FlowPreview` (ModelList.kt) and
   `coil3.annotation.ExperimentalCoilApi` (RouteActivity.kt's image loader).
@@ -324,8 +338,13 @@ log can no longer be mistaken for a closed one.
 - `WorkspaceTerminalSession.kt:186` `SHOW_IMPLICIT`
 - `web/routes/FilesRoutes.kt:69` `dispose` → `release`
 - `workspace/ssh/SshConnection.kt:305` `setPassword` (JSch) — deprecated in Java
+- `common/http/AcceptLang.kt:61` `Locale.locale` — deprecated in Java
+- `ui/components/Tooltip.kt:18` `rememberTooltipPositionProvider` — deprecated
+- `material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902/1105/1251`
+  — three unnecessary `!!` in VENDORED upstream code: removing them means diverging from
+  upstream, so it is a decision, not a cleanup
 - vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` → `UIMessagePart.Tool`
   (Message.kt:303-305, UIMessagePart.kt:140-141)
 
-These are exactly the warnings the 341 build prints, so the list is verified against a
-run rather than a plan.
+These are exactly the warnings the 341 and 345 builds print, so the list is verified
+against runs rather than a plan.
