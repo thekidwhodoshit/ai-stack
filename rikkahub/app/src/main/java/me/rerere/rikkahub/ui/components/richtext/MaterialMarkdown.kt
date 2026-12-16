@@ -62,7 +62,7 @@ import me.rerere.bettertext.markdown.Markdown as BetterMarkdown
  * 文字要能选中，外面包一层 [SelectableContent]。
  *
  * @param style 正文样式，合并到 `LocalTextStyle` 上；没有颜色时用 `LocalContentColor`
- * @param streaming 内容还在生成时为 true，末尾没写完的语法（如 `**加粗`、`$\\frac{`）会被补全或隐藏
+ * @param streaming 内容还在生成时为 true，末尾没写完的语法（如 `**加粗`、`$\frac{`）会被补全或隐藏
  * @param onLinkClick 链接点击回调，为 null 时交给系统的 UriHandler 打开
  */
 @Composable

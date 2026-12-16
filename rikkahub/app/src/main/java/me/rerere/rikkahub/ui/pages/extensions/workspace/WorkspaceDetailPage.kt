@@ -300,9 +300,10 @@ fun WorkspaceDetailPage(id: String) {
                                             setDataAndType(uri, mime)
                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                         }
+                                        // 没有能打开该文件的应用时不应崩溃，失败被有意吞掉。
                                         runCatching {
                                             context.startActivity(Intent.createChooser(intent, null))
-                                        }
+                                        }.let { }
                                     }
                                 }
                             }
@@ -502,7 +503,7 @@ private fun WorkspaceBasicPage(
             item {
                 WorkspaceStorageMountCard(
                     workspace = workspace,
-                    onMountsChange = onStorageMountsChange,
+                    onStorageMountsChange = onStorageMountsChange,
                 )
             }
         }
