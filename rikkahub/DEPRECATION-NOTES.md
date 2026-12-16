@@ -238,12 +238,22 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
   `Int`, so `arrayOf`'s reified `T` inferred the intersection `Comparable<*> & Serializable`,
   which reification cannot use and which becomes an error in Kotlin 2.6. `arrayOf<Any>(…)`
   names the type argument and binds the same values.
+- the ai module's providers (16 sites, 4 files) — unnecessary safe calls on a non-null
+  `ResponseBody`: okhttp 5's `Response.body` is non-null, so `response.body?.string()`
+  and the elvis that guarded a null body were dead code. ClaudeProvider.kt:258/261/314/317,
+  GoogleProvider.kt:153/222/225, ChatCompletionsAPI.kt:112/119,
+  OpenAIProvider.kt:73/76/163/166/225/296/350 — plus OpenAIProvider.kt:211, a redundant
+  `toString()` on a request body that is already a string.
 
 **Still to do:**
 
 - `!!` on non-null receivers: WebDavClient:377/381
 - unnecessary safe calls: FilesPicker:272
 - unresolved opt-in marker: `androidx.navigation3.runtime.ExperimentalNavigation3Api`
+- unnecessary safe calls in the search module, on a non-null `ResponseBody`:
+  GrokSearchService.kt:136, LinkUpService.kt:107/151, MetasoSearchService.kt:76/97,
+  PerplexitySearchService.kt:117, RikkaHubSearchService.kt:85, SearXNGService.kt:114,
+  ZhipuSearchService.kt:75/95
 - ~24 unused `runCatching` / `getOrThrow` / `fold` returns — app: GestureIndicator:70,
   RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274, FilesManager:379,
   MediaCreationFiles:129, S3Sync:28, WebDavSync:28, ChatMessageEditedFiles:86/175,
@@ -251,11 +261,6 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
   WorkspaceDetailVM:94, WorkspaceStorageMountCard:308, WorkspaceVM:27/33,
   VideoPlayerDialog:114, WorkspaceCompletionProvider:165 (unused `fold`); ai module:
   RequestLog:39.
-- the ai module's provider files — visible in the 290 log (same sources as the 271
-  build, so pre-existing): unnecessary safe calls on a non-null `ResponseBody` —
-  ClaudeProvider.kt:258/261/314/317, GoogleProvider.kt:153/222/225,
-  ChatCompletionsAPI.kt:112/119, OpenAIProvider.kt:73/76/163/166/225/296/350 — plus
-  OpenAIProvider.kt:211 (redundant call of a conversion method).
 - `oauth/OAuthLoopbackCallbackServer.kt:140` — unused return value of `runCatching`.
 
 ## Other deprecations (platform / upstream, decide separately)
