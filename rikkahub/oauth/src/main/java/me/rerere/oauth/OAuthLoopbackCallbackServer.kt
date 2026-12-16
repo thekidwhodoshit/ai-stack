@@ -427,6 +427,9 @@ class OAuthLoopbackCallbackServer(
         """.trimIndent()
     }
 
+    // The ampersand of each entity is written as a unicode escape so the entities
+    // survive source processing - a literal "&" here would arrive as a bare "&"
+    // and turn the escaping into a no-op.
     private fun String.escapeHtml(): String = this
         .replace("&", "&#38;")
         .replace("<", "&#60;")
