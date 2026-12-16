@@ -254,7 +254,7 @@ class MiMoASRController(
 
         val text = withContext(Dispatchers.IO) {
             httpClient.newCall(request).execute().use { resp ->
-                val respBody = resp.body?.string().orEmpty()
+                val respBody = resp.body.string()
                 if (!resp.isSuccessful) {
                     throw IOException("MiMo ASR HTTP ${resp.code}: $respBody")
                 }
@@ -295,8 +295,8 @@ class MiMoASRController(
 
     private fun releaseRecorder() {
         recorderJob = null
-        runCatching { audioRecord?.stop() }
-        runCatching { audioRecord?.release() }
+        runCatching { audioRecord?.stop() }.let { }
+        runCatching { audioRecord?.release() }.let { }
         audioRecord = null
     }
 

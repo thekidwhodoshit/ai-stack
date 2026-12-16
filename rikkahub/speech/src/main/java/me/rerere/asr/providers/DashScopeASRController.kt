@@ -136,7 +136,7 @@ class DashScopeASRController(
 
     override fun pauseCapture() {
         recorderJob?.cancel()
-        runCatching { audioRecord?.stop() }
+        runCatching { audioRecord?.stop() }.let { }
     }
 
     override fun stop() {
@@ -152,7 +152,7 @@ class DashScopeASRController(
         _state.update { it.copy(status = ASRStatus.Stopping) }
         activeRecorderJob?.cancel()
         // AudioRecord.read() is blocking, so stop it to let the cancelled recorder job finish.
-        runCatching { audioRecord?.stop() }
+        runCatching { audioRecord?.stop() }.let { }
 
         finishTimeoutJob?.cancel()
         finishTimeoutJob = scope.launch {
@@ -353,8 +353,8 @@ class DashScopeASRController(
 
     private fun releaseRecorder() {
         recorderJob = null
-        runCatching { audioRecord?.stop() }
-        runCatching { audioRecord?.release() }
+        runCatching { audioRecord?.stop() }.let { }
+        runCatching { audioRecord?.release() }.let { }
         audioRecord = null
     }
 }
