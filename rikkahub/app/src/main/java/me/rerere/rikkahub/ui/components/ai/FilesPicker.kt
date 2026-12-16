@@ -183,6 +183,7 @@ internal fun FilesPicker(
 
             FilesPickerPage.SEARCH_PROVIDER -> SearchProviderPicker(
                 settings = settings,
+                model = chatModel,
                 onUpdateSearchService = { index ->
                     onUpdateSearchService(index)
                     page = FilesPickerPage.SEARCH
@@ -269,7 +270,7 @@ internal fun FilesPicker(
                                 },
                             ) {
                                 Text(
-                                    text = conversation.workspaceCwd ?: boundWorkspace?.workspaceDir().orEmpty(),
+                                    text = conversation.workspaceCwd ?: boundWorkspace.workspaceDir(),
                                     // 路径的末尾更有辨识度，放不下时省略开头
                                     maxLines = 1,
                                     overflow = TextOverflow.StartEllipsis,
@@ -612,8 +613,7 @@ private fun AttachmentGridPreview() {
         actions = listOf(
             AttachmentAction(HugeIcons.Camera01, R.string.take_picture) {},
             AttachmentAction(HugeIcons.Image02, R.string.photo) {},
-            AttachmentAction(HugeIcons.Video01, R.string.video) {},
-            AttachmentAction(HugeIcons.MusicNote03, R.string.audio) {},
+            AttachmentAction(HugeIcons.PaintBoard, R.string.sketch) {},
             AttachmentAction(HugeIcons.Files02, R.string.upload_file) {},
         ),
         modifier = Modifier.padding(16.dp),
