@@ -39,8 +39,9 @@ class SshConnectionPool(
 
     init {
         sweeper.scheduleWithFixedDelay(
-            // 定时任务抛异常后不会再被调度, 这里吞掉异常保证后续还能清理
-            { runCatching { closeIdle() } },
+            // 定时任务抛异常后不会再被调度, 这里吞掉异常保证后续还能清理;
+            // 链尾用 `let` 让表达式为 Unit。
+            { runCatching { closeIdle() }.let { } },
             sweepIntervalMillis,
             sweepIntervalMillis,
             TimeUnit.MILLISECONDS,

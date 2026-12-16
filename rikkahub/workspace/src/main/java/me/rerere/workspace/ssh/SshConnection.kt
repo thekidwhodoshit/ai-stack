@@ -112,7 +112,8 @@ internal class SshConnection private constructor(
         val stdinWriter = if (stdin != null) {
             StreamWriter(channel.outputStream, stdin)
         } else {
-            runCatching { channel.outputStream.close() }
+            // 关闭失败不能影响命令本身, 失败被有意吞掉 - 链尾用 `let` 让表达式为 Unit。
+            runCatching { channel.outputStream.close() }.let { }
             null
         }
         try {
@@ -200,7 +201,8 @@ internal class SshConnection private constructor(
 
     // 不少 sshd 不处理 signal 请求, 断开 channel 后远程进程会在下次读写管道时退出
     private fun ChannelExec.kill() {
-        runCatching { sendSignal("KILL") }
+        // 发信号失败被有意吞掉 - 链尾用 `let` 让表达式为 Unit。
+        runCatching { sendSignal("KILL") }.let { }
         disconnect()
     }
 
@@ -587,9 +589,9 @@ private class TrustedHostKeyRepository(
 
     override fun add(hostkey: HostKey, ui: UserInfo?) = Unit
 
-    override fun remove(host: String, type: String) = Unit
-
     override fun remove(host: String, type: String, key: ByteArray) = Unit
+
+    override fun remove(host: String, type: String) = Unit
 
     override fun getKnownHostsRepositoryID(): String = "rikkahub"
 
@@ -618,7 +620,7 @@ private class PasswordUserInfo(private val password: String) : UserInfo, UIKeybo
 
     override fun promptYesNo(message: String?): Boolean = false
 
-    override fun showMessage(message: String?) = Unit
+    override fun showMessage(message: String?): Unit = Unit
 
     override fun promptKeyboardInteractive(
         destination: String?,

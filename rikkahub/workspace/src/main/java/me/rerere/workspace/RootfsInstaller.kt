@@ -198,6 +198,9 @@ class RootfsInstaller(
         val source = root.safeResolve(linkName)
         if (!source.exists()) return
         target.delete()
+        // The chain still ends in getOrThrow, because a hard link that cannot be
+        // created at all must fail the install; the `let` at the end makes the
+        // expression Unit, so the discarded value is explicit.
         runCatching {
             Files.createLink(target.toPath(), source.toPath())
         }.recoverCatching { error ->
@@ -211,7 +214,7 @@ class RootfsInstaller(
             target.setReadable(source.canRead(), false)
             target.setWritable(source.canWrite(), true)
             target.setExecutable(source.canExecute(), false)
-        }.getOrThrow()
+        }.getOrThrow().let { }
     }
 
     private fun InputStream.readTarHeader(): TarHeader? {
