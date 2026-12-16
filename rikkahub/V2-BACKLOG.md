@@ -182,7 +182,7 @@ Agreed-but-not-built, ordered after item 4:
   state-based overload — compile-verified in the 297 build. Also closed: the two
   redundant casts, the unnecessary safe call in SettingsExt, the unnecessary !! in
   ChatMessageReasoning, and Migration_11_12.kt's reified-intersection warning (an
-  error from Kotlin 2.6 on).*
+  error from Kotlin 2.6 on).)*
   *(CLOSED IN SOURCE 2026-12-16, awaiting the build: the noise bucket — the unused
   runCatching/getOrThrow/fold results (~22 sites across 18 files), WebDavClient's two
   !! on non-null receivers, FilesPicker's unnecessary safe call, the search module's
