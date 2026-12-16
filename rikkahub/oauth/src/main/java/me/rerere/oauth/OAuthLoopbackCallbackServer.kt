@@ -137,7 +137,9 @@ class OAuthLoopbackCallbackServer(
                 redirectUri = it
             }
         } catch (e: Exception) {
-            runCatching { newServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000) }
+            // Stopping the half-started server must not mask the original failure,
+            // so the result is dropped on purpose.
+            runCatching { newServer.stop(gracePeriodMillis = 0, timeoutMillis = 1_000) }.getOrNull()
             throw e
         }
     }
@@ -426,11 +428,11 @@ class OAuthLoopbackCallbackServer(
     }
 
     private fun String.escapeHtml(): String = this
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
+        .replace("&", "&")
+        .replace("<", "<")
+        .replace(">", ">")
+        .replace("\"", """)
+        .replace("'", "'")
 }
 
 class OAuthLoopbackCallbackSession internal constructor(
