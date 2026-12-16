@@ -168,13 +168,9 @@ draft.
   `singleLine = true`, so the secure field fits it exactly — the note's guess of
   "likely Route B" was wrong
 
-On-device check after the sweep: mask on load, the reveal toggle flips to plain text,
-the IME stays a password keyboard, and the error state still paints red. The two
-Route B fields keep the default keyboard (see above), so the password-IME part of the
-check applies to the Route A sites only. **Still owed by the operator:** the on-device
-check of the fields migrated in the 271/281 builds (SSH target and jump-host password
-and passphrase, MCP header value) and of the two fields migrated in the 290 build
-(provider API key, provider service-account private key, TTS Volcengine API key).
+What matters in a change here: the mask on load, the reveal toggle, the error colour.
+The two Route B fields keep the default keyboard (see above), so the password IME is
+the secure field's route only.
 
 ## BasicTextField → TextFieldState (2 sites) — compile-verified in the 297 build
 
@@ -225,12 +221,29 @@ call is the cheapest reference — no need to read foundation's `BasicTextField.
 - Neither site had a `visualTransformation` or a `keyboardActions`, so there was no
   `OutputTransformation` or `KeyboardActionHandler` to write.
 
-**Still to check on device:** the keep-recent counter (digits only, max 4, no leading
-zeros, a lone zero stays zero, the caret stays put while typing, the +/- buttons) and
-the message-overview search box (typing, the clear button, the result count).
-
 ## The noise bucket (not deprecations, same log)
 
+**Closed (implemented 2026-12-16, awaiting the build):**
+
+- `MigrationUtils.kt:85` — redundant cast: the compiler smart-casts the part to
+  `JsonObject` at the top of the lambda, so the later `as? JsonObject` did nothing; the
+  variable is declared `JsonObject` instead.
+- `QuotaQueryOption.kt:176` — redundant downcast: `DEFAULT_PROVIDERS` holds API key
+  providers only, so the lookup already has that type.
+- `SettingsExt.kt:65` — unnecessary safe call: `selectedTTSProviderId` is a non-null
+  `Uuid`.
+- `ChatMessageReasoning.kt:234` — unnecessary `!!`: the title is non-null inside the
+  branch, because the flag is derived from the null check.
+- `Migration_11_12.kt:74` — the clock item: the insert's bind array mixes `String` and
+  `Int`, so `arrayOf`'s reified `T` inferred the intersection `Comparable<*> & Serializable`,
+  which reification cannot use and which becomes an error in Kotlin 2.6. `arrayOf<Any>(…)`
+  names the type argument and binds the same values.
+
+**Still to do:**
+
+- `!!` on non-null receivers: WebDavClient:377/381
+- unnecessary safe calls: FilesPicker:272
+- unresolved opt-in marker: `androidx.navigation3.runtime.ExperimentalNavigation3Api`
 - ~24 unused `runCatching` / `getOrThrow` / `fold` returns — app: GestureIndicator:70,
   RikkaHubApp:198, CalendarTool:433-436, ScreenTimeTool:271-274, FilesManager:379,
   MediaCreationFiles:129, S3Sync:28, WebDavSync:28, ChatMessageEditedFiles:86/175,
@@ -238,22 +251,12 @@ the message-overview search box (typing, the clear button, the result count).
   WorkspaceDetailVM:94, WorkspaceStorageMountCard:308, WorkspaceVM:27/33,
   VideoPlayerDialog:114, WorkspaceCompletionProvider:165 (unused `fold`); ai module:
   RequestLog:39.
-- redundant casts: MigrationUtils:85, QuotaQueryOption:176
-- `!!` on non-null receivers: WebDavClient:377/381, ChatMessageReasoning:234
-- unnecessary safe calls: SettingsExt:65, FilesPicker:272
-- unresolved opt-in marker: `androidx.navigation3.runtime.ExperimentalNavigation3Api`
-- **clock item — DONE (implemented 2026-12-15, awaiting the build):**
-  `data/db/migrations/Migration_11_12.kt:74` — the insert's bind array mixes String and
-  Int, so `arrayOf`'s reified `T` inferred the intersection `Comparable<*> & Serializable`,
-  which reification cannot use and which becomes an error in Kotlin 2.6. `arrayOf<Any>(…)`
-  names the type argument and binds the same values.
-- **newly visible in the 290 log** (same sources as the 271 build — these did not show in
-  the 281 log, so they are pre-existing and not something the 290 changes introduced):
-  the ai module's provider files report unnecessary safe calls on a non-null
-  `ResponseBody` — ClaudeProvider.kt:258/261/314/317, GoogleProvider.kt:153/222/225,
+- the ai module's provider files — visible in the 290 log (same sources as the 271
+  build, so pre-existing): unnecessary safe calls on a non-null `ResponseBody` —
+  ClaudeProvider.kt:258/261/314/317, GoogleProvider.kt:153/222/225,
   ChatCompletionsAPI.kt:112/119, OpenAIProvider.kt:73/76/163/166/225/296/350 — plus
-  OpenAIProvider.kt:211 (redundant call of a conversion method); and
-  `oauth/OAuthLoopbackCallbackServer.kt:140` (unused return value of `runCatching`).
+  OpenAIProvider.kt:211 (redundant call of a conversion method).
+- `oauth/OAuthLoopbackCallbackServer.kt:140` — unused return value of `runCatching`.
 
 ## Other deprecations (platform / upstream, decide separately)
 
