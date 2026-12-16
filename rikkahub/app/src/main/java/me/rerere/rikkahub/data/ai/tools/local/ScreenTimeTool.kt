@@ -268,9 +268,11 @@ private fun resolveAppName(pm: PackageManager, packageName: String): String {
 private fun parseUsageTime(raw: String, zone: ZoneId): ZonedDateTime {
     val text = raw.trim()
     text.toLongOrNull()?.let { return Instant.ofEpochMilli(it).atZone(zone) }
-    runCatching { return OffsetDateTime.parse(text).atZoneSameInstant(zone) }
-    runCatching { return Instant.parse(text).atZone(zone) }
-    runCatching { return LocalDateTime.parse(text).atZone(zone) }
-    runCatching { return LocalDate.parse(text).atStartOfDay(zone) }
+    // The chains end in `let` so the expression is Unit: the inspection flags a
+    // Result-typed expression, and the unwrapped value is meaningful.
+    runCatching { return OffsetDateTime.parse(text).atZoneSameInstant(zone) }.let { }
+    runCatching { return Instant.parse(text).atZone(zone) }.let { }
+    runCatching { return LocalDateTime.parse(text).atZone(zone) }.let { }
+    runCatching { return LocalDate.parse(text).atStartOfDay(zone) }.let { }
     error("Invalid time format: '$raw'. Use ISO-8601 date/date-time or epoch milliseconds.")
 }
