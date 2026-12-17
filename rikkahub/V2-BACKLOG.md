@@ -593,3 +593,32 @@ list on a non-2xx — existing behaviour, deliberately not changed), and the two
 failures of a 200 response. Nothing is compile-verified yet: the next dispatched build is
 the check. `ERROR-CONTRACT.md` on `main` holds the full list and the rule that was
 applied.)*
+
+## 8. In-app diagnostics — the app keeps no log we can read (operator, 2026-12-17)
+
+**Want:** when something fails behind the scenes, see what happened without adb.
+
+**Why it is here now:** the 402 spending-limit hunt needed a temporary marker appended to
+the error text (`HTTP 402, no failover`) to learn which branch had fired. That is a
+workaround, not a system.
+
+**What exists:** `Log.*` calls go to logcat, and a normal Android app cannot read logcat
+back — `READ_LOGS` is not a permission an ordinary app gets. `CrashHandler.install` logs
+uncaught exceptions and records a crash flag for safe mode; nothing is persisted. The
+failover path logs its decision, the HTTP status and the swap count; the roulette logs
+which pool it picked and never the key; the auto backup worker and the workspace paths log
+through the same `android.util.Log`. All of it is invisible after the fact.
+
+**Shape (proposal, not decided):**
+
+- a small log facade the existing `Log.*` call sites can keep using, ring-buffered in
+  memory (last N lines) and optionally spilled to a bounded file;
+- a viewer behind Settings → developer mode, with per-tag filter and copy/share;
+- the log must never contain secrets: API keys and tokens stay out (request bodies carry
+  them — mask before logging), and the roulette's "pool only, never the key" rule is the
+  precedent;
+- the crash handler can write the buffer's tail with the crash so a post-mortem exists.
+
+**Open:** memory-only (lost on restart) versus a file (survives a crash); the size cap;
+whether a failure surfaces the relevant tail on the next launch instead of staying behind
+a setting.
