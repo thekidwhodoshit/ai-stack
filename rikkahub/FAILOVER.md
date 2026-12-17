@@ -189,6 +189,29 @@ were removed the same day, before either shipped in a build that could be turned
 
 Each step is its own build.
 
+## Next after the key fallback: the same for OAuth (operator, 2026-12-17)
+
+The operator wants the account providers to work the same way: one provider tab (ChatGPT,
+Grok) can hold SEVERAL signed-in accounts, all in the same entry, and the request falls
+over between them when one is rate-limited. They saw this working in the forks
+(`rikkahub → ExTV/rikkahub-agent → wuyhong715/rikkahub-agent-pure`; see
+`SUBAGENTS.md` §1 for the chain), so a reference implementation exists in public repos and
+should be READ before this is designed, not reinvented.
+
+This supersedes the "accounts stay single-credential" line above, which was written to keep
+the first change small. What it will take, from what the code does today:
+
+- `ProviderSetting.Account` carries ONE `credential: OAuthCredential?`, stored with the
+  settings; multi-account means a credential LIST on the entry (or a token store keyed by
+  (provider, account)), plus the sign-in flow adding accounts rather than replacing one.
+- The account client's okhttp `Authenticator` refreshes per credential; with several
+  credentials, a 429 moves to the next account, and a 401 that survives the refresh still
+  fails (the same rule as keys: a wrong credential fails).
+- The health state is the same idea as `KeyEntry`: quarantine an account until its limit
+  resets, keyed by account id inside the entry.
+- The UI is the provider tab's accounts section: add / label / remove accounts, each with
+  its plan and its quarantine state.
+
 ## Still open
 
 - the quarantine window's default (the 2026-12-15 sketch proposed an hour; the
