@@ -327,3 +327,108 @@ first, this item second.)*
   (operator decision), failover on 429 / 401 / 403 / limitReached, a dead credential
   quarantined for an hour, and the switch recorded on the message rather than
   announced.
+
+*(EXTENSION AGREED 2026-12-17 — operator: the failover design goes into THIS item as
+two layers, not as a new item — a CREDENTIAL layer inside one provider entry and a
+MODEL layer at the assistant / sub-agent. The facts below were re-read from the source
+at commit `1fd2be5`; nothing here is carried over from an earlier reading.)*
+
+**The two layers**
+
+- **Credential layer (inside one provider entry):** the entry owns N credentials — API
+  keys or OAuth accounts — each with its own health state (healthy / quarantined until
+  <time> / needs re-auth). The list lives on the provider setting, so the provider tab
+  is where it is edited.
+- **Model layer (at the assistant / sub-agent):** an ordered list of model ids the
+  request falls back through. A model id already spans providers — `Settings.findModelById`
+  searches every provider's model list and `Model.findProvider` finds the owning entry —
+  so this layer is what expresses "same model, different provider", which the provider
+  tab structurally cannot.
+
+**What the source says (read 2026-12-17 at commit `1fd2be5`)**
+
+- The API-key half of the credential layer ALREADY EXISTS, in a crude form:
+  `ai/util/KeyRoulette.kt` splits a provider's `apiKey` string on whitespace/commas and
+  picks one — `DefaultKeyRoulette` at random, `LruKeyRoulette` least-recently-used,
+  persisted to `cacheDir/lru_key_roulette.json` and keyed by `providerId`. `OpenAIProvider`
+  holds one and hands it to `ChatCompletionsAPI` / `ResponseAPI`; the same
+  `keyRoulette.next(providerSetting.apiKey, providerSetting.id.toString())` call is in
+  `listModels`, `getQuota`, `generateEmbedding`, `generateImage` and `editImage`. So one
+  provider entry can already hold several keys — what is missing is the HEALTH STATE per
+  key and the failover trigger, not the list itself.
+- The account half does NOT: `ProviderSetting.Account` carries a single
+  `credential: OAuthCredential?`, stored with the settings, so there is one token per
+  provider entry today. Multi-account means either a list of credentials on the entry or
+  keying the store by (provider, account).
+- The 401-on-an-account refresh ALREADY EXISTS at the HTTP layer:
+  `ai/provider/providers/AccountAuth.kt` installs an okhttp `Authenticator` that, on a
+  401, calls `AccountCredentialProvider.getCredential(setting, rejectedAccessToken =
+  rejected)` and replays the request ONCE (`response.priorResponse != null` means "already
+  retried"). The failover loop must NOT re-implement the refresh; it treats a 401 that
+  survived the authenticator as a DEAD account and moves on.
+- The error contract is the blocker: `ai/util/ErrorParser.kt`'s `HttpException(message)`
+  carries no status code, and `parseErrorDetail()` only digs a human-readable string out
+  of the body. The providers are not even uniform — `OpenAIProvider` throws `HttpException`
+  on some paths and plain `error("Failed to …: ${response.code} …")` (an
+  IllegalStateException with the code in the MESSAGE) on others. The status exists at
+  every call site (okhttp `response.code`) and is thrown away.
+- The app layer already has a retry contract to build on: `ai/agent/Retry.kt`'s
+  `RetryPolicy(maxRetries, initialDelay, retryOn)`, with `RetryPolicy.NETWORK` (3 tries,
+  1s/2s/4s) retrying ONLY `IOException`. Network faults are already handled there; a 5xx
+  is not an IOException, so it does not retry today.
+- The loop that would own the failover is the app's: `ChatService.runTurn` →
+  `ChatRequestFactory.createAgent` → `runAgent` (`ai/agent`). The ai module is stateless
+  by design and the list lives with the assistant, so the loop belongs in the app layer,
+  not in the provider.
+
+**Routing rules (the operator's 2026-12-15 decision, with the account/refresh case split out)**
+
+- 429 → quarantine the credential until the window lifts, then the next credential; when
+  the entry has no credential left, the next list entry.
+- 401 on an account → the HTTP authenticator refreshes and replays first; if it still
+  comes back 401 the account is dead → next credential, then next list entry.
+- 403 → advance the list WITHOUT burning a credential (the credential may be fine; the
+  model or provider is not).
+- limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
+  with the per-window `UsageWindow.resetsAt`) → next credential, then next list entry.
+- 5xx / network / 400 → NO failover. Network already retries via `RetryPolicy.NETWORK`.
+
+**What the two layers expose that the single-layer sketch did not**
+
+1. **The cross-provider risk is the HISTORY.** The app-level tool schema is uniform and
+   each provider adapts it, but the RESPONSE parts are provider-shaped — which is why
+   `ToolCall` / `ToolResult` exist and are migrating to one `Tool` part. A failover after
+   provider A's tool calls are already in the history hands provider B a history it may
+   not read. So the model layer needs a rule about WHEN a cross-provider switch is safe
+   (e.g. only before the first tool call), not just a list.
+2. **The entries are not interchangeable.** `Model.abilities` (TOOL/REASONING),
+   `Model.type` (CHAT/IMAGE/EMBEDDING) and `Model.contextLength` differ per entry, so
+   the fallback list must be validated against the assistant's tools — a fallback that
+   cannot run the assistant's tools is not a fallback.
+3. **The message note now names a LAYER:** "key 2" (credential layer) versus "model X on
+   provider Y" (model layer). The current note shape only fits the credential layer.
+
+**Cost, in order**
+
+1. **The ai module's error contract FIRST** — `HttpException` gains a status code, every
+   provider's error site passes the code through (today some throw `HttpException`,
+   others throw `error(...)` with the code in the message), and `parseErrorDetail()` keeps
+   its human-readable detail. Without this the classifier has nothing to read. This is the
+   next build target (operator, 2026-12-17) and it stays SEPARATE from the tool-part
+   migration — one verifiable change each.
+2. **Then the app layer owns the retry loop** — the credential and model lists are read
+   there; the ai module stays stateless.
+3. **Then the UI** — a list editor next to the model picker on the assistant and on the
+   sub-agent profile; `chatModelId` gains an ordered `fallbackChatModelIds`,
+   `SubAgentProfile.modelId` the same.
+
+**Still open**
+
+- the quarantine window (the 2026-12-15 sketch proposed an hour);
+- whether the credential list REPLACES the existing multi-key string in `apiKey` (it
+  already holds several keys) or coexists with it — the roulette's `splitKey` is the
+  incumbent;
+- where the per-key health state is persisted (the roulette's cache file is per provider
+  today, 24h expiry);
+- whether a cross-provider switch is allowed at all once a tool call is in the history, or
+  only between turns.
