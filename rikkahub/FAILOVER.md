@@ -224,6 +224,29 @@ the first change small. What it will take, from what the code does today:
 - The UI is the provider tab's accounts section: add / label / remove accounts, each with
   its plan and its quarantine state.
 
+## The assistant's model fallback (operator, 2026-12-17 — NOT built)
+
+Each assistant gets the same fallback switch, and the fallback is a MODEL, not a key: the
+selected fallback model is used when the main model fails. It is picked from the whole
+model list, so it can be:
+
+- a different model on the same provider;
+- the same model on a different provider — which sidesteps rikkahub treating the same
+  model on two providers as two unrelated models;
+- a different model on a different provider.
+
+**The rotation model does NOT apply here** (the operator was explicit). The credential
+rotation picks the next key/account inside one entry; this switches the model/provider at
+the assistant level, which is a different mechanism.
+
+**Open, and both decide the shape:**
+
+- what "the main model fails" means at this level — after the entry's credential rotation
+  is exhausted (a 429 with no key/account left), or also on the failures that do not fail
+  over today (401/403/5xx)?
+- whether the swap re-runs inside the same turn (the chat loop already re-enters the
+  request per step) or only on the next turn.
+
 ## Still open
 
 - the quarantine window's default (the 2026-12-15 sketch proposed an hour; the
