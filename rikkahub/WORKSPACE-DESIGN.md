@@ -90,19 +90,23 @@ model's behaviour, and the operator sees the result.
 
 The corpus IS the workspace. The operator's decision (2026-12-17): retrieval runs over
 the workspace's content, it is switched per workspace, and a workspace grant brings the
-retrieval tool with it. The named-corpus machinery of the original design is retired —
+retrieval with it. The named-corpus machinery of the original design is retired —
 no collection store, no collection list on the assistant, no separate grant, no index.
 
 - **The grant is the workspace.** `Assistant.workspaceIds` and
   `SubAgentProfile.workspaceIds` already exist, and `ChatToolFactory` already injects
   each granted workspace's tools under a `wsp_<workspace>_` prefix. A per-workspace
-  switch decides whether that workspace also gets the search tool, so there is nothing
-  new to grant.
-- **The tool.** One new workspace tool, `workspace_search_docs`, injected only for the
-  workspaces whose switch is on, so it arrives as `wsp_<workspace>_search_docs`. It runs
-  the search through the workspace backend (`executeCommand`), the same path the shell
-  tool uses — so it works identically over PRoot and over SSH. `rg` where the image has
-  it, `grep` as the fallback.
+  switch decides whether that workspace also gets retrieval, so there is nothing new to
+  grant.
+- **Retrieval is a PRE-STEP, not a call the model makes** (operator, 2026-12-17): before
+  every workspace tool call in a workspace whose switch is on, the app retrieves from
+  that workspace and puts the result in front of the model — the "get the wiki first,
+  then act" shape. The retrieval runs through the workspace backend (`executeCommand`),
+  the same path the shell tool uses, so it works identically over PRoot and over SSH;
+  `rg` where the image has it, `grep` as the fallback. Whether the model can ALSO call
+  the search explicitly is not decided; the pre-step is the decision.
+- **The switch defaults OFF** (operator, 2026-12-17): retrieval is opt-in per workspace,
+  never forced. A workspace with the switch off behaves exactly as it does now.
 - **What it returns.** File:line matches with context, the same shape as any other
   workspace tool's output, under the same 32KB truncation the child pool applies.
 - **Keyword only.** The ai module has no `/v1/embeddings` path, so this is keyword
@@ -126,12 +130,11 @@ no collection store, no collection list on the assistant, no separate grant, no 
   private repositories). If a distilled corpus is wanted, a dispatched sub-agent reads
   the tree and writes condensed markdown into the workspace — that markdown is then part
   of the same corpus. There is no app-side ingest path.
-- **Still open:** whether retrieval is an explicit tool call or an automatic pre-step on
-  every workspace tool call (the explicit tool is the recommendation — the model decides
-  when it needs the corpus, and every workspace call does not pay for a search), and
-  whether the per-workspace switch defaults on (on is the recommendation — with the
-  exclusions and the `/workspace`-only root, the search grants no reach the shell does
-  not already have, so the switch is about noise rather than safety).
+- **Still open (the item is deferred; this is for whoever builds it):** what the
+  pre-step searches for. It fires before every workspace tool call, and the only query
+  source at that moment is the call itself — the path being read, or the command being
+  run. Whether the pre-step searches with that, or with something the workspace carries
+  (a summary, a topic list), is not decided.
 
 ## Open decisions
 

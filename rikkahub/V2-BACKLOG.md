@@ -165,12 +165,14 @@ The repo-as-durable-memory plan is dropped too — the app's own per-assistant m
 stays. The item stays DEFERRED; see `WORKSPACE-DESIGN.md`.)*
 *(RESOLVED 2026-12-17 (shape): the corpus IS the workspace. The operator's decision is
 retrieval over the workspace's content, switched per workspace, with the workspace grant
-bringing the retrieval tool along. The named-corpus machinery of the original design is
+bringing the retrieval with it. The named-corpus machinery of the original design is
 retired: no collection store, no collection list on the assistant, no separate grant, no
-index. What stays app-side is one per-workspace switch and one tool
-(`workspace_search_docs`, arriving as `wsp_<workspace>_search_docs`) that runs `rg` (or
-`grep`) through the workspace backend — so it works the same over PRoot and over SSH.
-The search root is the workspace's FILE AREA ONLY (`/workspace`), never the root, never
+index. What stays app-side is one per-workspace switch and the retrieval itself: a
+PRE-STEP that fires before every workspace tool call in a workspace whose switch is on
+(operator's decision — the "wiki first, then act" shape), running `rg` (or `grep`)
+through the workspace backend, so it works the same over PRoot and over SSH. The switch
+defaults OFF: retrieval is opt-in per workspace, never forced. The search root is the
+workspace's FILE AREA ONLY (`/workspace`), never the root, never
 the rootfs home, never the mounted storage directories — so the deploy key and any gh
 credentials, which live in the home, stay out of the model's reach. Keyword only,
 because the ai module still has no embeddings client: the model searches,
@@ -178,7 +180,8 @@ judges relevance and cites what it reads. `.env`-style files and the approval ro
 out of the results, so the search cannot become a way around the approval model. A
 repository becomes searchable by being cloned into `/workspace` — "process my repo" is
 a workspace action, not an app feature. The item stays DEFERRED in the build order;
-only the shape was decided.)*
+only the shape was decided. Still open for whoever builds it: what the pre-step searches
+for — the tool call's own arguments are the only query source at that moment.)*
 
 ## 4. Sub Assistants UI restructure (operator request, 2026-12-14) — CLOSED
 
