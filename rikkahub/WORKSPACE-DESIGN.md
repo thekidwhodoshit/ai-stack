@@ -46,7 +46,7 @@ whether the app writes its notes back into the repo (the durable-memory question
 
 - **`WorkspaceBackend`** — the transport contract: `listFiles` / `readText` / `writeText` /
   `importFile` / `deleteFile` per storage area, plus `executeCommand(command, cwd,
-  timeoutMillis) → WorkspaceCommandResult` and `startBackgroundCommand(...)`.
+  timeoutMillis, stdin) → WorkspaceCommandResult` and `startBackgroundCommand(...)`.
   Two members matter for this design:
   - `localFile(area, path)` / `localAbsoluteFile(path)` are documented to return **null**
     when the environment has no host-side files ("没有本地落点的环境返回 null"). The
