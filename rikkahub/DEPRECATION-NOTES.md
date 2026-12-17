@@ -5,12 +5,17 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-16):** the 354 build (`aistack/d8490b8`) is green, and its warnings
+**State (2026-12-17):** the 354 build (`aistack/d8490b8`) is green, and its warnings
 section is the complete list — every module's warnings, not a truncated window. The noise
 bucket is closed and verified against that list. The platform/upstream list is closed in
-source as well (the next build is the check). What is left is upstream code we don't
-touch (material-color-utilities' three `!!`) and the ai module's tool-part migration,
-which is rikkahub's own code but a shape change rather than a warning fix.
+source, and the 361 build (`aistack/06e3144`, run 49918287082) is the check: its warnings
+section carries NO platform-deprecation warning at all — only the vendored
+material-color-utilities `!!` and the ai module's tool-part warnings. That build still
+failed to COMPILE, on the chat page's wide-screen check (below): the deprecation
+replacement dropped the px→dp conversion. Fixed in `8cf92b3`; the next build is the
+check. What is left is upstream code we don't touch (material-color-utilities' three
+`!!`) and the ai module's tool-part migration, which is rikkahub's own code but a shape
+change rather than a warning fix.
 
 ## What is already done
 
@@ -176,7 +181,7 @@ draft.
 - `ui/pages/setting/components/ProviderConfigure.kt:276` — DONE (Route B, compile-verified
   in the 290 build): one shared helper `textFieldItem(secret = true)` renders BOTH the
   API key (`maxLines = 3`) and the service-account private key (`minLines = 3, maxLines
-  = 6`, a PEM) — both are multi-line, so `OutlinedSecureTextField` cannot replace them
+  6`, a PEM) — both are multi-line, so `OutlinedSecureTextField` cannot replace them
 - `ui/pages/setting/components/TTSProviderConfigure.kt:1276` — DONE (Route A, compile-
   verified in the 290 build): the field's shape was checked first and it is
   `singleLine = true`, so the secure field fits it exactly — the note's guess of
@@ -326,7 +331,7 @@ log can no longer be mistaken for a closed one.
   `kotlinx.coroutines.FlowPreview` (ModelList.kt) and
   `coil3.annotation.ExperimentalCoilApi` (RouteActivity.kt's image loader).
 
-## Platform / upstream deprecations — CLOSED in source 2026-12-16
+## Platform / upstream deprecations — CLOSED in source 2026-12-16, one fix pending verification
 
 Each entry names the replacement the platform itself points at, and what stays the same:
 
@@ -352,7 +357,13 @@ Each entry names the replacement the platform itself points at, and what stays t
   to the model, never acted on.
 - `app/.../ui/pages/chat/ChatPage.kt:157` `currentWindowDpSize()` →
   `LocalWindowInfo.current.containerSize` (the adaptive helper's own deprecation names
-  this); the wide-screen threshold is unchanged.
+  this); the wide-screen threshold is unchanged — BUT the two are not the same UNIT.
+  `currentWindowDpSize()` returned a `DpSize`; `containerSize` is an `IntSize` in
+  PIXELS. The replacement has to convert before comparing: `with(LocalDensity.current)
+  { windowSize.width.toDp() }` against the `1100.dp` threshold. The 361 build failed
+  exactly there — `Int.compareTo(Dp)` has no candidate, so the compiler reported
+  `NONE_APPLICABLE` on `compareTo` at ChatPage.kt:160 — and the fix (commit `8cf92b3`)
+  is in source but NOT yet compile-verified.
 - `app/.../workspace/WorkspaceTerminalSession.kt:186`
   `InputMethodManager.SHOW_IMPLICIT` — the same flag value is passed directly: the
   platform's replacement is a new `ShowFlags` enum whose shape at the pinned API level
@@ -361,6 +372,12 @@ Each entry names the replacement the platform itself points at, and what stays t
   with no password on the session, `UserAuthPassword` asks the `UserInfo` for it
   (`promptPassword` → yes, `getPassword` → the password), which `PasswordUserInfo`
   already answers, so the password-auth path is unchanged.
+
+**The unit lesson from the 361 build:** a deprecation replacement can change the TYPE
+and the UNIT at once. `currentWindowDpSize()` → `containerSize` is a `DpSize` → an
+`IntSize`, so the threshold that was written in dp silently became a comparison
+between pixels and dp. Read the replacement's type before swapping it in — the
+compiler caught this one, but only because the old and new types differ.
 
 ## What is left, by the operator's rule (rikkahub's own code goes, upstream's does not)
 
