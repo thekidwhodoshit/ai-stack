@@ -495,6 +495,7 @@ private fun CardGroupScope.accountLoginItem(
     }
 }
 
+@Composable
 private fun ProviderConfigureAccount(
     provider: ProviderSetting.Account,
     onEdit: (provider: ProviderSetting) -> Unit,
