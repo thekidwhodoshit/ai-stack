@@ -105,6 +105,34 @@ What this rules out, deliberately: a second health store and its dependency, a
 credential-list data class on `ProviderSetting`, per-key editing UI, multi-account OAuth,
 a fallback-list editor, and a per-assistant fallback model field.
 
+## The correction: the fallback is a KEY on the same entry (operator, 2026-12-17)
+
+The model-layer shape above was my reading, not the operator's. What the operator asked
+for is smaller and literal: **turning the fallback switch on gives you another KEY field
+on the same provider entry.** The fallback is a credential, not another provider entry.
+
+The operator also rejected the premise I built the credential layer on: the multi-key
+support in `apiKey` (split by `KeyRoulette.splitKey` on whitespace and commas) is real in
+the code but INVISIBLE in the app — there is no hint and no second field, so nobody can
+find it. A feature you cannot see does not count as "the app already has it".
+
+What this changes in the code that is already in the tree:
+
+- KEEP: `fallbackEnabled` (the switch), the roulette's `KeyEntry` health state and
+  `quarantine()`, the classifier, and the loop's quarantine-then-retry.
+- ADD: `fallbackApiKey: String` on the three API-key variants (`ApiKey`), a fallback key
+  field in the provider config that shows when the switch is on, and a roulette `next`
+  that prefers the primary key(s) and uses the fallback only when every primary is
+  quarantined or absent.
+- REMOVE: `ChatRequestFactory.fallbackTurn` and the loop's NEXT_PROVIDER walk — the
+  cross-entry fallback is not what was asked for. The switch is opt-in and OFF, so it is
+  inert until it is flipped; the next change replaces it with the key field.
+- Accounts have no key field, so the switch is hidden for account providers.
+
+Open semantics the corrected shape exposes: what 403 does now that the fallback is a key
+on the same entry (the old rule was "advance without burning a credential"; with no entry
+to advance to, the sensible answer is "use the fallback key without quarantining").
+
 ## The rules (operator, 2026-12-15; amended 2026-12-17)
 
 - 429 → quarantine the credential until the window lifts, then the next credential; when
