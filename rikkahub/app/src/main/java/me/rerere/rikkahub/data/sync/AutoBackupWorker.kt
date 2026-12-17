@@ -1,0 +1,75 @@
+package me.rerere.rikkahub.data.sync
+
+import android.content.Context
+import android.util.Log
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import me.rerere.rikkahub.data.datastore.AutoBackupDestination
+import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.data.sync.s3.S3Sync
+import me.rerere.rikkahub.data.sync.webdav.WebDavSync
+import java.io.IOException
+
+private const val TAG = "AutoBackupWorker"
+
+/**
+ * 定时备份: 把备份传到设置里配置的 WebDAV 或 S3。
+ *
+ * 走的是手动备份同一条路径 (WebDavSync.backup / S3Sync.backupToS3), 不另写一份备份逻辑;
+ * 备份完把时间写回 autoBackup.lastBackupTime, 备份页上就能看到上次自动备份的时间。
+ * 目标没配好 (WebDAV 没填地址 / S3 没填 bucket) 就跳过, 不算失败。
+ */
+class AutoBackupWorker(
+    context: Context,
+    params: WorkerParameters,
+    private val settingsStore: SettingsStore,
+    private val webDavSync: WebDavSync,
+    private val s3Sync: S3Sync,
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        // 冷启动时第一份设置可能还是占位的那份, 等读盘完成再拿
+        val settings = settingsStore.awaitLoaded()
+        val auto = settings.backupReminderConfig.autoBackup
+        if (!auto.enabled) return Result.success()
+
+        return try {
+            when (auto.destination) {
+                AutoBackupDestination.WEBDAV -> {
+                    val config = settings.webDavConfig
+                    if (config.url.isBlank()) {
+                        Log.w(TAG, "auto backup skipped: WebDAV url is empty")
+                        return Result.success()
+                    }
+                    webDavSync.backup(config)
+                }
+
+                AutoBackupDestination.S3 -> {
+                    val config = settings.s3Config
+                    if (config.endpoint.isBlank() || config.bucket.isBlank()) {
+                        Log.w(TAG, "auto backup skipped: S3 is not configured")
+                        return Result.success()
+                    }
+                    s3Sync.backupToS3(config)
+                }
+            }
+            settingsStore.update { current ->
+                current.copy(
+                    backupReminderConfig = current.backupReminderConfig.copy(
+                        autoBackup = current.backupReminderConfig.autoBackup.copy(
+                            lastBackupTime = System.currentTimeMillis()
+                        )
+                    )
+                )
+            }
+            Result.success()
+        } catch (e: IOException) {
+            // 网络故障交给 WorkManager 的退避重试; 别的错误重试也没用, 直接失败
+            Log.w(TAG, "auto backup failed, retrying later", e)
+            Result.retry()
+        } catch (e: Exception) {
+            Log.e(TAG, "auto backup failed", e)
+            Result.failure()
+        }
+    }
+}

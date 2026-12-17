@@ -239,4 +239,25 @@ data class BackupReminderConfig(
     val enabled: Boolean = false,
     val intervalDays: Int = 7,
     val lastBackupTime: Long = 0L,
+    val autoBackup: AutoBackupConfig = AutoBackupConfig(),
 )
+
+/**
+ * 自动备份: 定时把备份传到已配置的 WebDAV 或 S3。
+ *
+ * 默认关闭。备份内容沿用目标自己的配置 (WebDavConfig.items / S3Config.items), 和手动备份
+ * 传的是同一份内容, 这里不再选一次, 免得两处设置打架。
+ */
+@Serializable
+data class AutoBackupConfig(
+    val enabled: Boolean = false,
+    val intervalHours: Int = 24,
+    val destination: AutoBackupDestination = AutoBackupDestination.WEBDAV,
+    val lastBackupTime: Long = 0L,
+)
+
+@Serializable
+enum class AutoBackupDestination {
+    WEBDAV,
+    S3,
+}

@@ -315,6 +315,27 @@ survive without remembering to do it.
 *(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
 tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
 the failover, is merged into `main` (see item 7) and still unbuilt.)*
+*(IN FLIGHT 2026-12-17: implemented on `main`, not built yet. What it is: a WorkManager
+periodic worker (`data/sync/AutoBackupWorker.kt`) calling the same `WebDavSync.backup` /
+`S3Sync.backupToS3` the manual button calls, with the same config, and writing the same
+`lastBackupTime` — there is no second backup implementation. The settings live on
+`backupReminderConfig.autoBackup`: enabled (default OFF), interval (6h / daily / weekly),
+destination (WebDAV / S3), and the last automatic backup time; the backup page shows that
+time next to the switch. The scheduler (`data/sync/AutoBackupScheduler.kt`) watches the
+settings flow and enqueues or cancels one unique periodic work;
+`ExistingPeriodicWorkPolicy.UPDATE` keeps the original schedule anchor, so re-aligning
+on every process start cannot reset the timer and starve the backup. Network constraint
+CONNECTED, exponential backoff from 30 minutes on an IOException, other failures end the
+run. A destination that is not configured is skipped, not failed. The worker waits for
+the settings to finish loading (`awaitLoaded()`) before reading them, because the flow's
+first value can still be the placeholder one. The backup content is NOT chosen again
+here — the automatic backup reuses the destination's own items setting, so it covers
+exactly what the manual backup covers.
+**One deviation from the sketch above:** "one file per destination overwritten" is not
+what the code does — the manual backup writes a timestamped file (`backup_*.zip`) and the
+listing keeps them, so the automatic backup accumulates files the same way. Pruning old
+files unattended is not implemented: deleting the operator's backups without being asked
+is worse than leaving them. That decision is open.)*
 
 ## 7. Multi-account / multi-key fallback per provider (operator request, 2026-12-15)
 

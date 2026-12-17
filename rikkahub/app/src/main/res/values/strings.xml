@@ -191,6 +191,17 @@
   <string name="backup_page_reminder_never_backed_up">Never backed up</string>
   <string name="backup_page_reminder_no_record">No backup time recorded</string>
   <string name="backup_page_reminder_title">Backup Reminder</string>
+  <string name="backup_page_auto_backup_title">Automatic Backup</string>
+  <string name="backup_page_auto_backup_enable">Enable Automatic Backup</string>
+  <string name="backup_page_auto_backup_destination">Backup Destination</string>
+  <string name="backup_page_auto_backup_destination_webdav">WebDAV</string>
+  <string name="backup_page_auto_backup_destination_s3">S3</string>
+  <string name="backup_page_auto_backup_interval">Backup Interval</string>
+  <string name="backup_page_auto_backup_every_6h">Every 6 hours</string>
+  <string name="backup_page_auto_backup_every_daily">Daily</string>
+  <string name="backup_page_auto_backup_every_weekly">Weekly</string>
+  <string name="backup_page_auto_backup_last_time">Last automatic backup: %1$s</string>
+  <string name="backup_page_auto_backup_no_record">No automatic backup yet</string>
   <string name="backup_page_restart_app">Restart App</string>
   <string name="backup_page_restart_desc">The app needs to restart for the changes to take effect.</string>
   <string name="backup_page_restore">Restore</string>

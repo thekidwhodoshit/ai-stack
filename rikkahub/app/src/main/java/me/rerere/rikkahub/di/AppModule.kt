@@ -9,6 +9,8 @@ import me.rerere.rikkahub.data.ai.ChatRequestFactory
 import me.rerere.rikkahub.data.ai.tools.ChatToolFactory
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.event.AppEventBus
+import me.rerere.rikkahub.data.sync.AutoBackupScheduler
+import me.rerere.rikkahub.data.sync.AutoBackupWorker
 import me.rerere.rikkahub.phoneuse.PhoneUseManager
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.rikkahub.service.ChatFloatingTracker
@@ -23,6 +25,7 @@ import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.rikkahub.utils.SoundEffectPlayer
 import me.rerere.rikkahub.web.WebServerManager
 import me.rerere.tts.provider.TTSManager
+import org.koin.androidx.workmanager.dsl.worker
 import org.koin.dsl.module
 
 val appModule = module {
@@ -172,5 +175,13 @@ val appModule = module {
             settingsStore = get(),
             filesManager = get()
         )
+    }
+
+    // 定时备份: worker 由 Koin 的 WorkerFactory 创建 (RikkaHubApp 里已经 workManagerFactory())。
+    // it 是这次 worker 的 WorkerParameters, 其余依赖从 Koin 里拿。
+    worker { AutoBackupWorker(get(), it.get(), get(), get()) }
+
+    single(createdAtStart = true) {
+        AutoBackupScheduler(get(), get(), get())
     }
 }
