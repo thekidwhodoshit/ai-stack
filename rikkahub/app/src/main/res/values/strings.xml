@@ -957,7 +957,7 @@
   <string name="setting_provider_page_embedding_model">Embedding</string>
   <string name="setting_provider_page_enable">Enable</string>
   <string name="setting_provider_page_fallback_enable">Enable Fallback</string>
-  <string name="setting_provider_page_fallback_enable_desc">Use the next provider that serves the same model when this provider\'s key is limited or rejected.</string>
+  <string name="setting_provider_page_fallback_enable_desc">Use the fallback key when this provider\'s main key is rate-limited or out of quota.</string>
   <string name="setting_provider_page_enabled">Enabled</string>
   <string name="setting_provider_page_filter_example">e.g.: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">Enter model name to filter</string>
