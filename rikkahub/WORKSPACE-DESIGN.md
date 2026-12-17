@@ -113,18 +113,25 @@ no collection store, no collection list on the assistant, no separate grant, no 
   the results — the search must not be a way to read files that the approval model would
   otherwise gate. A match line is already content, so the roots are excluded outright
   rather than gated behind an approval.
-- **The corpus is the content roots, not the whole rootfs.** The LINUX area is the entire
-  rootfs (/usr, /lib …); searching all of it is slow and mostly noise. The searchable
-  roots are the workspace's file area and the user's home — where cloned repos and notes
-  live — plus whatever extra roots the operator names.
+- **The corpus is the workspace's FILE AREA ONLY — `/workspace`, never the root.**
+  `WorkspaceLayout.workspaceDir` is `/workspace` inside the rootfs, the same path the
+  shell tool's cwd is; the LINUX area is the entire rootfs (`WorkspaceStorageArea.LINUX`
+  maps to `/<path>`). The search root is `/workspace` and nothing else: not `/`, not the
+  rootfs home, not the mounted storage directories. The home is where the deploy key and
+  any gh credentials live, so keeping the search inside `/workspace` keeps those out of
+  the model's reach — and a repository becomes searchable by being cloned into
+  `/workspace`, which is where the workspace's own files live.
 - **"Process my repo" is a workspace action, not an app feature.** A repository becomes
   searchable by being cloned into the workspace (git over ssh, with the deploy key for
   private repositories). If a distilled corpus is wanted, a dispatched sub-agent reads
   the tree and writes condensed markdown into the workspace — that markdown is then part
   of the same corpus. There is no app-side ingest path.
 - **Still open:** whether retrieval is an explicit tool call or an automatic pre-step on
-  every workspace tool call. The explicit tool is the recommendation — the model decides
-  when it needs the corpus, and every workspace call does not pay for a search.
+  every workspace tool call (the explicit tool is the recommendation — the model decides
+  when it needs the corpus, and every workspace call does not pay for a search), and
+  whether the per-workspace switch defaults on (on is the recommendation — with the
+  exclusions and the `/workspace`-only root, the search grants no reach the shell does
+  not already have, so the switch is about noise rather than safety).
 
 ## Open decisions
 

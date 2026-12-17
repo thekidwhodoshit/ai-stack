@@ -170,10 +170,13 @@ retired: no collection store, no collection list on the assistant, no separate g
 index. What stays app-side is one per-workspace switch and one tool
 (`workspace_search_docs`, arriving as `wsp_<workspace>_search_docs`) that runs `rg` (or
 `grep`) through the workspace backend — so it works the same over PRoot and over SSH.
-Keyword only, because the ai module still has no embeddings client: the model searches,
+The search root is the workspace's FILE AREA ONLY (`/workspace`), never the root, never
+the rootfs home, never the mounted storage directories — so the deploy key and any gh
+credentials, which live in the home, stay out of the model's reach. Keyword only,
+because the ai module still has no embeddings client: the model searches,
 judges relevance and cites what it reads. `.env`-style files and the approval roots stay
 out of the results, so the search cannot become a way around the approval model. A
-repository becomes searchable by being cloned into the workspace — "process my repo" is
+repository becomes searchable by being cloned into `/workspace` — "process my repo" is
 a workspace action, not an app feature. The item stays DEFERRED in the build order;
 only the shape was decided.)*
 
