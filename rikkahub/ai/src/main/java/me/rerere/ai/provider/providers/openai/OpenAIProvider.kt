@@ -29,6 +29,7 @@ import me.rerere.ai.provider.runQuotaQuery
 import me.rerere.ai.ui.ImageGenerationItem
 import me.rerere.ai.ui.StreamChunk
 import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.util.HttpException
 import me.rerere.ai.util.KeyRoulette
 import me.rerere.ai.util.configureReferHeaders
 import me.rerere.ai.util.json
@@ -70,7 +71,10 @@ class OpenAIProvider(
 
             val response = client.newCall(request).await()
             if (!response.isSuccessful) {
-                error("Failed to get models: ${response.code} ${response.body.string()}")
+                throw HttpException(
+                    "Failed to get models: ${response.code} ${response.body.string()}",
+                    response.code,
+                )
             }
 
             val bodyStr = response.body.string()
@@ -160,7 +164,10 @@ class OpenAIProvider(
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            error("Failed to generate embedding: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to generate embedding: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
 
         val bodyStr = response.body.string()
@@ -214,7 +221,6 @@ class OpenAIProvider(
             .url("${providerSetting.baseUrl}/images/generations")
             .headers(providerSetting.mergeCustomHeaders(params.customHeaders))
             .addHeader("Authorization", "Bearer $key")
-            .addHeader("Content-Type", "application/json")
             .post(requestBody.toRequestBody("application/json".toMediaType()))
             .configureReferHeaders(providerSetting.baseUrl)
             .build()
@@ -222,7 +228,10 @@ class OpenAIProvider(
         val items = withContext(Dispatchers.IO) {
             val response = client.newCall(request).await()
             if (!response.isSuccessful) {
-                error("Failed to generate image: ${response.code} ${response.body.string()}")
+                throw HttpException(
+                    "Failed to generate image: ${response.code} ${response.body.string()}",
+                    response.code,
+                )
             }
             parseImageResponse(response.body.string())
         }
@@ -254,11 +263,6 @@ class OpenAIProvider(
             .addFormDataPart("model", params.model.modelId)
             .addFormDataPart("prompt", params.prompt)
             .addFormDataPart("n", params.numOfImages.toString())
-        if (params.size.isNotBlank()) {
-            bodyBuilder.addFormDataPart("size", params.size)
-        }
-
-        val imageFieldName = if (params.images.size == 1) "image" else "image[]"
         params.images.forEach { path ->
             val imageFile = File(path)
             require(imageFile.exists()) {
@@ -268,7 +272,7 @@ class OpenAIProvider(
                 "Unsupported image file type for OpenAI edit: ${imageFile.extension}"
             }
             bodyBuilder.addFormDataPart(
-                imageFieldName,
+                "image",
                 imageFile.name,
                 imageFile.asRequestBody(imageFile.imageMediaType().toMediaType())
             )
@@ -293,7 +297,10 @@ class OpenAIProvider(
         val items = withContext(Dispatchers.IO) {
             val response = client.newCall(request).await()
             if (!response.isSuccessful) {
-                error("Failed to edit image: ${response.code} ${response.body.string()}")
+                throw HttpException(
+                    "Failed to edit image: ${response.code} ${response.body.string()}",
+                    response.code,
+                )
             }
             parseImageResponse(response.body.string())
         }
@@ -321,14 +328,12 @@ class OpenAIProvider(
                         require(imageFile.exists()) {
                             "Image file does not exist: $path"
                         }
+                        val mimeType = imageFile.imageMediaType()
                         addJsonObject {
                             put("type", "image_url")
-                            putJsonObject("image_url") {
-                                put(
-                                    "url",
-                                    "data:${imageFile.imageMediaType()};base64,${Base64.encode(imageFile.readBytes())}"
-                                )
-                            }
+                            put("image_url", buildJsonObject {
+                                put("url", "data:$mimeType;base64,${Base64.encode(imageFile.readBytes())}")
+                            })
                         }
                     }
                 }
@@ -340,14 +345,16 @@ class OpenAIProvider(
             .url("${providerSetting.baseUrl}/images/generations")
             .headers(providerSetting.mergeCustomHeaders(params.customHeaders))
             .addHeader("Authorization", "Bearer $key")
-            .addHeader("Content-Type", "application/json")
             .post(requestBody.toRequestBody("application/json".toMediaType()))
             .configureReferHeaders(providerSetting.baseUrl)
             .build()
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            error("Failed to edit image: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to edit image: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
         parseImageResponse(response.body.string())
     }
@@ -355,25 +362,25 @@ class OpenAIProvider(
     private suspend fun parseImageResponse(bodyStr: String): List<ImageGenerationItem> {
         val body = json.parseToJsonElement(bodyStr).jsonObject
         val defaultFormat = body["output_format"]?.jsonPrimitive?.contentOrNull ?: "png"
-        val data = body["data"]?.jsonArray ?: error("No data in image response")
-        return data.map { element ->
+        val items = body["data"]?.jsonArray?.mapNotNull { element ->
             val obj = element.jsonObject
             val b64Json = obj["b64_json"]?.jsonPrimitive?.contentOrNull
             if (b64Json != null) {
                 val outputFormat = obj["output_format"]?.jsonPrimitive?.contentOrNull ?: defaultFormat
                 ImageGenerationItem(
-                    data = b64Json,
+                    message = null,
                     mimeType = outputFormat.toImageMimeType(),
+                    data = b64Json,
                 )
             } else {
                 val url = obj["url"]?.jsonPrimitive?.contentOrNull
                     ?: error("No b64_json or url in image response")
                 downloadImageAsBase64(url)
             }
-        }
+        } ?: error("No data in image response")
+        return items
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     private suspend fun downloadImageAsBase64(url: String): ImageGenerationItem {
         val request = Request.Builder()
             .url(url)
@@ -382,16 +389,20 @@ class OpenAIProvider(
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            error("Failed to download generated image: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to download generated image: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
 
         val body = response.body
         val mimeType = body.contentType()?.toString() ?: "image/png"
-        val base64 = Base64.encode(body.bytes())
+        val data = Base64.encode(body.bytes())
 
         return ImageGenerationItem(
-            data = base64,
-            mimeType = mimeType
+            message = null,
+            mimeType = mimeType,
+            data = data,
         )
     }
 
