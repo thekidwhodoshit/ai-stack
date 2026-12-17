@@ -163,7 +163,7 @@ internal class InteractionsAPI(
                 val bodyRaw = response?.body?.stringSafe()
                 try {
                     if (!bodyRaw.isNullOrBlank()) {
-                        exception = json.parseToJsonElement(bodyRaw).parseErrorDetail(response?.code)
+                        exception = json.parseToJsonElement(bodyRaw).parseErrorDetail(response.code)
                     } else if (t == null && response != null) {
                         exception = HttpException("Unknown error: ${response.code}", response.code)
                     }

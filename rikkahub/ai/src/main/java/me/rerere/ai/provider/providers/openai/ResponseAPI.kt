@@ -210,7 +210,7 @@ class ResponseAPI(
                     if (!bodyRaw.isNullOrBlank()) {
                         val bodyElement = Json.parseToJsonElement(bodyRaw)
                         logResponseContent(TAG) { "onFailure: $bodyElement" }
-                        exception = bodyElement.parseErrorDetail(response?.code)
+                        exception = bodyElement.parseErrorDetail(response.code)
                         Log.i(TAG, "onFailure: $exception")
                     }
                 } catch (e: Throwable) {

@@ -263,6 +263,14 @@ Agreed-but-not-built, ordered after item 4:
   that moment anyway. The platform's `registerNetworkCallback` replacement would make
   the lookup asynchronous and change the registration path, and the module's minSdk is
   26, where the API is not deprecated and not removed. Its own build is the check.)*
+  *(UPDATED 2026-12-17, later still: the 383 build `aistack/0e0f1ca` (run 49985969077) is
+  GREEN and published — versionCode 383, and it is the first build of the merged error
+  contract and of the mDNS suppression. The mDNS site is GONE from the warnings list (the
+  suppression works), and the list is now: the material-color-utilities `!!` ×3, the ai
+  module's tool-part warnings ×6, and four unnecessary safe calls that the error contract
+  itself introduced — `response?.code` where the compiler proves `response` is non-null
+  inside `if (!bodyRaw.isNullOrBlank())`, because `bodyRaw` came from
+  `response?.body?.stringSafe()`. Fixed in source; their own build is the check.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 

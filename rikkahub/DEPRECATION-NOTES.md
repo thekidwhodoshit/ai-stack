@@ -5,18 +5,17 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-17):** the 369 build (`aistack/9aa0d92`, run 49959449347) is GREEN and
-published — versionCode 369, versionName `3.4.0-9aa0d92`. Its warnings section is the
-complete list, and it carries three things: the vendored material-color-utilities `!!`
-(×3), the ai module's tool-part warnings (×6), and ONE platform site — the mDNS
-registrar's `allNetworks` (below). That site was invisible to the 361 build because the
-`:app` module failed to COMPILE there, and a module that fails never emits its warnings:
-the 361 log's nine `w:` lines are all from the `ai` module and none from
-`rikkahub/app/src`. The px→dp fix (`8cf92b3`) is what let the 369 build compile. The
-mDNS site is now suppressed with the reason recorded in the source (operator decision,
-2026-12-17); its own build is the check. What is left is upstream code we don't touch
-(material-color-utilities' three `!!`) and the ai module's tool-part migration, which is
-rikkahub's own code but a shape change rather than a warning fix.
+**State (2026-12-17):** the 383 build (`aistack/0e0f1ca`, run 49985969077) is GREEN and
+published — versionCode 383, versionName `3.4.0-0e0f1ca`. It is the first build of the
+merged error contract and of the mDNS suppression. Its warnings section is the complete
+list, and it carries three things: the vendored material-color-utilities `!!` (×3), the
+ai module's tool-part warnings (×6), and FOUR unnecessary safe calls — the error
+contract's own stream failure bodies, which passed `response?.code` where the compiler
+proves `response` is non-null (see the noise bucket below). The mDNS site is GONE from
+the list: the suppression works. What is left is upstream code we don't touch
+(material-color-utilities' three `!!`), the four safe calls (fixed in source, their own
+build is the check), and the ai module's tool-part migration, which is rikkahub's own
+code but a shape change rather than a warning fix.
 
 ## What is already done
 
@@ -318,6 +317,14 @@ log can no longer be mistaken for a closed one.
   `!= null` check).
 - unnecessary safe calls → FilesPicker:272 (`showCwd` carries the null check, so
   `boundWorkspace` is non-null there).
+- unnecessary safe calls in the ai module's stream failure bodies — the error contract
+  passed `response?.code` into `parseErrorDetail`, but inside
+  `if (!bodyRaw.isNullOrBlank())` the compiler proves `response` is non-null (`bodyRaw`
+  came from `response?.body?.stringSafe()`), so the safe call is unnecessary:
+  ChatCompletionsAPI.kt:218, ResponseAPI.kt:213, ClaudeProvider.kt:413,
+  InteractionsAPI.kt:166. The 383 build surfaced these four; they are `response.code`
+  now. The lesson: a smart cast through a safe-call chain is invisible in the source —
+  the compiler's warning is the only thing that shows it.
 - unnecessary safe calls in the search module, on a non-null `ResponseBody`:
   GrokSearchService.kt:136, LinkUpService.kt:107/151, MetasoSearchService.kt:76/97,
   PerplexitySearchService.kt:117, RikkaHubSearchService.kt:85, SearXNGService.kt:114,
