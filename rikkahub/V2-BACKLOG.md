@@ -550,6 +550,15 @@ at commit `1fd2be5`; nothing here is carried over from an earlier reading.)*
 - whether a cross-provider switch is allowed at all once a tool call is in the history, or
   only between turns.
 
+*(IN FLIGHT 2026-12-17, step 2: the failover's app layer is DESIGNED, not built. The work
+order is `FAILOVER.md` on `main`, with the facts re-read from the source at `240c335`: the
+seam (`ChatService.runTurn`'s existing `while (true)` loop rebuilds the request per
+iteration, and `runAgent` is also called by the crew's path and by the memory
+consolidator, so the classifier has to be shared), what already exists and must not be
+duplicated (the key list in `KeyRoulette`, the one-shot 401 refresh in the account
+client's okhttp `Authenticator`, the network-only retry in `RetryPolicy`), the two
+layers, the operator's routing rules, the three risks the design exposed, and a
+four-step build order where each step is its own build.)*
 *(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is MERGED into
 `main` (merge commit `692a425`; the conversion was committed as `6a2a5da` on
 `feature/error-contract`, cut from `main` at `dfd3d67`, and that branch is retired — the
