@@ -4,7 +4,12 @@ Work order for making an account provider entry (ChatGPT, Grok) hold several sig
 accounts and swap between them on a 402/429, the same way the API-key fallback does.
 
 **State (2026-12-17):** the reference was READ, not guessed. Source:
-`github.com/wuyhong715/rikkahub-agent-pure` at commit `3f34f07`. Nothing here is built.
+`github.com/wuyhong715/rikkahub-agent-pure` at commit `3f34f07`. The foundation is IN and
+compiles: `data/codex/CodexAccount.kt` (models), `CodexJson.kt` (identity + usage
+parsers), `CodexCredentialStore.kt` (encrypted, keyed per entry), and
+`CodexAccountRepository.kt` (list, round-robin acquire, refresh, usage fetch) plus
+`CodexAccountRegistry` (one repository per entry). Nothing reads them yet — no DI
+registration, no UI, no migration. Next: the wiring.
 
 ## What the fork has (file:line, read at 3f34f07)
 
