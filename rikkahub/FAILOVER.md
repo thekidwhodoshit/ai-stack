@@ -57,36 +57,37 @@ backlog.
 
 ## The shape: stay inside the app's existing code (operator, 2026-12-17)
 
-The credential layer EXTENDS what is already there instead of introducing a second
-mechanism. Concretely:
+The credential layer extends what the app already has; it does not add a second store.
 
-- **The `apiKey` string stays the key list.** No new credential-list field on the
-  provider setting, no new editor: the existing text field that already holds several
-  keys, split by the existing `splitKey` (whitespace and commas), is the list. The
-  roulette keeps picking from it.
-- **The health state is a cache file, like everything else that is cache.** The app
-  already has `me.rerere.common.cache` (`CacheStore`, `SingleFileCacheStore`,
-  `CacheEntry(value, expiresAt)`), and `OcrTransformer` is the precedent that uses it.
-  The health store is a `SingleFileCacheStore` keyed by `providerId|key`, and the
-  cache's own `expiresAt` IS the quarantine window — a quarantined entry simply expires
-  at the end of it. No new persistence mechanism, no Room.
-- **The providers already share state through that directory.** Each provider builds its
-  own roulette (`KeyRoulette.lru(context)` in the OpenAI / Google / Claude providers), and
-  the LRU state is shared through `cacheDir/lru_key_roulette.json` under a file lock. A
-  second cache file next to it is read the same way by every instance — the app's
-  classifier writes it, the providers read it, no plumbing between them.
-- **Which key failed is the roulette's own record.** The LRU file already stores
-  `lastUsedAt` per key; the key that was handed out last for a provider is the one to
-  quarantine. That is a heuristic, but it is the heuristic the incumbent mechanism
-  already has the data for, and it keeps the failure path out of the provider interface.
-- **The account half stays single-credential.** `ProviderSetting.Account` carries one
-  `OAuthCredential?` and that does not change: multi-account would be a token store
-  rework, which is the opposite of staying close to the app's code. Account providers
-  fail over through the MODEL layer only; the 401 refresh they already have stays as it
-  is.
+- **The `apiKey` string stays the key list.** Same text field, same whitespace/comma
+  split, same roulette. No new credential-list field, no key editor.
+- **The health state lives in the roulette's OWN cache file** —
+  `cacheDir/lru_key_roulette.json`. Today it is `Map<providerId, Map<key, lastUsedAt>>`;
+  the entry becomes `Map<providerId, Map<key, KeyEntry>>` with
+  `KeyEntry(lastUsedAt: Long, quarantinedUntil: Long? = null)`. That file is already
+  read and written by every provider under a lock, and it is a CACHE — a format change
+  simply resets the rotation order (the LRU already filters by expiry), so there is no
+  migration to write and nothing to preserve. No `me.rerere.common.cache` dependency, no
+  second file, no new class: one file's schema and the class that owns it.
+- **The pick skips live quarantines**, and when every key is quarantined it takes the one
+  whose quarantine ends first — the request still goes out and the limit is re-confirmed,
+  instead of the app going silent.
+- **Which key failed is the roulette's own last pick**, which the file already records as
+  `lastUsedAt`.
+- **Accounts stay single-credential.** `ProviderSetting.Account` keeps its one
+  `OAuthCredential?`, the 401 refresh stays where it is, and account providers fail over
+  through the MODEL layer only. No multi-account, no token-store rework.
+- **The model layer is ONE fallback id, not a list.** `Assistant.chatModelId` and
+  `SubAgentProfile.modelId` are single `Uuid?` today; the closest change is one more
+  `fallbackModelId: Uuid?` beside each, filled by the same model picker in the same
+  place. A list is the sketch's shape, but it needs a list editor and ordering UI — the
+  largest single change in the whole design — and one fallback already covers the case
+  the failover exists for: the primary is limited or dead, use the other entry. A list,
+  if wanted, is a later deliberate step, not the first build.
 
-What this rules out, deliberately: a new credential-list data class on
-`ProviderSetting`, per-key editing UI, a Room table for health, and multi-account OAuth.
+What this rules out, deliberately: a second health store and its dependency, a
+credential-list data class on `ProviderSetting`, per-key editing UI, multi-account OAuth,
+and a fallback-list editor.
 
 ## The rules (operator, 2026-12-15)
 
@@ -135,8 +136,10 @@ Each step is its own build.
 - the quarantine window's default (the 2026-12-15 sketch proposed an hour; the
   `UsageLimits` path has the real reset time, the 429 path does not);
 - whether a cross-provider switch is allowed at all once a tool call is in the history, or
-  only between turns.
+  only between turns. The closest-to-app answer is one condition: switch before the
+  assistant message has any tool part, since that is when the history is still
+  provider-neutral.
 
-Settled by the 2026-12-17 shape decision: the credential list coexists with the `apiKey`
-string (it IS the string), and the health state lives in a cache file next to the
-roulette's LRU file, not in settings.
+Settled by the 2026-12-17 shape decision: the credential list IS the `apiKey` string, the
+health state lives in the roulette's own LRU file (no second store), and the model layer is
+one `fallbackModelId` beside the existing single id.

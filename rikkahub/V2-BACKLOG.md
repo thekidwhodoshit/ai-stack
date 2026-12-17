@@ -559,16 +559,20 @@ duplicated (the key list in `KeyRoulette`, the one-shot 401 refresh in the accou
 client's okhttp `Authenticator`, the network-only retry in `RetryPolicy`), the two
 layers, the operator's routing rules, the three risks the design exposed, and a
 four-step build order where each step is its own build.)*
-*(DECIDED 2026-12-17, the shape: stay inside the app's existing code. The `apiKey` string
-IS the credential list — the same text field, the same whitespace/comma split, the same
-roulette; no new list field and no new key editor. The health state is a cache file using
-`me.rerere.common.cache` (the `OcrTransformer` precedent), keyed by `providerId|key`, with
-the cache entry's `expiresAt` serving as the quarantine window. The providers already
-share state through that directory — each builds its own roulette over the same LRU file,
-under a file lock — so the classifier writes the health file and the providers read it
-with no plumbing between them. Which key failed is the roulette's own last-used record.
-Accounts stay single-credential: no multi-account OAuth, no token-store rework — account
-providers fail over through the model layer only.)*
+*(DECIDED 2026-12-17, the shape — REVISED the same day, operator: stay inside the app's
+existing code and change it as little as possible. The `apiKey` string IS the credential
+list; the health state goes into the roulette's OWN cache file
+(`cacheDir/lru_key_roulette.json`), whose entry grows from `lastUsedAt` to
+`KeyEntry(lastUsedAt, quarantinedUntil?)` — the file is a cache, so a format change just
+resets the rotation order and needs no migration. The pick skips live quarantines and,
+when all keys are quarantined, takes the one that ends first so a request still goes out.
+Which key failed is the roulette's last pick. Accounts stay single-credential and fail
+over through the model layer only. The model layer is ONE `fallbackModelId: Uuid?` beside
+the existing single id on the assistant and on the sub-agent profile, filled by the same
+model picker — a list would need a list editor and ordering UI, the largest single change
+in the design, so it is a later step if wanted. The first version of this decision put the
+health state in the common cache; the operator asked for what is closest to the app
+instead, and the roulette's own file is closer.)*
 *(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is MERGED into
 `main` (merge commit `692a425`; the conversion was committed as `6a2a5da` on
 `feature/error-contract`, cut from `main` at `dfd3d67`, and that branch is retired — the
