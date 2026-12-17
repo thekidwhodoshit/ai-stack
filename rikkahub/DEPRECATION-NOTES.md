@@ -181,7 +181,7 @@ draft.
 - `ui/pages/setting/components/ProviderConfigure.kt:276` — DONE (Route B, compile-verified
   in the 290 build): one shared helper `textFieldItem(secret = true)` renders BOTH the
   API key (`maxLines = 3`) and the service-account private key (`minLines = 3, maxLines
-  6`, a PEM) — both are multi-line, so `OutlinedSecureTextField` cannot replace them
+  = 6`, a PEM) — both are multi-line, so `OutlinedSecureTextField` cannot replace them
 - `ui/pages/setting/components/TTSProviderConfigure.kt:1276` — DONE (Route A, compile-
   verified in the 290 build): the field's shape was checked first and it is
   `singleLine = true`, so the secure field fits it exactly — the note's guess of
