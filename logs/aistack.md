@@ -1,8 +1,8 @@
 # aistack
 
-- run: 50080601757, attempt 1
-- at: 2026-12-17T14:54:21Z
-- commit: ef52f1390d45b7bf680a1dbf6cef327e5ca4d424
+- run: 50088018425, attempt 1
+- at: 2026-12-17T15:29:10Z
+- commit: 0d0d1156e76fc746fcee3dd261870a84ada6498b
 - result: failure
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 418
-version name: 3.4.0-ef52f13
-release tag:  aistack/ef52f13
+version code: 419
+version name: 3.4.0-0d0d115
+release tag:  aistack/0d0d115
 ```
 
 ## signing
@@ -30,15 +30,21 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
-> Task :common:bundleReleaseLocalLintAar
-> Task :material3:prepareLintJarForPublish
+> Task :document:generateReleaseLintModel
+> Task :document:prepareLintJarForPublish
+> Task :material3:createFullJarRelease
+> Task :material3:extractProguardFiles
+> Task :common:mergeReleaseJavaResource
 > Task :material3:generateReleaseLintModel
+> Task :material3:prepareLintJarForPublish
 > Task :mediagen:createFullJarRelease
+> Task :common:syncReleaseLibJars
 > Task :mediagen:extractProguardFiles
-> Task :mediagen:prepareLintJarForPublish
-> Task :oauth:createFullJarRelease
-> Task :oauth:extractProguardFiles
+> Task :common:bundleReleaseLocalLintAar
 > Task :mediagen:generateReleaseLintModel
+> Task :mediagen:prepareLintJarForPublish
+> Task :oauth:extractProguardFiles
+> Task :oauth:createFullJarRelease
 > Task :oauth:prepareLintJarForPublish
 > Task :search:extractProguardFiles
 > Task :search:prepareLintJarForPublish
@@ -49,46 +55,32 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
 > Task :terminal:generateReleaseLintModel
-> Task :ai:compileReleaseJavaWithJavac
 > Task :terminal:prepareLintJarForPublish
-> Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:bundleLibCompileToJarRelease
-> Task :speech:generateReleaseLintModel
-> Task :ai:exportReleaseConsumerProguardFiles
-> Task :ai:bundleLibRuntimeToJarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
-> Task :ui:generateReleaseLintModel
+> Task :speech:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
-> Task :web:prepareLintJarForPublish
+> Task :ui:generateReleaseLintModel
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
+> Task :web:prepareLintJarForPublish
+> Task :ai:compileReleaseKotlin
 > Task :workspace:prepareLintJarForPublish
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease
-> Task :search:extractReleaseAnnotations
-> Task :app:mergeGithubReleaseResources
-> Task :ai:checkReleaseAarMetadata
+> Task :ai:processReleaseJavaRes
 > Task :ai:extractDeepLinksForAarRelease
-> Task :ai:extractReleaseAnnotations
-> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:checkReleaseAarMetadata
 > Task :ai:mergeReleaseJavaResource
-> Task :ai:syncReleaseLibJars
-> Task :ai:bundleReleaseLocalLintAar
+> Task :ai:extractReleaseAnnotations
 > Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease
-> Task :web:extractReleaseAnnotations
 > Task :web:mergeReleaseConsumerProguardFiles
-> Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars
-> Task :web:bundleReleaseLocalLintAar
+> Task :web:extractReleaseAnnotations
 > Task :document:checkReleaseAarMetadata
 > Task :document:extractDeepLinksForAarRelease
 > Task :document:extractReleaseAnnotations
@@ -96,12 +88,28 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :document:mergeReleaseJavaResource
 > Task :document:syncReleaseLibJars
 > Task :document:bundleReleaseLocalLintAar
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars
 > Task :speech:checkReleaseAarMetadata
 > Task :speech:extractDeepLinksForAarRelease
 > Task :speech:extractReleaseAnnotations
 > Task :speech:mergeReleaseConsumerProguardFiles
 > Task :speech:mergeReleaseJavaResource
+> Task :web:bundleReleaseLocalLintAar
+> Task :ai:compileReleaseJavaWithJavac
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :app:mergeGithubReleaseResources
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
 > Task :speech:syncReleaseLibJars
+> Task :ai:generateReleaseLintVitalModel
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :search:extractReleaseAnnotations
+> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:syncReleaseLibJars
+> Task :ai:bundleReleaseLocalLintAar
 > Task :speech:bundleReleaseLocalLintAar
 > Task :mediagen:checkReleaseAarMetadata
 > Task :mediagen:extractDeepLinksForAarRelease
@@ -162,9 +170,9 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
 > Task :document:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease
@@ -175,10 +183,10 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :terminal:lintVitalAnalyzeRelease
 > Task :terminal:writeReleaseLintModelMetadata
 > Task :search:lintVitalAnalyzeRelease
-> Task :app:kspGithubReleaseKotlin
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -200,29 +208,21 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :workspace:lintVitalAnalyzeRelease
 > Task :ui:lintVitalAnalyzeRelease
 
-> Task :app:compileGithubReleaseKotlin
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:448:1 This annotation is not repeatable.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:497:13 Functions which invoke @Composable functions must be marked with the @Composable annotation
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:504:32 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:505:17 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:506:26 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:507:51 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:511:5 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:515:5 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:518:28 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:519:25 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:520:44 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:530:29 No value passed for parameter 'painter'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:530:29 No value passed for parameter 'tint'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:531:33 No parameter with name 'icon' found.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:538:13 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:557:13 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:562:9 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:565:5 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:567:31 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:568:31 @Composable invocations can only happen from the context of a @Composable function
-
 > Task :app:compileGithubReleaseKotlin FAILED
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:498:13 Functions which invoke @Composable functions must be marked with the @Composable annotation
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:505:32 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:506:17 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:507:26 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:508:51 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:513:20 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:514:24 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:515:43 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:517:5 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:521:5 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:565:9 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:568:5 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:570:31 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt:571:31 @Composable invocations can only happen from the context of a @Composable function
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
@@ -231,10 +231,10 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':app:compileGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
 > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
-   > Kotlin compiler: REPEATED_ANNOTATION
+   > Kotlin compiler: COMPOSABLE_EXPECTED
        Kotlin compiler error
-         This annotation is not repeatable.
-         Location: /home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt line 448
+         Functions which invoke @Composable functions must be marked with the @Composable annotation
+         Location: /home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/setting/components/ProviderConfigure.kt line 498
 
 * Try:
 > Run with --info or --debug option to get more log output.
@@ -390,7 +390,7 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
 	... 30 more
-Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: This annotation is not repeatable.
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Functions which invoke @Composable functions must be marked with the @Composable annotation
 	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
 	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
 	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
@@ -427,7 +427,7 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: This ann
 	... 2 more
 
 
-BUILD FAILED in 2m 48s
+BUILD FAILED in 3m 1s
 497 actionable tasks: 497 executed
 Configuration cache entry stored.
 ```
