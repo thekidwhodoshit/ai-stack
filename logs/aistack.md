@@ -1,8 +1,8 @@
 # aistack
 
-- run: 49959449347, attempt 1
-- at: 2026-12-17T02:35:06Z
-- commit: 9aa0d92eccce6e668e812c91556c5ad4fbe22f04
+- run: 49981614999, attempt 1
+- at: 2026-12-17T05:20:43Z
+- commit: 01217272781ce5e35aa56fa8d93efa7098f9eee8
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 369
-version name: 3.4.0-9aa0d92
-release tag:  aistack/9aa0d92
+version code: 374
+version name: 3.4.0-0121727
+release tag:  aistack/0121727
 ```
 
 ## signing
@@ -30,8 +30,8 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
-> Task :workspace:exportReleaseConsumerProguardFiles
-> Task :oauth:javaPreCompileRelease
+Note: Recompile with -Xlint:deprecation for details.
+
 > Task :terminal:mergeReleaseGeneratedProguardFiles
 > Task :terminal:exportReleaseConsumerProguardFiles
 > Task :app:generateGithubReleaseBuildConfig
@@ -40,10 +40,11 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :app:extractGithubReleaseVersionControlInfo
 > Task :app:injectCrashlyticsVersionControlInfoGithubRelease
 > Task :app:processGithubReleaseGoogleServices
-> Task :app:extractGithubReleaseSupportedLocales
+> Task :app:checkGithubReleaseDuplicateClasses
 > Task :app:mapGithubReleaseSourceSetPaths
 > Task :common:extractReleaseSupportedLocales
 > Task :document:extractReleaseSupportedLocales
+> Task :app:extractGithubReleaseSupportedLocales
 > Task :material3:extractReleaseSupportedLocales
 > Task :mediagen:extractReleaseSupportedLocales
 > Task :oauth:extractReleaseSupportedLocales
@@ -53,12 +54,10 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :ui:extractReleaseSupportedLocales
 > Task :web:extractReleaseSupportedLocales
 > Task :workspace:extractReleaseSupportedLocales
-> Task :app:checkGithubReleaseDuplicateClasses
 > Task :app:generateGithubReleaseResources
 > Task :app:processGithubReleaseNavigationResources
 > Task :document:bundleLibCompileToJarRelease
 > Task :material3:bundleLibCompileToJarRelease
-> Task :app:generateGithubReleaseLocaleConfig
 > Task :mediagen:bundleLibCompileToJarRelease
 > Task :speech:bundleLibCompileToJarRelease
 > Task :terminal:bundleLibCompileToJarRelease
@@ -78,7 +77,12 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :ui:prepareReleaseArtProfile
 > Task :web:prepareReleaseArtProfile
 > Task :workspace:prepareReleaseArtProfile
-> Task :app:mergeGithubReleaseArtProfile
+> Task :app:generateGithubReleaseLocaleConfig
+> Task :oauth:compileReleaseKotlin
+> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :oauth:mergeReleaseGeneratedProguardFiles
+> Task :oauth:exportReleaseConsumerProguardFiles
+> Task :oauth:bundleLibCompileToJarRelease
 > Task :ai:mapReleaseSourceSetPaths
 > Task :ai:compileReleaseLibraryResources
 > Task :ai:writeReleaseAarMetadata
@@ -86,34 +90,30 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :document:writeReleaseAarMetadata
 > Task :material3:writeReleaseAarMetadata
 > Task :mediagen:writeReleaseAarMetadata
-> Task :app:packageGithubReleaseResources
+> Task :app:mergeGithubReleaseArtProfile
 > Task :oauth:writeReleaseAarMetadata
 > Task :search:writeReleaseAarMetadata
 > Task :speech:writeReleaseAarMetadata
 > Task :terminal:writeReleaseAarMetadata
-> Task :ui:writeReleaseAarMetadata
 > Task :web:writeReleaseAarMetadata
+> Task :ui:writeReleaseAarMetadata
 > Task :workspace:writeReleaseAarMetadata
-> Task :app:parseGithubReleaseLocalResources
-> Task :app:generateGithubReleaseRFile
 > Task :app:compileGithubReleaseNavigationResources
+> Task :app:packageGithubReleaseResources
+> Task :app:parseGithubReleaseLocalResources
 > Task :app:checkGithubReleaseAarMetadata
 > Task :app:createGithubReleaseCompatibleScreenManifests
+> Task :app:generateGithubReleaseRFile
 > Task :ai:extractDeepLinksRelease
-> Task :ai:processReleaseManifest
 > Task :app:extractDeepLinksGithubRelease
 > Task :common:extractDeepLinksRelease
 > Task :common:processReleaseManifest
-> Task :oauth:compileReleaseKotlin
+> Task :ai:processReleaseManifest
 > Task :document:extractDeepLinksRelease
-> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
-> Task :oauth:mergeReleaseGeneratedProguardFiles
-> Task :document:processReleaseManifest
-> Task :oauth:exportReleaseConsumerProguardFiles
 > Task :material3:extractDeepLinksRelease
-> Task :oauth:bundleLibCompileToJarRelease
-> Task :material3:processReleaseManifest
+> Task :document:processReleaseManifest
 > Task :mediagen:extractDeepLinksRelease
+> Task :material3:processReleaseManifest
 > Task :oauth:extractDeepLinksRelease
 > Task :mediagen:processReleaseManifest
 > Task :oauth:processReleaseManifest
@@ -126,11 +126,11 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :terminal:processReleaseManifest
 > Task :ui:processReleaseManifest
 > Task :web:extractDeepLinksRelease
-> Task :web:processReleaseManifest
 > Task :workspace:extractDeepLinksRelease
+> Task :web:processReleaseManifest
+> Task :workspace:processReleaseManifest
 > Task :common:mapReleaseSourceSetPaths
 > Task :common:compileReleaseLibraryResources
-> Task :workspace:processReleaseManifest
 > Task :document:mapReleaseSourceSetPaths
 > Task :document:compileReleaseLibraryResources
 > Task :material3:mapReleaseSourceSetPaths
@@ -162,17 +162,28 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
 > Task :app:extractProguardFiles
+> Task :app:processGithubReleaseMainManifest
 > Task :common:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
+
+> Task :ai:compileReleaseKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:303:30 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:304:30 'data class ToolResult : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:305:30 'data object Search : UIMessagePart' is deprecated. Deprecated.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:26 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:37 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:141:20 'constructor(toolCallId: String, toolName: String, arguments: String, approvalState: ToolApprovalState = ..., metadata: JsonObject? = ...): UIMessagePart.ToolCall' is deprecated. Use UIMessagePart.Tool instead.
+
 > Task :material3:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
 > Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
+> Task :app:processGithubReleaseManifest
 > Task :web:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
-> Task :app:mergeGithubReleaseStartupProfile
+> Task :app:processGithubReleaseManifestForPackage
 > Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
@@ -185,76 +196,75 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :oauth:mergeReleaseAssets
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :search:generateReleaseAssets UP-TO-DATE
-> Task :search:mergeReleaseAssets
+> Task :oauth:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
-> Task :speech:mergeReleaseAssets
+> Task :search:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
+> Task :speech:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
+> Task :terminal:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
-> Task :web:mergeReleaseAssets
+> Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :workspace:mergeReleaseAssets
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
-> Task :app:processGithubReleaseManifestForPackage
+> Task :web:mergeReleaseAssets
 > Task :ai:extractProguardFiles
 > Task :common:createFullJarRelease
 > Task :common:extractProguardFiles
 > Task :app:mergeGithubReleaseAssets
-> Task :app:compressGithubReleaseAssets
+> Task :ai:processReleaseJavaRes
+> Task :ai:compileReleaseJavaWithJavac
+> Task :ai:bundleLibCompileToJarRelease
+> Task :common:generateReleaseLintModel
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibRuntimeToJarRelease
 > Task :common:prepareLintJarForPublish
+> Task :app:compressGithubReleaseAssets
 > Task :common:checkReleaseAarMetadata
 > Task :common:extractDeepLinksForAarRelease
 > Task :common:extractReleaseAnnotations
 > Task :common:mergeReleaseConsumerProguardFiles
-> Task :common:generateReleaseLintModel
+> Task :ai:generateReleaseLintVitalModel
 > Task :common:writeReleaseLintModelMetadata
 > Task :ai:prepareLintJarForPublish
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
 > Task :document:createFullJarRelease
 > Task :document:extractProguardFiles
+> Task :common:mergeReleaseJavaResource
 > Task :document:generateReleaseLintModel
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
 > Task :common:syncReleaseLibJars
+> Task :material3:extractProguardFiles
 > Task :common:bundleReleaseLocalLintAar
 > Task :material3:generateReleaseLintModel
+> Task :material3:prepareLintJarForPublish
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
 > Task :mediagen:generateReleaseLintModel
-
-> Task :ai:compileReleaseKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:303:30 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:304:30 'data class ToolResult : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/Message.kt:305:30 'data object Search : UIMessagePart' is deprecated. Deprecated.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:26 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:140:37 'data class ToolCall : UIMessagePart' is deprecated. Use UIMessagePart.Tool instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerere/ai/ui/UIMessagePart.kt:141:20 'constructor(toolCallId: String, toolName: String, arguments: String, approvalState: ToolApprovalState = ..., metadata: JsonObject? = ...): UIMessagePart.ToolCall' is deprecated. Use UIMessagePart.Tool instead.
-
-> Task :material3:prepareLintJarForPublish
 > Task :mediagen:prepareLintJarForPublish
-> Task :oauth:extractProguardFiles
 > Task :oauth:createFullJarRelease
+> Task :oauth:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
 > Task :search:extractProguardFiles
-> Task :oauth:generateReleaseLintModel
+> Task :search:prepareLintJarForPublish
 > Task :speech:createFullJarRelease
 > Task :speech:extractProguardFiles
-> Task :search:prepareLintJarForPublish
-> Task :ai:processReleaseJavaRes
+> Task :app:mergeGithubReleaseResources
+> Task :speech:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
-> Task :speech:generateReleaseLintModel
 > Task :terminal:extractProguardFiles
-> Task :terminal:prepareLintJarForPublish
 > Task :terminal:generateReleaseLintModel
+> Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
+> Task :ui:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
@@ -266,34 +276,24 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :workspace:prepareLintJarForPublish
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease
+> Task :search:extractReleaseAnnotations
 > Task :ai:checkReleaseAarMetadata
 > Task :ai:extractDeepLinksForAarRelease
-> Task :app:mergeGithubReleaseResources
 > Task :ai:extractReleaseAnnotations
-> Task :ui:generateReleaseLintModel
-> Task :web:checkReleaseAarMetadata
-> Task :ai:mergeReleaseJavaResource
-> Task :web:extractDeepLinksForAarRelease
-> Task :web:mergeReleaseConsumerProguardFiles
-> Task :web:extractReleaseAnnotations
-> Task :document:checkReleaseAarMetadata
-> Task :document:extractDeepLinksForAarRelease
-> Task :ai:compileReleaseJavaWithJavac
-> Task :document:extractReleaseAnnotations
-> Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:exportReleaseConsumerProguardFiles
-> Task :ai:bundleLibCompileToJarRelease
-> Task :ai:bundleLibRuntimeToJarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :web:mergeReleaseJavaResource
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
-> Task :search:extractReleaseAnnotations
 > Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
 > Task :ai:syncReleaseLibJars
 > Task :ai:bundleReleaseLocalLintAar
+> Task :web:checkReleaseAarMetadata
+> Task :web:extractDeepLinksForAarRelease
+> Task :web:extractReleaseAnnotations
+> Task :web:mergeReleaseConsumerProguardFiles
+> Task :web:mergeReleaseJavaResource
 > Task :web:syncReleaseLibJars
 > Task :web:bundleReleaseLocalLintAar
+> Task :document:checkReleaseAarMetadata
+> Task :document:extractDeepLinksForAarRelease
+> Task :document:extractReleaseAnnotations
 > Task :document:mergeReleaseConsumerProguardFiles
 > Task :document:mergeReleaseJavaResource
 > Task :document:syncReleaseLibJars
@@ -366,13 +366,13 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :document:writeReleaseLintModelMetadata
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease
 > Task :search:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :speech:writeReleaseLintModelMetadata
 > Task :terminal:lintVitalAnalyzeRelease
 > Task :terminal:writeReleaseLintModelMetadata
@@ -380,6 +380,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -400,7 +401,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/main/java/me/rerer
 > Task :app:writeGithubReleaseSigningConfigVersions
 > Task :workspace:lintVitalAnalyzeRelease
 > Task :ui:lintVitalAnalyzeRelease
-> Task :app:kspGithubReleaseKotlin
 > Task :app:compileGithubReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/web/NsdServiceRegistrar.kt:124:51 'val allNetworks: Array<(out) Network!>' is deprecated. Deprecated in Java.
 
@@ -427,7 +427,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 6m 28s
+BUILD SUCCESSFUL in 8m 13s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -452,6 +452,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/9aa0d92
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/0121727
 ```
 
