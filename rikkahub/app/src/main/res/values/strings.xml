@@ -53,6 +53,10 @@
   <string name="assistant_page_chat_background">Chat Background</string>
   <string name="assistant_page_chat_background_desc">Set background image for assistant chat page</string>
   <string name="assistant_page_chat_model">Chat Model</string>
+  <string name="assistant_page_fallback_enable">Enable Model Fallback</string>
+  <string name="assistant_page_fallback_enable_desc">Use another model when this one is rate-limited.</string>
+  <string name="assistant_page_fallback_model">Fallback Model</string>
+  <string name="assistant_page_fallback_model_desc">Any model, including the same model on another provider.</string>
   <string name="assistant_page_chat_model_desc">Set the default chat model for the assistant. If not set, the global default chat model will be used</string>
   <string name="assistant_page_clone">Clone</string>
   <string name="assistant_page_confirm">Confirm</string>

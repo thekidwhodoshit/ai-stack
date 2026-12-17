@@ -738,7 +738,7 @@ class ChatService(
             // 中途压缩把检查点插在回复之后；重新生成较早的消息时后面还有别的节点，不压缩
             val canCompress = regenerateNodeId == null || conversation.messageNodes.lastOrNull()?.id == regenerateNodeId
 
-            val turn = requestFactory.createContext(settings, conversation)
+            var turn = requestFactory.createContext(settings, conversation)
             // failover: 同一个条目里连续换 key 的次数
             var keyFailovers = 0
             senderName = if (turn.assistant.useAssistantAvatar) {
@@ -834,7 +834,14 @@ class ChatService(
                             keyFailovers++
                             continue
                         }
-                        throw IllegalStateException("${e.message} (HTTP $status, retried $keyFailovers times)", e)
+                        // key 用完了：轮到助手的 fallback 模型（可以是另一个 provider 的模型）
+                        turn = requestFactory.fallbackTurn(turn)
+                            ?: throw IllegalStateException(
+                                "${e.message} (HTTP $status, retried $keyFailovers times)",
+                                e,
+                            )
+                        keyFailovers = 0
+                        continue
                     }
                     if (finishReason != AgentFinishReason.Paused) break
 

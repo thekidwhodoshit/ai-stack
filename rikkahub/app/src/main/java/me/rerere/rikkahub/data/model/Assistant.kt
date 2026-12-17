@@ -17,6 +17,8 @@ import kotlin.uuid.Uuid
 data class Assistant(
     val id: Uuid = Uuid.random(),
     val chatModelId: Uuid? = null, // 如果为null, 使用全局默认模型
+    val fallbackEnabled: Boolean = false, // 主模型被限流时换到 fallback 模型
+    val fallbackModelId: Uuid? = null, // 可以是同一个模型在另一个 provider 上
     val name: String = "",
     val avatar: Avatar = Avatar.Dummy,
     val useAssistantAvatar: Boolean = false, // 使用助手头像替代模型头像

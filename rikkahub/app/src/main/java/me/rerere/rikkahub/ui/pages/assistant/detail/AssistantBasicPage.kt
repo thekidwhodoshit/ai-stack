@@ -122,6 +122,15 @@ internal fun AssistantBasicContent(
         state = modelListState,
         onSelect = { onUpdate(assistant.copy(chatModelId = it.id)) },
     )
+    val fallbackModelState = rememberModelListState(
+        modelId = assistant.fallbackModelId,
+        providers = providers,
+        type = ModelType.CHAT,
+    )
+    ModelListSheet(
+        state = fallbackModelState,
+        onSelect = { onUpdate(assistant.copy(fallbackModelId = it.id)) },
+    )
 
     Column(
         modifier = Modifier
@@ -231,6 +240,26 @@ internal fun AssistantBasicContent(
                 supportingContent = { Text(stringResource(R.string.assistant_page_stream_output_desc)) },
                 headlineContent = { Text(stringResource(R.string.assistant_page_stream_output)) },
             )
+        }
+
+        CardGroup {
+            switchItem(
+                checked = assistant.fallbackEnabled,
+                onCheckedChange = { onUpdate(assistant.copy(fallbackEnabled = it)) },
+                supportingContent = { Text(stringResource(R.string.assistant_page_fallback_enable_desc)) },
+                headlineContent = { Text(stringResource(R.string.assistant_page_fallback_enable)) },
+            )
+            if (assistant.fallbackEnabled) {
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_fallback_model)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_fallback_model_desc)) },
+                ) {
+                    ModelField(
+                        model = fallbackModelState.currentModel,
+                        onClick = { fallbackModelState.open() },
+                    )
+                }
+            }
         }
 
         CardGroup {

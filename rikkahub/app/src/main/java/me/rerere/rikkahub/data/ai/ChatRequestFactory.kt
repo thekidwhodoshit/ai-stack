@@ -42,6 +42,7 @@ import me.rerere.rikkahub.data.ai.transformers.transformThinkTags
 import me.rerere.rikkahub.data.ai.transformers.transforms
 import me.rerere.rikkahub.data.ai.transformers.visualTransforms
 import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.datastore.findModelById
 import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
@@ -122,6 +123,38 @@ class ChatRequestFactory(
                 model = model,
                 conversationId = conversation.id,
                 workspaceCwd = conversation.workspaceCwd,
+            ),
+        )
+    }
+
+    /**
+     * 助手的 fallback 模型：主模型这一轮被限流、且 key 轮转也用完之后，改用这个模型再试一次。
+     *
+     * 模型从整张模型表里挑，所以可以是同一个模型在另一个 provider 上，也可以是别的提供商的
+     * 另一个模型。已经在这个 fallback 上了就返回 null，不会来回换。
+     */
+    suspend fun fallbackTurn(turn: ChatTurnContext): ChatTurnContext? {
+        if (!turn.assistant.fallbackEnabled) return null
+        val fallbackModelId = turn.assistant.fallbackModelId ?: return null
+        if (fallbackModelId == turn.model.id) return null
+        val model = turn.settings.findModelById(fallbackModelId) ?: return null
+        val provider = model.findProvider(turn.settings.providers) ?: return null
+        if (!provider.enabled) return null
+        return ChatTurnContext(
+            settings = turn.settings,
+            assistant = turn.assistant,
+            model = model,
+            providerSetting = provider,
+            conversationId = turn.conversationId,
+            conversationSystemPrompt = turn.conversationSystemPrompt,
+            workspaceCwd = turn.workspaceCwd,
+            memories = turn.memories,
+            tools = chatToolFactory.createTools(
+                settings = turn.settings,
+                assistant = turn.assistant,
+                model = model,
+                conversationId = turn.conversationId,
+                workspaceCwd = turn.workspaceCwd,
             ),
         )
     }

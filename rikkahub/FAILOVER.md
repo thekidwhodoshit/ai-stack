@@ -224,7 +224,7 @@ the first change small. What it will take, from what the code does today:
 - The UI is the provider tab's accounts section: add / label / remove accounts, each with
   its plan and its quarantine state.
 
-## The assistant's model fallback (operator, 2026-12-17 — NOT built)
+## The assistant's model fallback (operator, 2026-12-17 — IN SOURCE, not built yet)
 
 Each assistant gets the same fallback switch, and the fallback is a MODEL, not a key: the
 selected fallback model is used when the main model fails. It is picked from the whole
@@ -239,13 +239,13 @@ model list, so it can be:
 rotation picks the next key/account inside one entry; this switches the model/provider at
 the assistant level, which is a different mechanism.
 
-**Open, and both decide the shape:**
-
-- what "the main model fails" means at this level — after the entry's credential rotation
-  is exhausted (a 429 with no key/account left), or also on the failures that do not fail
-  over today (401/403/5xx)?
-- whether the swap re-runs inside the same turn (the chat loop already re-enters the
-  request per step) or only on the next turn.
+**What is in source:** `Assistant.fallbackEnabled` + `Assistant.fallbackModelId`, the
+assistant page's switch and model picker, `ChatRequestFactory.fallbackTurn` (rebuilds the
+turn against the fallback model's provider and rebuilds the tools for that model), and
+the chat loop's chain: a 429 rotates the keys up to the bound, and when the bound is hit
+the turn rebuilds against the fallback model and retries there. With no fallback model
+set, it rethrows as before. Already on the fallback model → no second hop, so it
+terminates.
 
 ## Still open
 
