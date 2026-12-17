@@ -20,6 +20,7 @@ internal data class CodexIdentity(
     val userId: String,
     val email: String,
     val name: String,
+    val plan: String? = null,
 )
 
 internal fun parseCodexIdentity(idToken: String, json: Json): CodexIdentity {
@@ -38,6 +39,7 @@ internal fun parseCodexIdentity(idToken: String, json: Json): CodexIdentity {
         name = claims["name"]?.jsonPrimitive?.contentOrNull
             ?: claims["email"]?.jsonPrimitive?.contentOrNull
             ?: "OpenAI",
+        plan = auth["chatgpt_plan_type"]?.jsonPrimitive?.contentOrNull,
     )
 }
 

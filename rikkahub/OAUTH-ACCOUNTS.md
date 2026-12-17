@@ -12,10 +12,15 @@ parsers), `CodexCredentialStore.kt` (encrypted, keyed per entry), and
 the ChatGPT path is WIRED: `ProviderAccountManager.startLogin` saves the new login into
 the repository, `getCredential` acquires an account per request (a 401 replay marks the
 rejected account invalid and acquires the next), and `logout` clears the entry's accounts.
-The settings `credential` is still written as a display mirror for the old single-account
-UI. **Remaining:** the account-list UI (the old section shows the mirror), and the
-in-turn 429 swap for accounts — the fork rotates per request, not inside a failing turn,
-so that is a design question, not a port.
+The settings `credential` is still written as a display mirror, and the provider tab now
+shows the real thing: one row per account (email, plan from the id_token's
+`chatgpt_plan_type`) with a per-row sign-out that deletes it, and the login row adds
+another account. Grok keeps its single-credential rows; the login states are shared
+through one helper.
+
+**Remaining:** the in-turn 429 swap — it already works through the rotation (each retry
+acquires the next account), and the per-account usage row (the fork shows usage per
+account; the tab still shows the entry's quota from the mirrored credential).
 
 ## What the fork has (file:line, read at 3f34f07)
 

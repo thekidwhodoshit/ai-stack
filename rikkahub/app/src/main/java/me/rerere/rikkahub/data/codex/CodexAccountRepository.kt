@@ -71,6 +71,7 @@ class CodexAccountRepository internal constructor(
             userId = identity.userId,
             name = identity.name,
             email = identity.email,
+            plan = identity.plan ?: existing?.plan,
             chatgptAccountId = identity.accountId,
             accessToken = token.accessToken,
             refreshToken = token.refreshToken

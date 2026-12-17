@@ -61,6 +61,7 @@ import me.rerere.rikkahub.ui.components.ai.longLabel
 import me.rerere.rikkahub.ui.components.ai.rememberProviderQuota
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupIcon
+import me.rerere.rikkahub.data.codex.CodexAccountRegistry
 import me.rerere.rikkahub.ui.components.ui.CardGroupScope
 import me.rerere.rikkahub.ui.components.ui.ConnectedChoiceButtons
 import me.rerere.rikkahub.ui.components.ui.ConnectedChoiceLabel
@@ -440,6 +441,59 @@ private fun ProviderConfigureOpenAI(
 
 // 账号类提供商：登录状态、用量和说明
 @Composable
+/**
+ * 登录状态行：设备码、等待授权、失败、或登录按钮。ChatGPT 的多账号列表和 Grok 的
+ * 单凭据分支共用这一段。
+ */
+@Composable
+private fun CardGroupScope.accountLoginItem(
+    provider: ProviderSetting.Account,
+    status: AccountLoginStatus?,
+    accountManager: ProviderAccountManager,
+    serviceName: String,
+    context: android.content.Context,
+) {
+    when {
+        status is AccountLoginStatus.DeviceCode -> {
+            item(
+                onClick = { CustomTabsOAuthAuthorizationLauncher.launch(context, status.verificationUrl) },
+                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
+                overlineContent = { Text(stringResource(R.string.setting_provider_page_device_code_hint)) },
+                supportingContent = { Text(stringResource(R.string.setting_provider_page_device_code_reopen)) },
+                headlineContent = {
+                    Text(
+                        text = status.userCode,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                        fontFamily = JetbrainsMono,
+                    )
+                },
+            )
+            item(
+                onClick = { accountManager.cancelLogin(provider.id) },
+                leadingContent = { CardGroupIcon(HugeIcons.Cancel01) },
+                headlineContent = { Text(stringResource(R.string.cancel)) },
+            )
+        }
+
+        status == AccountLoginStatus.Authorizing -> item(
+            onClick = { accountManager.cancelLogin(provider.id) },
+            leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
+            supportingContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization_desc)) },
+            headlineContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization)) },
+        )
+
+        else -> item(
+            onClick = { accountManager.startLogin(provider.id, context) },
+            leadingContent = { CardGroupIcon(HugeIcons.Login03) },
+            supportingContent = (status as? AccountLoginStatus.Failed)?.let { failed ->
+                { Text(failed.message, color = MaterialTheme.colorScheme.error) }
+            },
+            trailingContent = { Icon(HugeIcons.ArrowRight01, contentDescription = null) },
+            headlineContent = { Text(stringResource(R.string.setting_provider_page_sign_in_with, serviceName)) },
+        )
+    }
+}
+
 private fun ProviderConfigureAccount(
     provider: ProviderSetting.Account,
     onEdit: (provider: ProviderSetting) -> Unit,
@@ -459,7 +513,30 @@ private fun ProviderConfigureAccount(
     }
 
     CardGroup(title = { Text(stringResource(R.string.setting_provider_page_account)) }) {
-        if (credential != null) {
+        if (provider is ProviderSetting.ChatGPT) {
+            // 多账号：一行一个账号，行尾图标退出该账号；下面的登录行再加一个
+            val registry = koinInject<CodexAccountRegistry>()
+            val entry = remember(provider.id) { registry.forEntry(provider.id.toString()) }
+            val accounts by entry.accounts.collectAsStateWithLifecycle()
+            accounts.forEach { account ->
+                item(
+                    leadingContent = { CardGroupIcon(HugeIcons.UserCircle) },
+                    supportingContent = account.plan?.takeIf { it.isNotBlank() }?.let { plan ->
+                        { Text(ChatGPTAuth.planDisplayName(plan)) }
+                    },
+                    headlineContent = { Text(account.email.ifBlank { account.name }) },
+                    trailingContent = {
+                        IconButton(onClick = { scope.launch { entry.delete(account.id) } }) {
+                            Icon(
+                                icon = HugeIcons.Logout03,
+                                contentDescription = stringResource(R.string.setting_provider_page_sign_out),
+                            )
+                        }
+                    },
+                )
+            }
+            accountLoginItem(provider, status, accountManager, serviceName, context)
+        } else if (credential != null) {
             item(
                 leadingContent = { CardGroupIcon(HugeIcons.UserCircle) },
                 supportingContent = plan?.let { { Text(it) } },
@@ -476,42 +553,8 @@ private fun ProviderConfigureAccount(
                 },
                 headlineContent = { Text(stringResource(R.string.setting_provider_page_sign_out)) },
             )
-        } else if (status is AccountLoginStatus.DeviceCode) {
-            item(
-                onClick = { CustomTabsOAuthAuthorizationLauncher.launch(context, status.verificationUrl) },
-                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
-                overlineContent = { Text(stringResource(R.string.setting_provider_page_device_code_hint)) },
-                supportingContent = { Text(stringResource(R.string.setting_provider_page_device_code_reopen)) },
-                headlineContent = {
-                    Text(
-                        text = status.userCode,
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        fontFamily = JetbrainsMono,
-                    )
-                },
-            )
-            item(
-                onClick = { accountManager.cancelLogin(provider.id) },
-                leadingContent = { CardGroupIcon(HugeIcons.Cancel01) },
-                headlineContent = { Text(stringResource(R.string.cancel)) },
-            )
-        } else if (status == AccountLoginStatus.Authorizing) {
-            item(
-                onClick = { accountManager.cancelLogin(provider.id) },
-                leadingContent = { ContainedLoadingIndicator(modifier = Modifier.size(40.dp)) },
-                supportingContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization_desc)) },
-                headlineContent = { Text(stringResource(R.string.setting_provider_page_waiting_authorization)) },
-            )
         } else {
-            item(
-                onClick = { accountManager.startLogin(provider.id, context) },
-                leadingContent = { CardGroupIcon(HugeIcons.Login03) },
-                supportingContent = (status as? AccountLoginStatus.Failed)?.let { failed ->
-                    { Text(failed.message, color = MaterialTheme.colorScheme.error) }
-                },
-                trailingContent = { Icon(HugeIcons.ArrowRight01, contentDescription = null) },
-                headlineContent = { Text(stringResource(R.string.setting_provider_page_sign_in_with, serviceName)) },
-            )
+            accountLoginItem(provider, status, accountManager, serviceName, context)
         }
     }
 

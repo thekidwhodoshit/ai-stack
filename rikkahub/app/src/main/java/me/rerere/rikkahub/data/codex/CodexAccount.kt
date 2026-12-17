@@ -13,6 +13,8 @@ data class CodexAccount(
     val userId: String = "",
     val name: String,
     val email: String = "",
+    /** 计划类型（free/plus/pro...），只用于界面展示，来自 id_token 的 chatgpt_plan_type。 */
+    val plan: String? = null,
     val chatgptAccountId: String,
     val accessToken: String,
     val refreshToken: String,
