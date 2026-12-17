@@ -1,6 +1,7 @@
 package me.rerere.ai.util
 
 import android.content.Context
+import android.util.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -54,6 +55,7 @@ private class DefaultKeyRoulette : KeyRoulette {
 }
 
 private const val LRU_CACHE_FILE = "lru_key_roulette.json"
+private const val TAG = "KeyRoulette"
 private const val EXPIRE_DURATION_MS = 24 * 60 * 60 * 1000L // 1 天
 
 // 全局文件锁，防止多个 provider 实例并发读写同一文件
@@ -105,6 +107,8 @@ private class LruKeyRoulette(
 
             providerCache[selected] = (providerCache[selected] ?: KeyEntry()).copy(lastUsedAt = now)
             allCache[providerId] = providerCache
+            // 只记是哪个池子，不记 key 本身
+            Log.i(TAG, "key pick: ${if (selected in fallback) "fallback" else "primary"}")
 
             // 清理整个 provider 条目均已过期的记录
             allCache.entries.removeIf { (id, cache) ->

@@ -39,6 +39,7 @@ import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyInputMessage
+import me.rerere.ai.util.HttpException
 import me.rerere.ai.util.KeyRoulette
 import me.rerere.common.android.Logging
 import me.rerere.rikkahub.AppScope
@@ -746,6 +747,8 @@ class ChatService(
             val turn = requestFactory.createContext(settings, conversation)
             // failover: 同一个条目里连续换 key 的次数；换到下一个条目时清零
             var keyFailovers = 0
+            // 换过 key 之后还失败，错误里要带上这句话——界面里能直接看出它试过备用 key
+            var fallbackUsed = false
             senderName = if (turn.assistant.useAssistantAvatar) {
                 turn.assistant.name.ifEmpty { context.getString(R.string.assistant_page_default_assistant) }
             } else {
@@ -817,9 +820,15 @@ class ChatService(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
-                        // provider 失败：按 FAILOVER.md 的规则换 key 或换条目，别的错误原样抛出去。
+                        // provider 失败：按 FAILOVER.md 的规则换 key，别的错误原样抛出去。
                         // 失败的一步会从它开始时的消息重新合并，已经展示的半截回复不会被接上。
                         val decision = classifyFailover(e, nowMillis = System.currentTimeMillis())
+                        val status = (e as? HttpException)?.statusCode
+                        Log.w(
+                            TAG,
+                            "runTurn: failover step=${decision.step} status=$status " +
+                                "keyFailovers=$keyFailovers message=${e.message}"
+                        )
                         if (decision.step == FailoverStep.NONE) throw e
                         if (decision.step == FailoverStep.NEXT_KEY) {
                             val quarantined = keyRoulette.quarantine(
@@ -829,10 +838,14 @@ class ChatService(
                             )
                             if (quarantined != null && keyFailovers < MAX_KEY_FAILOVERS) {
                                 keyFailovers++
+                                fallbackUsed = true
                                 continue
                             }
                         }
                         // 没有 key 可换、或者换够了：把错误抛出去
+                        if (fallbackUsed) {
+                            throw IllegalStateException("${e.message} (fallback key was tried)", e)
+                        }
                         throw e
                     }
                     if (finishReason != AgentFinishReason.Paused) break
