@@ -24,6 +24,11 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.util.KeyRoulette
+import me.rerere.rikkahub.data.ai.DEFAULT_QUARANTINE_MILLIS
+import me.rerere.rikkahub.data.ai.FailoverStep
+import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
+import me.rerere.rikkahub.data.ai.classifyFailover
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.findModelById
@@ -360,34 +365,55 @@ internal fun createSubAgentDispatchTool(
             // Streamed: chunks keep the connection alive, so gateways cannot time out
             // an idle non-streaming call (the 504 class). CHILD_RETRY absorbs the
             // transient rest.
-            runAgent(
-                AgentRequest(
-                    provider = provider,
-                    providerSetting = worker.providerSetting,
-                    messages = messages,
-                    tools = servedTools,
-                    stream = true,
-                    maxSteps = profile.maxSteps.coerceIn(1, 256),
-                    retry = CHILD_RETRY,
-                ),
-                object : AgentHooks {
-                    // Parameter named to match AgentHooks.prepareStep - a mismatch compiles
-                    // but breaks any future named-argument call of the hook.
-                    override suspend fun prepareStep(messages: List<UIMessage>): StepRequest =
-                        StepRequest(
+            var keyFailovers = 0
+            while (true) {
+                final = null
+                reason = null
+                try {
+                    runAgent(
+                        AgentRequest(
+                            provider = provider,
+                            providerSetting = worker.providerSetting,
                             messages = messages,
-                            params = TextGenerationParams(
-                                model = worker.model,
-                                customHeaders = worker.model.customHeaders,
-                                customBody = worker.model.customBodies,
-                                reasoningLevel = profile.reasoning,
-                            ),
-                        )
-                },
-            ).collect { event ->
-                if (event is AgentEvent.Finished) {
-                    final = event.message
-                    reason = event.reason
+                            tools = servedTools,
+                            stream = true,
+                            maxSteps = profile.maxSteps.coerceIn(1, 256),
+                            retry = CHILD_RETRY,
+                        ),
+                        object : AgentHooks {
+                            // Parameter named to match AgentHooks.prepareStep - a mismatch compiles
+                            // but breaks any future named-argument call of the hook.
+                            override suspend fun prepareStep(messages: List<UIMessage>): StepRequest =
+                                StepRequest(
+                                    messages = messages,
+                                    params = TextGenerationParams(
+                                        model = worker.model,
+                                        customHeaders = worker.model.customHeaders,
+                                        customBody = worker.model.customBodies,
+                                        reasoningLevel = profile.reasoning,
+                                    ),
+                                )
+                        },
+                    ).collect { event ->
+                        if (event is AgentEvent.Finished) {
+                            final = event.message
+                            reason = event.reason
+                        }
+                    }
+                    break
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // 和聊天路径同一套规则：429 隔离这个 key 重跑一次，别的错误原样抛出去
+                    val decision = classifyFailover(e, nowMillis = System.currentTimeMillis())
+                    if (decision.step != FailoverStep.NEXT_KEY || keyFailovers >= MAX_KEY_FAILOVERS) throw e
+                    SubAgentSupport.keyRoulette.quarantine(
+                        providerId = worker.providerSetting.id.toString(),
+                        untilMillis = decision.quarantineUntil
+                            ?: System.currentTimeMillis() + DEFAULT_QUARANTINE_MILLIS,
+                    ) ?: throw e
+                    keyFailovers++
+                    Log.w(TAG, "dispatch: worker key quarantined, retrying (attempt $keyFailovers)")
                 }
             }
 
@@ -680,6 +706,8 @@ private object SubAgentSupport : KoinComponent {
     val providerManager: ProviderManager by lazy { get() }
     val mcpManager: McpManager by lazy { get() }
     val appContext: Context by lazy { get() }
+    // failover 的隔离写进 provider 轮询器自己的缓存文件，和聊天路径同一份
+    val keyRoulette: KeyRoulette by lazy { KeyRoulette.lru(appContext) }
     val workspaceRepository: WorkspaceRepository by lazy { get() }
     val backgroundShellManager: BackgroundShellManager by lazy { get() }
 

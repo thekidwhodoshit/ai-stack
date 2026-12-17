@@ -20,8 +20,12 @@ provider config shown when the switch is on, and a roulette pick that prefers he
 primary keys and only uses the fallback when every primary is quarantined. All other
 `next()` callers — listModels, quota, embeddings, images, the search module — keep the
 empty default and are untouched.
-**Remaining work:** the crew's wrapper (`SubAgentTools` calls `runAgent` directly), and
-the device checks none of this has had.
+**The crew's wrapper is in too** (2026-12-17): `SubAgentTools` runs the same loop —
+classify, quarantine the worker's key, retry once per key up to the same bound, rethrow on
+anything that is not a 429 — over the same roulette file, so a dispatch and a chat turn
+agree on which keys are sick.
+**Remaining:** the device checks none of this has had, and then multi-account OAuth (the
+plan is above; read the forks first).
 The facts were re-read from the code, not carried over from the backlog.
 
 ## The seam
