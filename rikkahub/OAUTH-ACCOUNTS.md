@@ -50,10 +50,12 @@ accounts and swap between them on a 402/429, the same way the API-key fallback d
 
 ## The adaptation
 
-1. **Storage.** A per-provider-type encrypted store, same construction as
-   `CodexCredentialStore` (AES/GCM + keystore key, `noBackupFilesDir`, atomic write). The
-   account list moves out of the settings JSON; the single `credential` field is migrated
-   into the store on first read and then ignored.
+1. **Storage.** A per-provider-ENTRY encrypted store (operator, 2026-12-17: "in one
+   chatgpt subscription tab there can be multiple accounts" — one ChatGPT tab holds its
+   own accounts, entries do not share). Same construction as `CodexCredentialStore`
+   (AES/GCM + keystore key, `noBackupFilesDir`, atomic write), with the file name keyed by
+   the entry id. The account list moves out of the settings JSON; the single `credential`
+   field is migrated into the store on first read and then ignored.
 2. **Repository.** Port `CodexAccountRepository` as the shape: list + `acquireAccount()`
    round-robin + per-account `usage` (fed by the existing `parseCodexUsage`) +
    `tokenStatus` + `enabled`. `AccountCredentialProvider` is implemented over it, so the
@@ -67,10 +69,9 @@ accounts and swap between them on a 402/429, the same way the API-key fallback d
 
 ## Open decisions
 
-- **Per provider type or per provider entry?** The fork keys the store per provider TYPE,
-  so every ChatGPT entry shares one account pool. Our entries are named per account
-  ("ChatGPT(main)"), and the operator wants several accounts in ONE tab — which the fork's
-  shape gives. Per-entry isolation is possible but needs the store keyed by entry id.
+- ~~**Per provider type or per provider entry?**~~ **DECIDED 2026-12-17: per entry.** The
+  fork keys the store per provider TYPE; we key it per provider ENTRY, so each ChatGPT tab
+  holds its own accounts and no two tabs share a pool.
 - What the swap does with usage: prefer the account with the most headroom, or strict
   round-robin like the fork? The fork is round-robin over available accounts.
 - Whether the free-plan account is excluded outright when `limitReached`, or tried and
