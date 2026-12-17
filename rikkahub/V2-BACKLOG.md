@@ -432,3 +432,14 @@ at commit `1fd2be5`; nothing here is carried over from an earlier reading.)*
   today, 24h expiry);
 - whether a cross-provider switch is allowed at all once a tool call is in the history, or
   only between turns.
+
+*(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is being
+built on the branch `feature/error-contract` (cut from `main` at `dfd3d67`), NOT merged.
+`HttpException` now carries `statusCode` and stays an `IllegalStateException`, so the old
+`error(...)` catch sites keep working; `parseErrorDetail()` takes the code; `fetchBody`
+throws it with the response code; OpenAIProvider's six non-2xx paths are converted. The
+remaining provider call sites are mechanical — `error("... ${response.code} ...")` becomes
+`throw HttpException("...", response.code)`, and `body.parseErrorDetail()` becomes
+`body.parseErrorDetail(response.code)` — and they are written up in `ERROR-CONTRACT.md`
+on that branch. Until a site is converted its failures carry no status, so the classifier
+must treat a missing status as "no failover", never as a guess.)*
