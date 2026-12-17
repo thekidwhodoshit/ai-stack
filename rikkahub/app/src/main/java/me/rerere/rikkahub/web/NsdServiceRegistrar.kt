@@ -114,6 +114,7 @@ class NsdServiceRegistrar(
         Log.i(TAG, "Service unregistered")
     }
 
+    @Suppress("DEPRECATION")
     private fun getLocalIpAddress(): InetAddress? {
         return try {
             val connectivityManager = context.applicationContext
@@ -121,6 +122,11 @@ class NsdServiceRegistrar(
             // WifiInfo.ipAddress 已废弃, 且在 API 31 以后没有定位权限时会被脱敏成 0,
             // 地址改从 Wi-Fi 网络的 LinkProperties 取。网络按传输方式挑, 所以答案仍然只来自
             // Wi-Fi; 只取 IPv4, 和旧的 int 地址是同一个地址。
+            // allNetworks 从 API 31 起被废弃, 警告在这里抑制掉, 原� 记着:
+            // 平台废弃它是� 为"反复调用没有状态通知", 而这里只在注册时读一次, 不是轮询;
+            // 平台建议的 registerNetworkCallback 会把取地址变成异步状态, 改变注册流程
+            // (第一次回调要等, 还得在 cleanup 里注销)。模块的 minSdk 是 26, 低版本上这个
+            // API 没有被废弃, 也没有被移除, 所以保留。
             val wifiNetwork = connectivityManager.allNetworks.firstOrNull { network ->
                 connectivityManager.getNetworkCapabilities(network)
                     ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true

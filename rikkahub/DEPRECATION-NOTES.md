@@ -5,17 +5,18 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-17):** the 354 build (`aistack/d8490b8`) is green, and its warnings
-section is the complete list — every module's warnings, not a truncated window. The noise
-bucket is closed and verified against that list. The platform/upstream list is closed in
-source, and the 361 build (`aistack/06e3144`, run 49918287082) is the check: its warnings
-section carries NO platform-deprecation warning at all — only the vendored
-material-color-utilities `!!` and the ai module's tool-part warnings. That build still
-failed to COMPILE, on the chat page's wide-screen check (below): the deprecation
-replacement dropped the px→dp conversion. Fixed in `8cf92b3`; the next build is the
-check. What is left is upstream code we don't touch (material-color-utilities' three
-`!!`) and the ai module's tool-part migration, which is rikkahub's own code but a shape
-change rather than a warning fix.
+**State (2026-12-17):** the 369 build (`aistack/9aa0d92`, run 49959449347) is GREEN and
+published — versionCode 369, versionName `3.4.0-9aa0d92`. Its warnings section is the
+complete list, and it carries three things: the vendored material-color-utilities `!!`
+(×3), the ai module's tool-part warnings (×6), and ONE platform site — the mDNS
+registrar's `allNetworks` (below). That site was invisible to the 361 build because the
+`:app` module failed to COMPILE there, and a module that fails never emits its warnings:
+the 361 log's nine `w:` lines are all from the `ai` module and none from
+`rikkahub/app/src`. The px→dp fix (`8cf92b3`) is what let the 369 build compile. The
+mDNS site is now suppressed with the reason recorded in the source (operator decision,
+2026-12-17); its own build is the check. What is left is upstream code we don't touch
+(material-color-utilities' three `!!`) and the ai module's tool-part migration, which is
+rikkahub's own code but a shape change rather than a warning fix.
 
 ## What is already done
 
@@ -345,6 +346,20 @@ Each entry names the replacement the platform itself points at, and what stays t
   (Wi-Fi only) and only IPv4 is taken, so the address is the same one the old int
   produced. The old path was redacted to 0 on API 31+ without location permission, so
   this also fixes that.
+- `app/.../web/NsdServiceRegistrar.kt:124` `ConnectivityManager.allNetworks` —
+  SUPPRESSED, with the reason recorded in the source (operator decision, 2026-12-17).
+  This is the line the mDNS fix above introduced. The platform deprecated
+  `getAllNetworks()` in API 31 for apps that poll it: "This method does not provide any
+  notification of network state changes, forcing apps to call it repeatedly. This is
+  inefficient and prone to race conditions." The objection does not apply here — the
+  call happens ONCE, when the mDNS service is registered, and the answer is baked into
+  `JmDNS.create(address, serviceName)` at that moment anyway. The platform's
+  replacement, `registerNetworkCallback`, would turn the lookup into asynchronous state
+  and change the registration path: the first callback would have to be awaited with a
+  bound (it never fires when Wi-Fi is off, where today's answer is "abort"), and the
+  callback would have to be unregistered on cleanup. The module's minSdk is 26, where
+  the API is not deprecated at all, and it is not removed. So: leave it, suppress it,
+  record why.
 - `app/.../utils/ContextUtil.kt:85` `unsafeCheckOpNoThrow` → `checkOpNoThrow`: the
   platform deprecated the "unsafe" name in API 36, and both return the mode without
   throwing, so the usage is the same and the API-level branch went away with it.

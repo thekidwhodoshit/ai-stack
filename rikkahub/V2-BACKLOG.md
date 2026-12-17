@@ -234,6 +234,19 @@ Agreed-but-not-built, ordered after item 4:
   `1100.dp` and the compiler reported `NONE_APPLICABLE` on `compareTo` at
   ChatPage.kt:160. Fixed in `8cf92b3` (px→dp through `LocalDensity`), pending the next
   build.)*
+  *(UPDATED 2026-12-17, later: the 369 build `aistack/9aa0d92` (run 49959449347) is GREEN
+  and published — versionCode 369. Its warnings section carries the material-color-utilities
+  `!!` ×3, the ai module's tool-part warnings ×6, and one platform site the failed 361
+  build had hidden: the mDNS registrar's `ConnectivityManager.allNetworks` (the `:app`
+  module failed to compile there, and a module that fails never emits its warnings — the
+  361 log's nine `w:` lines are all from the `ai` module and none from
+  `rikkahub/app/src`). The operator's decision on that site (2026-12-17): leave it and
+  suppress it, with the reason recorded in the source. The platform deprecated
+  `getAllNetworks()` in API 31 for apps that poll it; this call happens once, at mDNS
+  registration, and the address is bound into `JmDNS.create(address, serviceName)` at
+  that moment anyway. The platform's `registerNetworkCallback` replacement would make
+  the lookup asynchronous and change the registration path, and the module's minSdk is
+  26, where the API is not deprecated and not removed. Its own build is the check.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
