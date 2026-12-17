@@ -51,11 +51,12 @@ facts were re-read from the code, not carried over from the backlog.
   single `credential: OAuthCredential?`, so multi-account means a list, or a token store
   keyed by (provider, account)). Each credential needs a health state: healthy /
   rate-limited until <time> / needs re-auth.
-- **Model layer (at the assistant and the sub-agent).** An ordered list of model ids the
-  request falls back through. `Assistant.chatModelId` and `SubAgentProfile.modelId` are
-  the anchors (both `Uuid?`, null = the global default). A model id already spans
-  providers, so this layer is what expresses "same model, different provider", which the
-  provider tab structurally cannot.
+- **Model layer (at the provider entry).** One switch per provider entry — "this entry
+  may fail over" — and the target is DERIVED: the next enabled entry in
+  `settings.providers` order whose model list contains the same model API id
+  (`Model.modelId`). That is the operator's actual workaround today (registering the same
+  provider twice and pointing assistants at each), expressed as one switch instead of a
+  per-assistant list.
 
 ## The shape: stay inside the app's existing code (operator, 2026-12-17)
 
@@ -79,17 +80,21 @@ The credential layer extends what the app already has; it does not add a second 
 - **Accounts stay single-credential.** `ProviderSetting.Account` keeps its one
   `OAuthCredential?`, the 401 refresh stays where it is, and account providers fail over
   through the MODEL layer only. No multi-account, no token-store rework.
-- **The model layer is ONE fallback id, not a list.** `Assistant.chatModelId` and
-  `SubAgentProfile.modelId` are single `Uuid?` today; the closest change is one more
-  `fallbackModelId: Uuid?` beside each, filled by the same model picker in the same
-  place. A list is the sketch's shape, but it needs a list editor and ordering UI — the
-  largest single change in the whole design — and one fallback already covers the case
-  the failover exists for: the primary is limited or dead, use the other entry. A list,
-  if wanted, is a later deliberate step, not the first build.
+- **The model layer is a switch on the provider entry, and the target is derived**
+  (operator, 2026-12-17 — this replaces the per-assistant fallback id an earlier revision
+  of this note carried). Each provider entry gets one `fallbackEnabled: Boolean` and one
+  switch row next to the existing `enabled` switch in the provider tab. When an entry's
+  request fails with a failover status and the switch is on, the target is the next
+  ENABLED entry in `settings.providers` order whose model list contains the same model
+  API id (`Model.modelId`) — "the same model on another provider", which is the way the
+  operator already works around limits today. The assistant and the sub-agent need no new
+  fields; the two `fallbackModelId` fields added in `f596d77` are to be REMOVED when the
+  switch lands (nothing reads them, and the settings JSON ignores unknown keys, so
+  removal is safe).
 
 What this rules out, deliberately: a second health store and its dependency, a
 credential-list data class on `ProviderSetting`, per-key editing UI, multi-account OAuth,
-and a fallback-list editor.
+a fallback-list editor, and a per-assistant fallback model field.
 
 ## The rules (operator, 2026-12-15; amended 2026-12-17)
 
@@ -130,16 +135,17 @@ and a fallback-list editor.
 
 ## Build order
 
-1. **The data model.** The credential list on the provider entry with its health state,
-   and the ordered fallback model list on the assistant and on the sub-agent profile.
-   Settings only — no behaviour yet.
+1. **The data model.** The credential health state (in source: `KeyEntry` +
+   `quarantine()`), and the provider entry's `fallbackEnabled` switch — which replaces the
+   two `fallbackModelId` fields that were in source for one day. Settings only.
 2. **The classifier.** One piece that takes the failure and returns the action: no
-   failover / next credential / next model, plus the health update that goes with it.
+   failover / next credential / next provider, plus the health update that goes with it.
    Pure and testable, no UI.
 3. **The app loop.** `ChatService.runTurn` and the crew's path call the classifier and
-   rebuild the request. The ai module stays stateless.
-4. **The UI.** The provider page's Accounts/Keys section, and a fallback list editor next
-   to the model picker on the assistant and on the sub-agent profile.
+   rebuild the request: quarantine the key on 429/401, then the derived next entry on 403
+   or when the key layer is exhausted. The ai module stays stateless.
+4. **Nothing else.** The switch in step 1 is the whole UI — the model layer needs no
+   picker and no editor.
 
 Each step is its own build.
 

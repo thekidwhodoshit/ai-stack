@@ -559,20 +559,21 @@ duplicated (the key list in `KeyRoulette`, the one-shot 401 refresh in the accou
 client's okhttp `Authenticator`, the network-only retry in `RetryPolicy`), the two
 layers, the operator's routing rules, the three risks the design exposed, and a
 four-step build order where each step is its own build.)*
-*(DECIDED 2026-12-17, the shape — REVISED the same day, operator: stay inside the app's
-existing code and change it as little as possible. The `apiKey` string IS the credential
-list; the health state goes into the roulette's OWN cache file
+*(DECIDED 2026-12-17, the shape — revised twice the same day, operator: stay inside the
+app's existing code and change it as little as possible. The `apiKey` string IS the
+credential list; the health state goes into the roulette's OWN cache file
 (`cacheDir/lru_key_roulette.json`), whose entry grows from `lastUsedAt` to
 `KeyEntry(lastUsedAt, quarantinedUntil?)` — the file is a cache, so a format change just
 resets the rotation order and needs no migration. The pick skips live quarantines and,
 when all keys are quarantined, takes the one that ends first so a request still goes out.
-Which key failed is the roulette's last pick. Accounts stay single-credential and fail
-over through the model layer only. The model layer is ONE `fallbackModelId: Uuid?` beside
-the existing single id on the assistant and on the sub-agent profile, filled by the same
-model picker — a list would need a list editor and ordering UI, the largest single change
-in the design, so it is a later step if wanted. The first version of this decision put the
-health state in the common cache; the operator asked for what is closest to the app
-instead, and the roulette's own file is closer.)*
+Which key failed is the roulette's last pick. Accounts stay single-credential and fail over
+through the model layer only. The MODEL layer is a per-provider `fallbackEnabled` switch in
+the provider tab, with the target derived: the next enabled entry serving the same model
+API id (`Model.modelId`), in `settings.providers` order. No per-assistant list and no
+per-assistant field — the two `fallbackModelId` fields added in `f596d77` are to be
+removed when the switch lands. Both revisions came from the operator pushing for the
+closest, smallest shape: first from a second health store to the roulette's own file, then
+from a per-assistant fallback field to a provider-tab switch.)*
 *(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is MERGED into
 `main` (merge commit `692a425`; the conversion was committed as `6a2a5da` on
 `feature/error-contract`, cut from `main` at `dfd3d67`, and that branch is retired — the
