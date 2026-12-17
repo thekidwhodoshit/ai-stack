@@ -8,8 +8,14 @@ accounts and swap between them on a 402/429, the same way the API-key fallback d
 compiles: `data/codex/CodexAccount.kt` (models), `CodexJson.kt` (identity + usage
 parsers), `CodexCredentialStore.kt` (encrypted, keyed per entry), and
 `CodexAccountRepository.kt` (list, round-robin acquire, refresh, usage fetch) plus
-`CodexAccountRegistry` (one repository per entry). Nothing reads them yet — no DI
-registration, no UI, no migration. Next: the wiring.
+`CodexAccountRegistry` (one repository per entry). The registry is registered in DI, and
+the ChatGPT path is WIRED: `ProviderAccountManager.startLogin` saves the new login into
+the repository, `getCredential` acquires an account per request (a 401 replay marks the
+rejected account invalid and acquires the next), and `logout` clears the entry's accounts.
+The settings `credential` is still written as a display mirror for the old single-account
+UI. **Remaining:** the account-list UI (the old section shows the mirror), and the
+in-turn 429 swap for accounts — the fork rotates per request, not inside a failing turn,
+so that is a design question, not a port.
 
 ## What the fork has (file:line, read at 3f34f07)
 

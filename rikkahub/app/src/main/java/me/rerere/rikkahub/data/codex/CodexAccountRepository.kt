@@ -13,6 +13,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.common.http.await
+import me.rerere.oauth.OAuthHttpClient
 import me.rerere.rikkahub.data.ai.account.ChatGPTAuth
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
@@ -51,11 +52,9 @@ class CodexAccountRepository internal constructor(
     private val _accounts = MutableStateFlow(state.accounts)
     val accounts: StateFlow<List<CodexAccount>> = _accounts.asStateFlow()
 
-    suspend fun saveLogin(tokenJson: String): CodexAccount = mutex.withLock {
-        val token = json.parseToJsonElement(tokenJson).jsonObject
+    suspend fun saveLogin(token: OAuthHttpClient.TokenResponse): CodexAccount = mutex.withLock {
         val identity = parseCodexIdentity(
-            idToken = token["id_token"]?.jsonPrimitive?.contentOrNull
-                ?: error("Missing ID token"),
+            idToken = token.idToken ?: error("Missing ID token"),
             json = json,
         )
         val now = System.currentTimeMillis()
@@ -73,14 +72,11 @@ class CodexAccountRepository internal constructor(
             name = identity.name,
             email = identity.email,
             chatgptAccountId = identity.accountId,
-            accessToken = token["access_token"]?.jsonPrimitive?.contentOrNull
-                ?: error("Missing access token"),
-            refreshToken = token["refresh_token"]?.jsonPrimitive?.contentOrNull
+            accessToken = token.accessToken,
+            refreshToken = token.refreshToken
                 ?: existing?.refreshToken
                 ?: error("Missing refresh token"),
-            expiresAt = now + (
-                token["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L
-                ) * 1000,
+            expiresAt = now + (token.expiresIn ?: 3600L) * 1000,
             enabled = existing?.enabled ?: true,
             tokenStatus = CodexTokenStatus.AVAILABLE,
             usage = existing?.usage,
@@ -121,6 +117,11 @@ class CodexAccountRepository internal constructor(
 
     suspend fun markInvalid(accountId: String) = mutex.withLock {
         replaceAccount(accountId) { it.copy(tokenStatus = CodexTokenStatus.INVALID) }
+    }
+
+    /** 清空这个条目的所有账号（退出登录时用）。 */
+    suspend fun deleteAll() = mutex.withLock {
+        updateState(CodexAccountState())
     }
 
     suspend fun delete(accountId: String) = mutex.withLock {

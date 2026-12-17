@@ -24,6 +24,8 @@ import me.rerere.oauth.CustomTabsOAuthAuthorizationLauncher
 import me.rerere.oauth.OAuthHttpClient
 import me.rerere.oauth.OAuthLoopbackCallbackServer
 import me.rerere.rikkahub.AppScope
+import me.rerere.rikkahub.data.codex.CodexAccount
+import me.rerere.rikkahub.data.codex.CodexAccountRegistry
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.utils.JsonInstant
 import okhttp3.OkHttpClient
@@ -33,6 +35,15 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 
 private const val TAG = "ProviderAccountManager"
+
+/** 账号仓库里的账号 → provider 层要的凭据。 */
+private fun CodexAccount.toCredential() = OAuthCredential(
+    accessToken = accessToken,
+    refreshToken = refreshToken,
+    expiresAt = expiresAt,
+    accountId = chatgptAccountId,
+    email = email,
+)
 
 // 与 Codex CLI 一致：access token 过期前 5 分钟内就刷新
 private const val TOKEN_REFRESH_LEEWAY_MS = 5 * 60_000L
@@ -56,6 +67,7 @@ class ProviderAccountManager(
     private val settingsStore: SettingsStore,
     private val appScope: AppScope,
     private val client: OkHttpClient,
+    private val accounts: CodexAccountRegistry,
 ) : AccountCredentialProvider {
     // 走应用的 OkHttpClient，授权和刷新请求也能用上设置里的代理
     private val oauthClient = OAuthHttpClient(client)
@@ -77,7 +89,7 @@ class ProviderAccountManager(
         val job = appScope.launch {
             try {
                 val credential = when (provider) {
-                    is ProviderSetting.ChatGPT -> loginChatGPT(context.applicationContext)
+                    is ProviderSetting.ChatGPT -> loginChatGPT(providerId, context.applicationContext)
                     is ProviderSetting.Grok -> loginGrok(providerId, context.applicationContext)
                 }
                 persistCredential(providerId, credential)
@@ -103,6 +115,9 @@ class ProviderAccountManager(
 
     suspend fun logout(providerId: Uuid) {
         cancelLogin(providerId)
+        if (findAccount(providerId) is ProviderSetting.ChatGPT) {
+            accounts.forEntry(providerId.toString()).deleteAll()
+        }
         persistCredential(providerId, null)
     }
 
@@ -114,6 +129,16 @@ class ProviderAccountManager(
         setting: ProviderSetting.Account,
         rejectedAccessToken: String?,
     ): OAuthCredential {
+        // ChatGPT 走多账号仓库：每次请求拿一个可用账号；401 重放时把被拒的那个标死再换下一个。
+        if (setting is ProviderSetting.ChatGPT) {
+            val repository = accounts.forEntry(setting.id.toString())
+            if (rejectedAccessToken != null) {
+                repository.accounts.value
+                    .firstOrNull { it.accessToken == rejectedAccessToken }
+                    ?.let { repository.markInvalid(it.id) }
+            }
+            return repository.acquireAccount().toCredential()
+        }
         // 绝大多数请求的 token 都还有效，直接返回，不用切线程排队拿锁
         findAccount(setting.id)?.credential
             ?.takeUnless { it.needsRefresh(rejectedAccessToken) }
@@ -166,7 +191,7 @@ class ProviderAccountManager(
         }
     }
 
-    private suspend fun loginChatGPT(context: Context): OAuthCredential =
+    private suspend fun loginChatGPT(providerId: Uuid, context: Context): OAuthCredential =
         withContext(Dispatchers.IO) {
             val pkce = oauthClient.generatePkce()
             val state = oauthClient.generateState()
@@ -197,6 +222,8 @@ class ProviderAccountManager(
                         redirectUri = session.redirectUri,
                     )
                 )
+                // 账号进多账号仓库；设置里的 credential 只留给旧界面显示（镜像）
+                accounts.forEntry(providerId.toString()).saveLogin(token)
                 ChatGPTAuth.toCredential(token, previous = null)
             } finally {
                 withContext(NonCancellable) { session.close() }

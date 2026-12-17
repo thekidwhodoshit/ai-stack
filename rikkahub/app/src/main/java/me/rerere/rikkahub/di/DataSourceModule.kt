@@ -254,6 +254,7 @@ val dataSourceModule = module {
             settingsStore = get(),
             appScope = get(),
             client = get(),
+            accounts = get(),
         )
     }
 
