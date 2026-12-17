@@ -10,6 +10,12 @@ Small record of agreed-but-not-built work, newest thinking at the bottom.
 > original wording; where they say "patch fragment", read "source file under
 > rikkahub/app".
 
+> STATUS 2026-12-17: the workspace is PRoot, and PRoot is a full Linux userland — anything
+> a Linux userland can do is NOT built into the app. The agent installs what it needs with
+> apk and runs it through `workspace_shell`. That retired the app-side sync tools, the
+> auto-sync, the Termux third backend, the repo-as-durable-memory and the app-side file
+> index. `WORKSPACE-DESIGN.md` holds what stands and what was dropped.
+
 ## 1. Sub-agent configuration UI (operator request, 2026-12-12) — CLOSED
 
 v1 has no settings surface: the dispatch tool is unconditional, the sub's system prompt
@@ -147,6 +153,16 @@ online sources through sub-agent retrieval.
 *(STATUS 2026-12-14: slice 1 kickoff DEFERRED by the operator — RAG is not being built
 right now. The recorded plan above stays the plan of record; file-backed, no decision
 pending, just a go.)*
+
+*(SUPERSEDED 2026-12-17 — the operator's standing rule: the workspace is PRoot, and
+anything a Linux userland can do is not built into the app. So slice 1's file-backed
+collection store and its keyword-scoring index are DROPPED — keyword search over a corpus
+is `rg` (or `grep`) run in the workspace through the backend. What stays app-side is what
+PRoot cannot do: the collection/grant model (named corpora, per-assistant grants, the
+`search_docs` tool) and the shell-out that runs the search. Vector recall still needs an
+embeddings client the ai module does not have, so slice 1 stays keyword-only either way.
+The repo-as-durable-memory plan is dropped too — the app's own per-assistant memory
+stays. The item stays DEFERRED; see `WORKSPACE-DESIGN.md`.)*
 
 ## 4. Sub Assistants UI restructure (operator request, 2026-12-14) — CLOSED
 
