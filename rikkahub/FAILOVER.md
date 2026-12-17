@@ -4,10 +4,13 @@ Work order for step 2 of V2-BACKLOG item 7. Step 1 (the error contract) is done 
 merged: `HttpException` carries the status code.
 
 **State (2026-12-17):** the design below was read off the source at `main` (240c335).
-Build step 1 (the data model) is in source: the roulette's `KeyEntry` health schema and
-`quarantine()`, and `fallbackModelId` on the assistant and on the sub-agent profile —
-in the tree, not built yet, and not wired to any behaviour. Steps 2-4 are below. The
-facts were re-read from the code, not carried over from the backlog.
+Build step 1 is in source (the roulette's `KeyEntry` health schema and `quarantine()`, and
+the per-provider `fallbackEnabled` switch) and was verified by the 395 build. The switch
+is OPT-IN: it defaults OFF. Build step 2, the classifier, is in source:
+`app/.../data/ai/FailoverClassifier.kt` and its unit test — compiled, not wired to the
+loop, and note that the build compiles tests but does not run them, so the classifier is
+compile-verified only. Step 3 is the loop. The facts were re-read from the code, not
+carried over from the backlog.
 
 ## The seam
 

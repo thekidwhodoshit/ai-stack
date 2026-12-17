@@ -92,7 +92,7 @@ sealed class ProviderSetting {
     data class OpenAI(
         override var id: Uuid = Uuid.random(),
         override var enabled: Boolean = true,
-        override val fallbackEnabled: Boolean = true,
+        override val fallbackEnabled: Boolean = false,
         override var name: String = "OpenAI",
         override var models: List<Model> = emptyList(),
         override val quotaQuery: QuotaQuery = QuotaQuery(),
@@ -139,7 +139,7 @@ sealed class ProviderSetting {
     data class Google(
         override var id: Uuid = Uuid.random(),
         override var enabled: Boolean = true,
-        override val fallbackEnabled: Boolean = true,
+        override val fallbackEnabled: Boolean = false,
         override var name: String = "Google",
         override var models: List<Model> = emptyList(),
         override val quotaQuery: QuotaQuery =
@@ -190,7 +190,7 @@ sealed class ProviderSetting {
     data class Claude(
         override var id: Uuid = Uuid.random(),
         override var enabled: Boolean = true,
-        override val fallbackEnabled: Boolean = true,
+        override val fallbackEnabled: Boolean = false,
         override var name: String = "Claude",
         override var models: List<Model> = emptyList(),
         override val quotaQuery: QuotaQuery = QuotaQuery(headers = listOf(CustomHeader("x-api-key", "{{apiKey}}"))),
@@ -261,7 +261,7 @@ sealed class ProviderSetting {
     data class ChatGPT(
         override val id: Uuid = Uuid.random(),
         override val enabled: Boolean = true,
-        override val fallbackEnabled: Boolean = true,
+        override val fallbackEnabled: Boolean = false,
         override val name: String = "ChatGPT",
         override val models: List<Model> = emptyList(),
         override val customHeaders: List<CustomHeader> = emptyList(),
@@ -302,7 +302,7 @@ sealed class ProviderSetting {
     data class Grok(
         override val id: Uuid = Uuid.random(),
         override val enabled: Boolean = true,
-        override val fallbackEnabled: Boolean = true,
+        override val fallbackEnabled: Boolean = false,
         override val name: String = "Grok",
         override val models: List<Model> = emptyList(),
         override val customHeaders: List<CustomHeader> = emptyList(),
