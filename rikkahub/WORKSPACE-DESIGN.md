@@ -1,7 +1,44 @@
 # Workspace transports, GitHub, and the local corpus — design
 
-Working design (operator direction, 2026-12-15). Everything under "verified" was read from
-the source at commit `bf4b8e9`; everything else is proposal or open question.
+Working design (operator direction, 2026-12-15; revised 2026-12-17). Everything under
+"verified" was read from the source; everything else is proposal or open question.
+
+## What changed on 2026-12-17 (operator)
+
+The operator's read: **the workspace is PRoot, and PRoot can install gh, ssh and the rest
+of the toolchain — so the app does not need to build a sync feature at all.** Verified in
+the source at commit `9aa0d92`:
+
+- PRoot runs the REAL rootfs, not a copy: `ProotShellRunner.prootArgs` is
+  `-r linuxDir -b filesDir:/workspace`, so `apk add` writes into the app's own storage and
+  survives. `RootfsPatcher` already rewrites `/etc/resolv.conf`, `/etc/hosts`, `/etc/group`
+  and chmods `/root` on every command — the app assumes the rootfs is writable.
+- The app already has an interactive terminal in the workspace
+  (`ProotShellRunner.terminalLaunch`, `USER=root`, `HOME` = the rootfs home), so
+  `gh auth login`'s device flow is something the operator does in-app;
+  `WorkspaceDetailVM.executeTerminalCommand` is a one-shot command box for the same thing.
+- The file browser reaches the whole rootfs: `WorkspaceStorageArea.LINUX` maps to
+  `/<path>`, so SSH keys and `~/.config/gh` can be dropped in as files.
+- The image is operator-chosen at install time (`WorkspaceDetailVM.installRootfs(url)`), so
+  whether `apk add gh` works depends on the image's package manager and repositories — an
+  Alpine minirootfs carries apk but only busybox; `git` and `openssh-client` are in main
+  and `gh` is in community.
+
+**Decisions (operator, 2026-12-17):**
+
+- **No app-side sync.** `sync_pull()` / `sync_push()` as structured tools are DROPPED, and
+  so is the auto-sync (commit on save, debounced push). `git` / `gh` run in the workspace
+  and the model calls them through `workspace_shell` — an app-side sync tool would be a
+  second, worse implementation of `git pull` / `git push`.
+- **The repo IS the two-way sync.** Two-way state = the workspace's own git repo plus a
+  remote; the agent pulls and pushes it. Nothing in the app has to move data.
+- **Conflict policy unchanged:** stop and surface. The model never force-pushes and never
+  auto-resolves a conflict — it reports the conflicted files and stops.
+- **Default backend: PRoot.** Termux stays a proposal but is off the critical path — apk
+  already provides git/gh/ssh inside PRoot, so there is no need for a second app to install.
+
+**Still open:** whether the app bootstraps the toolchain after a rootfs install, and
+whether the app writes its notes back into the repo (the durable-memory question).
 
 ## What already exists (verified)
 
@@ -9,7 +46,7 @@ the source at commit `bf4b8e9`; everything else is proposal or open question.
 
 - **`WorkspaceBackend`** — the transport contract: `listFiles` / `readText` / `writeText` /
   `importFile` / `deleteFile` per storage area, plus `executeCommand(command, cwd,
-  timeoutMillis, stdin) → WorkspaceCommandResult` and `startBackgroundCommand(...)`.
+  timeoutMillis) → WorkspaceCommandResult` and `startBackgroundCommand(...)`.
   Two members matter for this design:
   - `localFile(area, path)` / `localAbsoluteFile(path)` are documented to return **null**
     when the environment has no host-side files ("没有本地落点的环境返回 null"). The
@@ -41,7 +78,14 @@ transport" are different plans:
 | Where the files live | the app's own storage | Termux's sandbox — invisible to the app except through the channel |
 | Credentials (gh auth) | on the device, app-side | on the device, in Termux |
 
-## Proposal: add Termux as a third backend, do not replace the local one
+*(2026-12-17: `gh` IS in Alpine's community repository — the row above predates that
+check. Either way both columns end up able to install it, which is what removed the
+Termux dependency from the critical path.)*
+
+## Termux as a third backend — proposal, off the critical path
+
+Not needed for git/gh/ssh: apk inside PRoot already provides them. Kept here as the
+option for anything that needs a package ecosystem PRoot cannot match.
 
 `TermuxWorkspaceBackend : WorkspaceBackend`, talking to the **Termux:API JSON-RPC server**
 (the `com.termux.api` add-on, loopback socket, default 127.0.0.1:8787):
@@ -76,25 +120,25 @@ should come from `git` and `gh` running where the repo already lives, using that
 own credentials. No app-side GitHub token, no GitHub API client, no MCP server required for
 repo work.
 
-The missing piece is not the transport (it exists) but the **interface**: a small set of
-structured intents over the backend, so the model does not hand-write shell:
-
-- `sync_pull()` / `sync_push()` — the two-way git sync (commit on save, pull with merge,
-  push on a debounce).
-- `open_pr(title, body, base, head)` — maps to `gh pr create`.
-- `pr_status()` / `run_status()` — maps to `gh pr checks` / `gh run list`, output streamed
-  back through the existing background-command path.
+**There is no app-side interface layer for it (operator, 2026-12-17).** The earlier
+proposal — a small set of structured intents (`sync_pull()`, `sync_push()`, `open_pr()`,
+`pr_status()`) so the model does not hand-write shell — is DROPPED. `git pull`,
+`git push`, `gh pr create`, `gh pr checks` are shell commands the model runs through
+`workspace_shell`, in the workspace, with that machine's own credentials. Structured
+intents would only save tokens, at the cost of a second implementation to keep in step
+with git's own semantics.
 
 **Conflicts are the hard part and must not be papered over.** Push is additive and mostly
-safe; pull can conflict. The policy proposal: the app commits locally, pulls with a merge,
-and **stops** on conflict, surfacing it to the operator or the agent. Auto-resolving is
-where work gets lost. Never force-push.
+safe; pull can conflict. The policy: the model commits locally, pulls with a merge, and
+**stops** on conflict, surfacing it to the operator or the agent. Auto-resolving is where
+work gets lost. Never force-push. The app does not need to enforce this — it is the
+model's behaviour, and the operator sees the result.
 
 ## RAG: the corpus is the workspace, so the index is disposable
 
-The RAG item (V2-BACKLOG item 3) does not need a separate ingestion path: the corpus is
-the workspace's files, read through `WorkspaceBackend.readText` — transport-agnostic, so it
-works the same over PRoot, Termux or SSH.
+The RAG item (V2-BACKLOG item 3) does not need a separate ingestion path: the corpus
+is the workspace's files, read through `WorkspaceBackend.readText` — transport-agnostic, so
+it works the same over PRoot, Termux or SSH.
 
 - One collection per project/workspace; the file-backed store (one JSON per collection under
   `filesDir/rag/`) and keyword scoring in slice 1 stay as planned.
@@ -110,23 +154,33 @@ works the same over PRoot, Termux or SSH.
 **The strongest version of "2-way"**: the repo becomes the durable, git-versioned memory
 (markdown notes under something like `.aistack/`), and the collection store is a derived
 cache that can be deleted and rebuilt. The existing per-assistant auto-consolidated memory
-stays as short-range recall. This needs the operator's decision, because it changes what
-the app writes and where.
+stays as short-range recall. This still needs the operator's decision, because it changes
+what the app writes and where.
 
 ## Open decisions
 
-1. **Rootfs contents.** Which image and package set for the PRoot backend, and can `apk`
-   install into it? (Determines whether `gh` is ever available without Termux.)
-2. **Default local backend.** PRoot (hermetic, no external app) or Termux (the real
-   toolbox, needs the operator to install and keep it alive)? Probably: Termux for
-   "vibe coding" projects, PRoot for hermetic ones.
+1. ~~**Rootfs contents.**~~ Mostly settled by the 2026-12-17 pivot: apk inside PRoot is
+   the package manager, and the toolchain (`git`, `gh`, `openssh-client`) is installable.
+   What is left is whether the APP installs it (see 7) or the operator does.
+2. ~~**Default local backend.**~~ **DECIDED 2026-12-17: PRoot.** Termux is not needed for
+   git/gh/ssh — apk already provides them, and the operator does not want a second app to
+   install.
 3. **Approval roots over Termux.** `writableRoots` / `approvalRoots` are enforced by the
    app against paths it can resolve; over Termux the app can only resolve paths *through*
-   the channel. What does "requires approval" mean for a file the app cannot stat?
-4. **Where the gh credentials live** — `gh auth login` on the device (Termux or the
-   rootfs), per workspace, or a single device-wide login.
-5. **Conflict policy** for the two-way sync (proposal above: stop and surface).
-6. **Does the app write notes back into the repo?** (The durable-memory question.)
+   the channel. What does "requires approval" mean for a file the app cannot stat? (Only
+   matters if Termux comes back.)
+4. **Where the gh credentials live** — `gh auth login` on the device (in the workspace
+   terminal), per workspace, or a single device-wide login. The app needs no code either
+   way; the terminal and the LINUX file area already reach the rootfs home.
+5. ~~**Conflict policy.**~~ **DECIDED 2026-12-17: stop and surface.** Never force-push,
+   never auto-resolve. The model reports the conflicted files and stops.
+6. **Does the app write notes back into the repo?** (The durable-memory question — the
+   strongest version of "2-way". Still open: it changes what the app writes and where.)
+7. **Who installs the toolchain.** Options: (a) the app runs
+   `apk add --no-cache git openssh-client gh` right after a rootfs install — one verifiable
+   change, but it assumes an Alpine image with the community repository enabled, and the
+   image URL is operator-chosen; (b) the operator runs it once in the workspace terminal;
+   (c) the agent runs it when it needs git. Not yet decided.
 
 ## Also worth knowing
 
