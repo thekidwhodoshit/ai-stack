@@ -143,7 +143,8 @@ class CodexAccountRepository internal constructor(
 
     suspend fun refreshAll() {
         accounts.value.forEach { account ->
-            runCatching { refreshAccount(account.id) }
+            // 刷新失败只记日志，不打断其它账号；结果丢弃要写明，编译器才不报未使用的返回值
+            runCatching { refreshAccount(account.id) }.let { }
         }
     }
 
