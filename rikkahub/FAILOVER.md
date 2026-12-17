@@ -9,14 +9,16 @@ the per-provider `fallbackEnabled` switch) and was verified by the 395 build. Th
 is OPT-IN: it defaults OFF. Build step 2, the classifier, is in source:
 `app/.../data/ai/FailoverClassifier.kt` and its unit test — compiled, not wired to the
 loop, and note that the build compiles tests but does not run them, so the classifier is
-compile-verified only. Build step 3 is wired for the CHAT path, in source and not built
-yet: `ChatService.runTurn`'s existing `while (true)` loop now catches a failed run, asks
-the classifier, quarantines the key and continues with the same request, or rebuilds the
-turn against the next entry and continues — with the key swaps bounded by
-`MAX_KEY_FAILOVERS` (2) so a single-key entry cannot loop, and `fallbackTurn` walking
-forward only. The crew's path (`SubAgentTools`) is the remaining half of step 3: it calls
-`runAgent` directly and needs the same wrapper. The facts were re-read from the code, not
-carried over from the backlog.
+compile-verified only. Build step 3 is wired for the CHAT path: `ChatService.runTurn`'s
+existing `while (true)` loop catches a failed run, asks the classifier, quarantines the
+key and continues with the same request — bounded by `MAX_KEY_FAILOVERS` (2) so a
+single-key entry cannot loop. The classifier now answers `NONE` for 401/403 (a wrong key
+fails), and the cross-entry walk was removed with it.
+**Remaining work:** the fallback KEY field — `fallbackApiKey` on the three `ApiKey`
+variants, a second secret field in the provider config shown when the switch is on, and a
+roulette pick that prefers the primary and uses the fallback last; the crew's wrapper
+(`SubAgentTools` calls `runAgent` directly); and the device checks none of this has had.
+The facts were re-read from the code, not carried over from the backlog.
 
 ## The seam
 
@@ -129,20 +131,21 @@ What this changes in the code that is already in the tree:
   inert until it is flipped; the next change replaces it with the key field.
 - Accounts have no key field, so the switch is hidden for account providers.
 
-Open semantics the corrected shape exposes: what 403 does now that the fallback is a key
-on the same entry (the old rule was "advance without burning a credential"; with no entry
-to advance to, the sensible answer is "use the fallback key without quarantining").
+403 is settled: it fails (operator, 2026-12-17). Only rate limits fail over, so the
+fallback key means "the quota ran out, use the other one", not "something is wrong, hide
+it". The cross-entry walk (`fallbackTurn`) and the classifier's `NEXT_PROVIDER` answer
+were removed the same day, before either shipped in a build that could be turned on.
 
-## The rules (operator, 2026-12-15; amended 2026-12-17)
+## The rules (operator, 2026-12-15; amended twice on 2026-12-17)
 
-- 429 → quarantine the credential until the window lifts, then the next credential; when
-  the entry has no credential left, the next entry.
-- 401 on an account → the HTTP authenticator refreshes and replays first; if it still
-  comes back 401 the account is dead → next credential, then next entry.
-- 403 → advance WITHOUT burning a credential (the credential may be fine; the model or
-  provider is not).
+- 429 → quarantine the key until the window lifts, then the next key (the fallback key
+  when it is the only one left).
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
-  with the per-window `UsageWindow.resetsAt`) → next credential, then next entry.
+  with the per-window `UsageWindow.resetsAt`) → the same as 429.
+- **401 / 403 → FAIL, no failover** (operator, 2026-12-17: "if the key is wrong it should
+  just fail"). A wrong or revoked key is a configuration error, and silently switching to
+  another key hides it. The account authenticator still refreshes and replays once before
+  the 401 surfaces — that is the HTTP layer's own retry, not failover.
 - 5xx / network / 400 → NO failover. The network already retries via `RetryPolicy.NETWORK`.
 - A failure with no status → no failover. Never a guess.
 - **Failover is allowed at ANY point in the turn, including after tool calls** (operator,

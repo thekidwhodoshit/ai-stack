@@ -34,16 +34,15 @@ class FailoverClassifierTest {
     }
 
     @Test
-    fun `401 is a dead credential`() {
-        val decision = classifyFailover(HttpException("unauthorized", 401), nowMillis = now)
-        assertEquals(FailoverStep.NEXT_KEY, decision.step)
-    }
-
-    @Test
-    fun `403 advances without burning the credential`() {
-        val decision = classifyFailover(HttpException("forbidden", 403), nowMillis = now)
-        assertEquals(FailoverStep.NEXT_PROVIDER, decision.step)
-        assertNull(decision.quarantineUntil)
+    fun `a wrong key fails instead of failing over`() {
+        assertEquals(
+            FailoverStep.NONE,
+            classifyFailover(HttpException("unauthorized", 401), nowMillis = now).step,
+        )
+        assertEquals(
+            FailoverStep.NONE,
+            classifyFailover(HttpException("forbidden", 403), nowMillis = now).step,
+        )
     }
 
     @Test

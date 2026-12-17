@@ -13,11 +13,8 @@ enum class FailoverStep {
     /** 不换：把错误抛出去。 */
     NONE,
 
-    /** 换一个凭据（key）再试同一份请求；provider 没有 key 可换时由调用方降级成 [NEXT_PROVIDER]。 */
+    /** 换一个凭据（key）再试同一份请求。 */
     NEXT_KEY,
-
-    /** 换下一个同时提供同一模型的 provider 条目。 */
-    NEXT_PROVIDER,
 }
 
 data class FailoverDecision(
@@ -31,9 +28,11 @@ data class FailoverDecision(
  *
  * 规则见 FAILOVER.md：
  * - 429 / limitReached → 隔离凭据（有 reset 时间就用它，否则默认 1 小时），换下一个 key
- * - 401 → HTTP 层的 Authenticator 已经刷新重放过一次，还失败就是凭据死了，换下一个 key
- * - 403 → 不隔离凭据，只换 provider（凭据可能是好的，是模型/provider 不行）
+ * - 401 / 403 → 不换：key 不对就让它失败，静默换别的 key 只会把配置错误藏起来
  * - 5xx / 400 / 没有状态码 → 不换（网络错误由 RetryPolicy 处理，5xx 不是凭据问题）
+ *
+ * 换 key 只在限流时发生，所以 fallback key 是"额度用完了先顶上去的那个"，
+ * 不是"配置错了替我兜底的那个"。
  */
 fun classifyFailover(
     error: Throwable,
@@ -49,8 +48,6 @@ fun classifyFailover(
         ?: return FailoverDecision(FailoverStep.NONE)
     return when (status) {
         429 -> nextKey(nowMillis, resetsAtMillis, quarantineMillis)
-        401 -> nextKey(nowMillis, resetsAtMillis, quarantineMillis)
-        403 -> FailoverDecision(FailoverStep.NEXT_PROVIDER)
         else -> FailoverDecision(FailoverStep.NONE)
     }
 }

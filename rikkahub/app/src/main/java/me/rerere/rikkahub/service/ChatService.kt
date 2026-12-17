@@ -743,7 +743,7 @@ class ChatService(
             // 中途压缩把检查点插在回复之后；重新生成较早的消息时后面还有别的节点，不压缩
             val canCompress = regenerateNodeId == null || conversation.messageNodes.lastOrNull()?.id == regenerateNodeId
 
-            var turn = requestFactory.createContext(settings, conversation)
+            val turn = requestFactory.createContext(settings, conversation)
             // failover: 同一个条目里连续换 key 的次数；换到下一个条目时清零
             var keyFailovers = 0
             senderName = if (turn.assistant.useAssistantAvatar) {
@@ -832,10 +832,8 @@ class ChatService(
                                 continue
                             }
                         }
-                        // 没有 key 可换、换够了、或者 403：换到下一个提供同一模型的条目
-                        turn = requestFactory.fallbackTurn(turn) ?: throw e
-                        keyFailovers = 0
-                        continue
+                        // 没有 key 可换、或者换够了：把错误抛出去
+                        throw e
                     }
                     if (finishReason != AgentFinishReason.Paused) break
 

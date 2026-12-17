@@ -127,41 +127,6 @@ class ChatRequestFactory(
     }
 
     /**
-     * 下一次失败该换到哪个条目：当前条目开了 fallback 时，按 settings.providers 的顺序找下一个
-     * 启用的、并且提供同一个模型（modelId 相同）的条目；没有就返回 null。
-     *
-     * 工具按新模型重建：两个条目的 abilities 可能不一样，换过去之后能用的工具也可能不一样。
-     * 只往前走，不回头：走完就停，不会在两个条目之间来回换。
-     */
-    suspend fun fallbackTurn(turn: ChatTurnContext): ChatTurnContext? {
-        if (!turn.providerSetting.fallbackEnabled) return null
-        val providers = turn.settings.providers
-        val index = providers.indexOfFirst { it.id == turn.providerSetting.id }
-        if (index < 0) return null
-        val fallbackProvider = providers.drop(index + 1).firstOrNull { provider ->
-            provider.enabled && provider.models.any { it.modelId == turn.model.modelId }
-        } ?: return null
-        val model = fallbackProvider.models.first { it.modelId == turn.model.modelId }
-        return ChatTurnContext(
-            settings = turn.settings,
-            assistant = turn.assistant,
-            model = model,
-            providerSetting = fallbackProvider,
-            conversationId = turn.conversationId,
-            conversationSystemPrompt = turn.conversationSystemPrompt,
-            workspaceCwd = turn.workspaceCwd,
-            memories = turn.memories,
-            tools = chatToolFactory.createTools(
-                settings = turn.settings,
-                assistant = turn.assistant,
-                model = model,
-                conversationId = turn.conversationId,
-                workspaceCwd = turn.workspaceCwd,
-            ),
-        )
-    }
-
-    /**
      * 本轮交给 runAgent 的请求和钩子。[messages] 的最后一条是助手消息时从它继续，否则新建一条助手消息。
      * [processingStatus] 用来显示 OCR 这类输入转换的进度；[takePendingParts] 取出要在请求模型前写进助手消息的通知。
      * [pauseAfterTools] 在一批工具执行完之后调用，返回 true 时这次运行以 Paused 结束。
