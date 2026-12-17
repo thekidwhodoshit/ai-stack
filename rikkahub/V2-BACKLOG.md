@@ -287,6 +287,14 @@ Agreed-but-not-built, ordered after item 4:
   three legacy branches in the migration-only sort `toSortedMessageParts`, suppressed the
   same way the other legacy readers in that file are. Six warnings, two edits, and the
   old conversations keep loading.)*
+  *(CLOSED AND VERIFIED 2026-12-17: the 390 build `aistack/202afa0` (run 50001923070) is
+  GREEN and published — versionCode 390. Its warnings section carries THREE lines, all of
+  them the vendored material-color-utilities `!!` — upstream code the operator's rule
+  leaves alone. Every warning the fork owns is closed: the noise bucket, the twelve
+  platform deprecations, the mDNS `allNetworks` (suppressed, reason recorded in the
+  source), the four unnecessary safe calls the error contract introduced, and the six ai
+  tool-part deprecations. The deprecation cleanup is DONE — the remaining passes are about
+  behaviour, not warnings.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
@@ -340,7 +348,10 @@ check. The lesson worth keeping: I read the WorkManager API out of the pinned ar
 before writing the code, and the JVM descriptor said `J` — a long — and I still passed an
 `Int` variable. Reading the API is not the same as using it: the types have to be carried
 into the call, and the compiler checks what the code says, not what the artifact said.)*
-*(IN FLIGHT 2026-12-17: implemented on `main`, not built yet. What it is: a WorkManager
+*(IN FLIGHT 2026-12-17: implemented on `main` and COMPILED — the 390 build
+(`aistack/202afa0`, run 50001923070) is green and carries it. Its runtime behaviour is
+untested: there is no device here, so the worker's first run, the WorkManager schedule and
+the backup page's last-run stamp are the operator's to exercise. What it is: a WorkManager
 periodic worker (`data/sync/AutoBackupWorker.kt`) calling the same `WebDavSync.backup` /
 `S3Sync.backupToS3` the manual button calls, with the same config, and writing the same
 `lastBackupTime` — there is no second backup implementation. The settings live on

@@ -5,17 +5,15 @@ and the app's own compiling code (material3 1.5.0 / compose foundation as pinned
 `gradle/libs.versions.toml`). The tracker lives in `V2-BACKLOG.md` item 5;
 this file holds the per-category recipe so the next pass does not re-derive it.
 
-**State (2026-12-17):** the 383 build (`aistack/0e0f1ca`, run 49985969077) is GREEN and
-published — versionCode 383, versionName `3.4.0-0e0f1ca`. It is the first build of the
-merged error contract and of the mDNS suppression. Its warnings section is the complete
-list, and it carries three things: the vendored material-color-utilities `!!` (×3), the
-ai module's tool-part warnings (×6), and FOUR unnecessary safe calls — the error
-contract's own stream failure bodies, which passed `response?.code` where the compiler
-proves `response` is non-null (see the noise bucket below). The mDNS site is GONE from
-the list: the suppression works. What is left is upstream code we don't touch
-(material-color-utilities' three `!!`), the four safe calls (fixed in source, their own
-build is the check), and the ai module's tool-part migration, which is rikkahub's own
-code but a shape change rather than a warning fix.
+**State (2026-12-17):** the 390 build (`aistack/202afa0`, run 50001923070) is GREEN and
+published — versionCode 390, versionName `3.4.0-202afa0`. Its warnings section is the
+complete list, and it carries THREE lines, all of them the vendored material-color-utilities
+`!!` — upstream code the operator's rule leaves alone. Every warning this fork owns is
+closed: the noise bucket, the twelve platform deprecations, the mDNS `allNetworks`
+(suppressed, with the reason recorded in the source), the four unnecessary safe calls the
+error contract introduced, and the six ai tool-part deprecations (the legacy read path
+keeps the classes and loses the references). The list is now only what we do not touch.
+The deprecation work is done; what the next passes are about is behaviour, not warnings.
 
 ## What is already done
 
@@ -405,17 +403,19 @@ compiler caught this one, but only because the old and new types differ.
 
 - `material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902/1105/1251`
   — three unnecessary `!!` in VENDORED upstream code: removing them means diverging from
-  upstream, and the next re-vendor would reintroduce them, so they stay.
+  upstream, and the next re-vendor would reintroduce them, so they stay. These three are
+  the ENTIRE warnings section of the 390 build.
 - the vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` →
   `UIMessagePart.Tool` (Message.kt:303-305, UIMessagePart.kt:140-141) — six warnings.
-  **The shape change already happened:** every provider and stream decoder writes
-  `UIMessagePart.Tool` today, serialized as `tool`. The three deprecated classes are the
-  LEGACY wire format — `tool_call` / `tool_result` / `search` are the serial names old
-  conversations in the database are stored with (the migration tables in
-  `MigrationUtils.kt` and `PreferenceStoreV2Migration.kt` map the old class names onto
-  them), and the live migration path reads them: `migrateToolParts` /
-  `migrateToolMessages` in the ai module convert them into `Tool` parts. So they STAY.
-  What the pass removes is the last of the legacy references: the dead `ToolCall.merge`
-  (nothing calls it — `Tool.merge` is the live one) and the three legacy branches in the
-  migration-only sort `toSortedMessageParts`, suppressed the same way the other legacy
-  readers in that file are.
+  **CLOSED and verified by the 390 build** (the warnings are gone). The shape change
+  had already happened: every provider and stream decoder writes `UIMessagePart.Tool`
+  today, serialized as `tool`. The three deprecated classes are the LEGACY wire format —
+  `tool_call` / `tool_result` / `search` are the serial names old conversations in the
+  database are stored with (the migration tables in `MigrationUtils.kt` and
+  `PreferenceStoreV2Migration.kt` map the old class names onto them), and the live
+  migration path reads them: `migrateToolParts` / `migrateToolMessages` in the ai module
+  convert them into `Tool` parts. So they STAY. What the pass removed is the last of the
+  legacy references: the dead `ToolCall.merge` (nothing calls it — `Tool.merge` is the
+  live one) and the three legacy branches in the migration-only sort
+  `toSortedMessageParts`, suppressed the same way the other legacy readers in that file
+  are.
