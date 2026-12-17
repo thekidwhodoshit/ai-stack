@@ -113,6 +113,14 @@ fun ProviderConfigure(
                 onCheckedChange = { onEdit(provider.copyProvider(enabled = it)) },
                 headlineContent = { Text(stringResource(R.string.setting_provider_page_enable)) },
             )
+            switchItem(
+                checked = provider.fallbackEnabled,
+                onCheckedChange = { onEdit(provider.copyProvider(fallbackEnabled = it)) },
+                headlineContent = { Text(stringResource(R.string.setting_provider_page_fallback_enable)) },
+                supportingContent = {
+                    Text(stringResource(R.string.setting_provider_page_fallback_enable_desc))
+                },
+            )
         }
 
         when (provider) {

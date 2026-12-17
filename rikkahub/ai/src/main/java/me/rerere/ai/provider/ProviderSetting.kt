@@ -52,6 +52,7 @@ val ProviderSetting.supportsBuiltInSearch: Boolean
 sealed class ProviderSetting {
     abstract val id: Uuid
     abstract val enabled: Boolean
+    abstract val fallbackEnabled: Boolean
     abstract val name: String
     abstract val models: List<Model>
     abstract val customHeaders: List<CustomHeader>
@@ -77,6 +78,7 @@ sealed class ProviderSetting {
     abstract fun copyProvider(
         id: Uuid = this.id,
         enabled: Boolean = this.enabled,
+        fallbackEnabled: Boolean = this.fallbackEnabled,
         name: String = this.name,
         models: List<Model> = this.models,
         customHeaders: List<CustomHeader> = this.customHeaders,
@@ -90,6 +92,7 @@ sealed class ProviderSetting {
     data class OpenAI(
         override var id: Uuid = Uuid.random(),
         override var enabled: Boolean = true,
+        override val fallbackEnabled: Boolean = true,
         override var name: String = "OpenAI",
         override var models: List<Model> = emptyList(),
         override val quotaQuery: QuotaQuery = QuotaQuery(),
@@ -109,6 +112,7 @@ sealed class ProviderSetting {
         override fun copyProvider(
             id: Uuid,
             enabled: Boolean,
+            fallbackEnabled: Boolean,
             name: String,
             models: List<Model>,
             customHeaders: List<CustomHeader>,
@@ -119,6 +123,7 @@ sealed class ProviderSetting {
             return this.copy(
                 id = id,
                 enabled = enabled,
+                fallbackEnabled = fallbackEnabled,
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
@@ -134,6 +139,7 @@ sealed class ProviderSetting {
     data class Google(
         override var id: Uuid = Uuid.random(),
         override var enabled: Boolean = true,
+        override val fallbackEnabled: Boolean = true,
         override var name: String = "Google",
         override var models: List<Model> = emptyList(),
         override val quotaQuery: QuotaQuery =
@@ -157,6 +163,7 @@ sealed class ProviderSetting {
         override fun copyProvider(
             id: Uuid,
             enabled: Boolean,
+            fallbackEnabled: Boolean,
             name: String,
             models: List<Model>,
             customHeaders: List<CustomHeader>,
@@ -167,6 +174,7 @@ sealed class ProviderSetting {
             return this.copy(
                 id = id,
                 enabled = enabled,
+                fallbackEnabled = fallbackEnabled,
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
@@ -182,6 +190,7 @@ sealed class ProviderSetting {
     data class Claude(
         override var id: Uuid = Uuid.random(),
         override var enabled: Boolean = true,
+        override val fallbackEnabled: Boolean = true,
         override var name: String = "Claude",
         override var models: List<Model> = emptyList(),
         override val quotaQuery: QuotaQuery = QuotaQuery(headers = listOf(CustomHeader("x-api-key", "{{apiKey}}"))),
@@ -199,6 +208,7 @@ sealed class ProviderSetting {
         override fun copyProvider(
             id: Uuid,
             enabled: Boolean,
+            fallbackEnabled: Boolean,
             name: String,
             models: List<Model>,
             customHeaders: List<CustomHeader>,
@@ -209,6 +219,7 @@ sealed class ProviderSetting {
             return this.copy(
                 id = id,
                 enabled = enabled,
+                fallbackEnabled = fallbackEnabled,
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
@@ -250,6 +261,7 @@ sealed class ProviderSetting {
     data class ChatGPT(
         override val id: Uuid = Uuid.random(),
         override val enabled: Boolean = true,
+        override val fallbackEnabled: Boolean = true,
         override val name: String = "ChatGPT",
         override val models: List<Model> = emptyList(),
         override val customHeaders: List<CustomHeader> = emptyList(),
@@ -263,6 +275,7 @@ sealed class ProviderSetting {
         override fun copyProvider(
             id: Uuid,
             enabled: Boolean,
+            fallbackEnabled: Boolean,
             name: String,
             models: List<Model>,
             customHeaders: List<CustomHeader>,
@@ -273,6 +286,7 @@ sealed class ProviderSetting {
             return this.copy(
                 id = id,
                 enabled = enabled,
+                fallbackEnabled = fallbackEnabled,
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
@@ -288,6 +302,7 @@ sealed class ProviderSetting {
     data class Grok(
         override val id: Uuid = Uuid.random(),
         override val enabled: Boolean = true,
+        override val fallbackEnabled: Boolean = true,
         override val name: String = "Grok",
         override val models: List<Model> = emptyList(),
         override val customHeaders: List<CustomHeader> = emptyList(),
@@ -301,6 +316,7 @@ sealed class ProviderSetting {
         override fun copyProvider(
             id: Uuid,
             enabled: Boolean,
+            fallbackEnabled: Boolean,
             name: String,
             models: List<Model>,
             customHeaders: List<CustomHeader>,
@@ -311,6 +327,7 @@ sealed class ProviderSetting {
             return this.copy(
                 id = id,
                 enabled = enabled,
+                fallbackEnabled = fallbackEnabled,
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
