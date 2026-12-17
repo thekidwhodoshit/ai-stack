@@ -40,14 +40,12 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyInputMessage
 import me.rerere.ai.util.HttpException
-import me.rerere.ai.util.KeyRoulette
 import me.rerere.common.android.Logging
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.ChatRequestFactory
 import me.rerere.rikkahub.data.ai.ChatTurnContext
 import me.rerere.rikkahub.data.ai.ConversationMetaGenerator
-import me.rerere.rikkahub.data.ai.DEFAULT_QUARANTINE_MILLIS
 import me.rerere.rikkahub.data.ai.FailoverStep
 import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
@@ -136,10 +134,6 @@ class ChatService(
     private val backgroundShellManager: BackgroundShellManager,
     private val draftStore: ChatDraftStore,
 ) {
-    // failover 的凭据状态写在 provider 轮询器自己的缓存文件里。这里开一个实例只为写隔离；
-    // provider 下一次取 key 时读的是同一份文件，会跳过被隔离的那个。
-    private val keyRoulette: KeyRoulette by lazy { KeyRoulette.lru(context) }
-
     /** 一次 agent 运行发给模型的消息，和回复要写进的节点 */
     private class ReplyTarget(val history: List<UIMessage>, val nodeId: Uuid) {
         /** 接着已有的助手消息写时是它的 id，新开回复时为空 */
@@ -820,7 +814,7 @@ class ChatService(
                     } catch (e: Throwable) {
                         // provider 失败：按 FAILOVER.md 的规则换 key，别的错误原样抛出去。
                         // 失败的一步会从它开始时的消息重新合并，已经展示的半截回复不会被接上。
-                        val decision = classifyFailover(e, nowMillis = System.currentTimeMillis())
+                        val decision = classifyFailover(e)
                         val status = (e as? HttpException)?.statusCode
                         Log.w(
                             TAG,
@@ -835,19 +829,12 @@ class ChatService(
                             }
                             throw e
                         }
-                        val quarantined = keyRoulette.quarantine(
-                            providerId = turn.providerSetting.id.toString(),
-                            untilMillis = decision.quarantineUntil
-                                ?: System.currentTimeMillis() + DEFAULT_QUARANTINE_MILLIS,
-                        )
-                        if (quarantined == null) {
-                            throw IllegalStateException("${e.message} (HTTP $status, nothing to swap)", e)
-                        }
+                        // 轮转自己会换下一个 key；这里只限制次数，池子小的时候一定会停
                         if (keyFailovers < MAX_KEY_FAILOVERS) {
                             keyFailovers++
                             continue
                         }
-                        throw IllegalStateException("${e.message} (HTTP $status, fallback key was tried)", e)
+                        throw IllegalStateException("${e.message} (HTTP $status, retried $keyFailovers times)", e)
                     }
                     if (finishReason != AgentFinishReason.Paused) break
 

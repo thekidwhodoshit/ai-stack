@@ -78,20 +78,14 @@ so that is a design question, not a port.
    account, each row shows email, plan, token state and its usage window with the reset
    time, with enable/delete. That is `CodexProviderConfigure`'s layout.
 
-## The selection model (operator, 2026-12-17, after the first build)
+## The selection model (operator, 2026-12-17)
 
-The fork's `acquireAccount()` advances the index on EVERY acquisition, so two accounts
-alternate per request (A, B, A, B). The operator's model is different and simpler:
+With A, B, C: start at A, then B, then C, then back to A — a plain rotation, advancing on
+every use, looping. That is what the fork's `acquireAccount()` already does, and the key
+roulette now does the same: the least-recently-used key is the next one, so a → b → c → a.
+No timers, no quarantine window, no health clock: the rotation is the whole state, and a
+429 just means the retry lands on the next key/account.
 
-- use the current account until it FAILS, then advance to the next one;
-- the next keeps being used until it fails, then advance again — with two accounts that
-  means A until it fails, then B until it fails, then back to A;
-- no timers, no quarantine window, no health clock: the pointer is the whole state.
-
-That is the model to implement, for accounts and for API keys (the key quarantine window
-is replaced by the same failing-pointer rule). Open detail: what "fails" means for an
-account — the 401 path already marks the account INVALID; a 429 during a turn does not
-mark anything today, because the repository only learns about usage from the usage fetch.
 
 **Constraint for later:** the operator says a per-model fallback is planned for the
 assistant (not in this note, not in the tracker — new information, shape not known). The

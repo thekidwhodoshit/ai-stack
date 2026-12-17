@@ -146,10 +146,12 @@ were removed the same day, before either shipped in a build that could be turned
 
 ## The rules (operator, 2026-12-15; amended twice on 2026-12-17)
 
-- 429 → quarantine the key until the window lifts, then the next key (the fallback key
-  when it is the only one left). 402 was briefly treated the same way — it is the status
-  SandBase answers for a spent quota — and was REMOVED the same day (operator: 402 is not
-  conventional and SandBase is going away). Only 429 triggers a swap.
+- 429 → swap to the next key. The rotation is the state: the pick takes the
+  least-recently-used key, so A → B → C → A, and the fallback key is simply the last
+  member of that rotation. No quarantine window, no timer (operator, 2026-12-17 — this
+  replaced the one-hour window the first version carried). 402 was briefly treated as a
+  limit and removed the same day (not conventional; SandBase is going away). Only 429
+  triggers a swap.
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
   with the per-window `UsageWindow.resetsAt`) → the same as 429.
 - **401 / 403 → FAIL, no failover** (operator, 2026-12-17: "if the key is wrong it should

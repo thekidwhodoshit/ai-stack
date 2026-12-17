@@ -24,8 +24,6 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.ai.util.KeyRoulette
-import me.rerere.rikkahub.data.ai.DEFAULT_QUARANTINE_MILLIS
 import me.rerere.rikkahub.data.ai.FailoverStep
 import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
 import me.rerere.rikkahub.data.ai.classifyFailover
@@ -404,16 +402,11 @@ internal fun createSubAgentDispatchTool(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    // 和聊天路径同一套规则：429 隔离这个 key 重跑一次，别的错误原样抛出去
-                    val decision = classifyFailover(e, nowMillis = System.currentTimeMillis())
+                    // 和聊天路径同一套规则：429 换下一个 key 重跑一次，别的错误原样抛出去
+                    val decision = classifyFailover(e)
                     if (decision.step != FailoverStep.NEXT_KEY || keyFailovers >= MAX_KEY_FAILOVERS) throw e
-                    SubAgentSupport.keyRoulette.quarantine(
-                        providerId = worker.providerSetting.id.toString(),
-                        untilMillis = decision.quarantineUntil
-                            ?: System.currentTimeMillis() + DEFAULT_QUARANTINE_MILLIS,
-                    ) ?: throw e
                     keyFailovers++
-                    Log.w(TAG, "dispatch: worker key quarantined, retrying (attempt $keyFailovers)")
+                    Log.w(TAG, "dispatch: worker key swapped, retrying (attempt $keyFailovers)")
                 }
             }
 
@@ -706,8 +699,6 @@ private object SubAgentSupport : KoinComponent {
     val providerManager: ProviderManager by lazy { get() }
     val mcpManager: McpManager by lazy { get() }
     val appContext: Context by lazy { get() }
-    // failover 的隔离写进 provider 轮询器自己的缓存文件，和聊天路径同一份
-    val keyRoulette: KeyRoulette by lazy { KeyRoulette.lru(appContext) }
     val workspaceRepository: WorkspaceRepository by lazy { get() }
     val backgroundShellManager: BackgroundShellManager by lazy { get() }
 
