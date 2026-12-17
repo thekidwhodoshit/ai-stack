@@ -86,24 +86,45 @@ safe; pull can conflict. The policy: the model commits locally, pulls with a mer
 work gets lost. Never force-push. The app does not need to enforce this — it is the
 model's behaviour, and the operator sees the result.
 
-## RAG: the corpus is the workspace, the index is gone
+## RAG: retrieval over the workspace itself (operator, 2026-12-17)
 
-The RAG item (V2-BACKLOG item 3) does not need a separate ingestion path: the corpus
-is the workspace's files, read through `WorkspaceBackend.readText` — transport-agnostic, so
-it works the same over PRoot or SSH.
+The corpus IS the workspace. The operator's decision (2026-12-17): retrieval runs over
+the workspace's content, it is switched per workspace, and a workspace grant brings the
+retrieval tool with it. The named-corpus machinery of the original design is retired —
+no collection store, no collection list on the assistant, no separate grant, no index.
 
-- **Slice 1's index is DROPPED.** The old plan was a file-backed collection store (one
-  JSON per collection under `filesDir/rag/`) plus keyword scoring in the app. A PRoot
-  userland searches files better than the app ever will: keyword search is `rg` (or
-  `grep`) run in the workspace through the backend. What stays app-side is the part PRoot
-  cannot do — the **collection/grant model** (named corpora, per-assistant grants, the
-  `search_docs` tool) and the shell-out that runs the search.
-- Vector recall still needs a client the app does not have: the ai module has no
-  `/v1/embeddings` path, so semantic recall needs one before it can be promised. That is
-  unchanged.
-- `.env`-style files and anything under the approval roots must be excluded from the
-  search — the tool has to honour the same exclusions the approval model uses.
-- The collection index no longer rides the backup, because there is no index.
+- **The grant is the workspace.** `Assistant.workspaceIds` and
+  `SubAgentProfile.workspaceIds` already exist, and `ChatToolFactory` already injects
+  each granted workspace's tools under a `wsp_<workspace>_` prefix. A per-workspace
+  switch decides whether that workspace also gets the search tool, so there is nothing
+  new to grant.
+- **The tool.** One new workspace tool, `workspace_search_docs`, injected only for the
+  workspaces whose switch is on, so it arrives as `wsp_<workspace>_search_docs`. It runs
+  the search through the workspace backend (`executeCommand`), the same path the shell
+  tool uses — so it works identically over PRoot and over SSH. `rg` where the image has
+  it, `grep` as the fallback.
+- **What it returns.** File:line matches with context, the same shape as any other
+  workspace tool's output, under the same 32KB truncation the child pool applies.
+- **Keyword only.** The ai module has no `/v1/embeddings` path, so this is keyword
+  retrieval, not semantic recall: the model searches, judges what is relevant, and cites
+  what it reads. Semantic recall needs an embeddings client the app does not have, and
+  that is unchanged.
+- **Exclusions.** `.env`-style files and everything under the approval roots stay out of
+  the results — the search must not be a way to read files that the approval model would
+  otherwise gate. A match line is already content, so the roots are excluded outright
+  rather than gated behind an approval.
+- **The corpus is the content roots, not the whole rootfs.** The LINUX area is the entire
+  rootfs (/usr, /lib …); searching all of it is slow and mostly noise. The searchable
+  roots are the workspace's file area and the user's home — where cloned repos and notes
+  live — plus whatever extra roots the operator names.
+- **"Process my repo" is a workspace action, not an app feature.** A repository becomes
+  searchable by being cloned into the workspace (git over ssh, with the deploy key for
+  private repositories). If a distilled corpus is wanted, a dispatched sub-agent reads
+  the tree and writes condensed markdown into the workspace — that markdown is then part
+  of the same corpus. There is no app-side ingest path.
+- **Still open:** whether retrieval is an explicit tool call or an automatic pre-step on
+  every workspace tool call. The explicit tool is the recommendation — the model decides
+  when it needs the corpus, and every workspace call does not pay for a search.
 
 ## Open decisions
 
@@ -112,15 +133,25 @@ it works the same over PRoot or SSH.
 2. ~~**Default local backend.**~~ **DECIDED 2026-12-17: PRoot.** Termux dropped — apk
    already provides the packages, and the operator does not want a second app to install.
 3. ~~**Approval roots over Termux.**~~ Moot — Termux is dropped.
-4. **Where the gh credentials live** — `gh auth login` on the device (in the workspace
-   terminal), per workspace, or a single device-wide login. No app code either way: the
-   terminal and the LINUX file area already reach the rootfs home.
+4. ~~**Where the gh credentials live.**~~ **DECIDED 2026-12-17: a deploy key,
+   read-write, no API auth.** The workspace's git transport is a repository-scoped deploy
+   key over ssh. Read-write, because the agent commits and pushes branches — a read-only
+   key would strand every change on the device — and the operator can revoke the key or
+   drop it back to read-only at any time. A GitHub deploy key is read or read-write:
+   write implies read, there is no write-only variant, and the agent needs to read
+   anyway. No API auth: a deploy key cannot call the GitHub API, so `gh pr create`,
+   release edits and workflow dispatch are not available from the workspace. That is the
+   intended shape — builds are dispatched by the operator (standing rule), and the
+   agent's git work is commits and branches. If PR creation by the agent is wanted
+   later, the path is `gh auth login` in the workspace terminal (device-wide, revocable),
+   which the PRoot rule allows, since the workspace is a full userland.
 5. ~~**Conflict policy.**~~ **DECIDED 2026-12-17: stop and surface.** Never force-push,
    never auto-resolve. The model reports the conflicted files and stops.
 6. ~~**Does the app write notes back into the repo?**~~ **DROPPED 2026-12-17** — the
    repo-as-durable-memory plan is retired.
 7. ~~**Who installs the toolchain.**~~ **DECIDED 2026-12-17: the agent**, when it needs
    git. No app code.
-8. **The RAG slice-1 shape** still needs the operator's nod on the smaller version: the
-   collection/grant model plus a `search_docs` tool that shells out to `rg`, with no index
-   and no embeddings. The item is deferred either way.
+8. ~~**The RAG slice-1 shape.**~~ **DECIDED 2026-12-17: retrieval over the workspace
+   itself, switched per workspace** — see the RAG section above. The named-corpus
+   machinery is retired; the workspace grant is the corpus grant. The item stays
+   DEFERRED in the build order: the shape is what was decided, not the timing.

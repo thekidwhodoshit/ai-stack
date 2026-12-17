@@ -163,6 +163,19 @@ PRoot cannot do: the collection/grant model (named corpora, per-assistant grants
 embeddings client the ai module does not have, so slice 1 stays keyword-only either way.
 The repo-as-durable-memory plan is dropped too — the app's own per-assistant memory
 stays. The item stays DEFERRED; see `WORKSPACE-DESIGN.md`.)*
+*(RESOLVED 2026-12-17 (shape): the corpus IS the workspace. The operator's decision is
+retrieval over the workspace's content, switched per workspace, with the workspace grant
+bringing the retrieval tool along. The named-corpus machinery of the original design is
+retired: no collection store, no collection list on the assistant, no separate grant, no
+index. What stays app-side is one per-workspace switch and one tool
+(`workspace_search_docs`, arriving as `wsp_<workspace>_search_docs`) that runs `rg` (or
+`grep`) through the workspace backend — so it works the same over PRoot and over SSH.
+Keyword only, because the ai module still has no embeddings client: the model searches,
+judges relevance and cites what it reads. `.env`-style files and the approval roots stay
+out of the results, so the search cannot become a way around the approval model. A
+repository becomes searchable by being cloned into the workspace — "process my repo" is
+a workspace action, not an app feature. The item stays DEFERRED in the build order;
+only the shape was decided.)*
 
 ## 4. Sub Assistants UI restructure (operator request, 2026-12-14) — CLOSED
 
@@ -284,6 +297,10 @@ survive without remembering to do it.
   the OS deferring the periodic job for days); whether failure should notify after N
   failures instead of only retrying; whether auto-backup must reuse the manual
   backup's encryption/password when one is set.
+
+*(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
+tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
+the failover, is merged into `main` (see item 7) and still unbuilt.)*
 
 ## 7. Multi-account / multi-key fallback per provider (operator request, 2026-12-15)
 
