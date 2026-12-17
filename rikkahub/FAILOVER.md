@@ -146,11 +146,10 @@ were removed the same day, before either shipped in a build that could be turned
 
 ## The rules (operator, 2026-12-15; amended twice on 2026-12-17)
 
-- 429 / 402 → quarantine the key until the window lifts, then the next key (the fallback
-  key when it is the only one left). 402 is the OBSERVED spending-limit status: SandBase
-  answers "API key spending limit exceeded" with 402, so it shares the 429 branch. It was
-  found by the branch marker in the app's error, not by guessing which status a provider
-  uses.
+- 429 → quarantine the key until the window lifts, then the next key (the fallback key
+  when it is the only one left). 402 was briefly treated the same way — it is the status
+  SandBase answers for a spent quota — and was REMOVED the same day (operator: 402 is not
+  conventional and SandBase is going away). Only 429 triggers a swap.
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
   with the per-window `UsageWindow.resetsAt`) → the same as 429.
 - **401 / 403 → FAIL, no failover** (operator, 2026-12-17: "if the key is wrong it should

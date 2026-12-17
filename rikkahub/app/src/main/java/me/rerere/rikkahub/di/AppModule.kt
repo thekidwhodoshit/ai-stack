@@ -8,6 +8,7 @@ import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.ai.ChatRequestFactory
 import me.rerere.rikkahub.data.ai.tools.ChatToolFactory
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
+import me.rerere.rikkahub.data.codex.CodexAccountRegistry
 import me.rerere.rikkahub.data.event.AppEventBus
 import me.rerere.rikkahub.data.sync.AutoBackupScheduler
 import me.rerere.rikkahub.data.sync.AutoBackupWorker
@@ -183,5 +184,10 @@ val appModule = module {
 
     single(createdAtStart = true) {
         AutoBackupScheduler(get(), get(), get())
+    }
+
+    // 多账号 OAuth：每个 provider 条目一个账号仓库（一个 ChatGPT 标签页一份账号）
+    single {
+        CodexAccountRegistry(context = get(), client = get(), json = get())
     }
 }

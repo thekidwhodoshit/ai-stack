@@ -27,16 +27,6 @@ class FailoverClassifierTest {
     }
 
     @Test
-    fun `402 is a spent quota and swaps the key like 429`() {
-        val decision = classifyFailover(
-            HttpException("API key spending limit exceeded", 402),
-            nowMillis = now,
-        )
-        assertEquals(FailoverStep.NEXT_KEY, decision.step)
-        assertEquals(now + DEFAULT_QUARANTINE_MILLIS, decision.quarantineUntil)
-    }
-
-    @Test
     fun `the quota signal counts as a rate limit`() {
         val decision = classifyFailover(Throwable("quota"), limitReached = true, nowMillis = now)
         assertEquals(FailoverStep.NEXT_KEY, decision.step)

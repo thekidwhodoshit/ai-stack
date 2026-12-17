@@ -27,13 +27,11 @@ data class FailoverDecision(
  * 把一次失败分类成 failover 的动作。纯函数：不读设置、不碰文件，方便测。
  *
  * 规则见 FAILOVER.md：
- * - 429 / 402 / limitReached → 隔离凭据（有 reset 时间就用它，否则默认 1 小时），换下一个 key。
- *   402 是实测到的额度用尽（SandBase：API key spending limit exceeded），和 429 同一类。
+ * - 429 / limitReached → 隔离凭据（有 reset 时间就用它，否则默认 1 小时），换下一个 key
  * - 401 / 403 → 不换：key 不对就让它失败，静默换别的 key 只会把配置错误藏起来
  * - 5xx / 400 / 没有状态码 → 不换（网络错误由 RetryPolicy 处理，5xx 不是凭据问题）
  *
- * 换 key 只在限流/额度用尽时发生，所以 fallback key 是"额度用完了先顶上去的那个"，
- * 不是"配置错了替我兜底的那个"。
+ * 只认 429：402 不是常规的限流状态码，非标准的网关用它表示额度用尽，不作为触发条件。
  */
 fun classifyFailover(
     error: Throwable,
@@ -48,7 +46,7 @@ fun classifyFailover(
     val status = (error as? HttpException)?.statusCode
         ?: return FailoverDecision(FailoverStep.NONE)
     return when (status) {
-        429, 402 -> nextKey(nowMillis, resetsAtMillis, quarantineMillis)
+        429 -> nextKey(nowMillis, resetsAtMillis, quarantineMillis)
         else -> FailoverDecision(FailoverStep.NONE)
     }
 }
