@@ -403,20 +403,20 @@ private fun ChatPageContent(
                 if (showBackgroundTasks) {
                     BackgroundTasksSheet(
                         tasks = backgroundTasks,
-                        onStop = vm.stopBackgroundTasks,
+                        onStop = vm::stopBackgroundTask,
                         onDismiss = { showBackgroundTasks = false },
                     )
                 }
                 ChatInput(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,
-                    onStopVoiceMode = vm.voiceSession.stop,
+                    onStopVoiceMode = vm.voiceSession::stop,
                     state = inputState,
                     messageQueue = messageQueue,
-                    onRemoveQueuedMessage = vm.removeQueuedMessage,
-                    onBeginEditQueuedMessage = vm.beginEditQueuedMessage,
-                    onFinishEditQueuedMessage = vm.finishEditQueuedMessage,
-                    onResumeMessageQueue = vm.resumeMessageQueue,
+                    onRemoveQueuedMessage = vm::removeQueuedMessage,
+                    onBeginEditQueuedMessage = vm::beginEditQueuedMessage,
+                    onFinishEditQueuedMessage = vm::finishEditQueuedMessage,
+                    onResumeMessageQueue = vm::resumeMessageQueue,
                     runningBackgroundTasks = backgroundTasks.count { it.status == BackgroundShellStatus.RUNNING },
                     onShowBackgroundTasks = { showBackgroundTasks = true },
                     loading = loadingJob != null,
@@ -514,7 +514,7 @@ private fun ChatPageContent(
                     vm.translateMessage(message, locale)
                 },
                 onClearTranslation = { message ->
-                    inputState.clearTranslationField(message.id)
+                    vm.clearTranslationField(message.id)
                 },
                 onJumpToMessage = { index ->
                     previewMode = false
@@ -578,6 +578,7 @@ private fun ChatFilesPickerSheet(
     assistant: Assistant,
     chatModel: Model?,
     vm: ChatVM,
+    attachmentPickerActions: ChatAttachmentPickerActions,
     onStartVoiceMode: () -> Unit,
     onDismiss: () -> Unit,
 ) {
