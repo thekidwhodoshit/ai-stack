@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -155,9 +156,13 @@ fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null, as
     }
 
     // currentWindowDpSize 已废弃, 平台让用 LocalWindowInfo 的容器尺寸
+    // containerSize 是像素, 阈值是 dp, 所以先按密度换算
     val windowSize = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    val windowWidthDp = with(density) { windowSize.width.toDp() }
+    val windowHeightDp = with(density) { windowSize.height.toDp() }
     val isBigScreen =
-        windowSize.width > windowSize.height && windowSize.width >= 1100.dp
+        windowWidthDp > windowHeightDp && windowWidthDp >= 1100.dp
 
     // 进入大屏（永久抽屉）模式时重置抽屉状态为关闭，
     // 避免从横屏旋转回竖屏后，模态抽屉残留为打开状态且无法关闭（#1304）
@@ -398,20 +403,20 @@ private fun ChatPageContent(
                 if (showBackgroundTasks) {
                     BackgroundTasksSheet(
                         tasks = backgroundTasks,
-                        onStop = vm::stopBackgroundTask,
+                        onStop = vm.stopBackgroundTasks,
                         onDismiss = { showBackgroundTasks = false },
                     )
                 }
                 ChatInput(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,
-                    onStopVoiceMode = vm.voiceSession::stop,
+                    onStopVoiceMode = vm.voiceSession.stop,
                     state = inputState,
                     messageQueue = messageQueue,
-                    onRemoveQueuedMessage = vm::removeQueuedMessage,
-                    onBeginEditQueuedMessage = vm::beginEditQueuedMessage,
-                    onFinishEditQueuedMessage = vm::finishEditQueuedMessage,
-                    onResumeMessageQueue = vm::resumeMessageQueue,
+                    onRemoveQueuedMessage = vm.removeQueuedMessage,
+                    onBeginEditQueuedMessage = vm.beginEditQueuedMessage,
+                    onFinishEditQueuedMessage = vm.finishEditQueuedMessage,
+                    onResumeMessageQueue = vm.resumeMessageQueue,
                     runningBackgroundTasks = backgroundTasks.count { it.status == BackgroundShellStatus.RUNNING },
                     onShowBackgroundTasks = { showBackgroundTasks = true },
                     loading = loadingJob != null,
@@ -509,7 +514,7 @@ private fun ChatPageContent(
                     vm.translateMessage(message, locale)
                 },
                 onClearTranslation = { message ->
-                    vm.clearTranslationField(message.id)
+                    inputState.clearTranslationField(message.id)
                 },
                 onJumpToMessage = { index ->
                     previewMode = false
@@ -573,7 +578,6 @@ private fun ChatFilesPickerSheet(
     assistant: Assistant,
     chatModel: Model?,
     vm: ChatVM,
-    attachmentPickerActions: ChatAttachmentPickerActions,
     onStartVoiceMode: () -> Unit,
     onDismiss: () -> Unit,
 ) {
