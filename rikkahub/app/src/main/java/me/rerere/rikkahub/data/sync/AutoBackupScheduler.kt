@@ -45,8 +45,9 @@ class AutoBackupScheduler(
             workManager.cancelUniqueWork(WORK_NAME)
             return
         }
-        // WorkManager 的周期下限是 15 分钟, 这里至少 6 小时; 存坏的旧值也按 6 小时算
-        val hours = auto.intervalHours.coerceAtLeast(MIN_INTERVAL_HOURS)
+        // WorkManager 的周期下限是 15 分钟, 这里至少 6 小时; 存坏的旧值也按 6 小时算。
+        // 周期要的是 Long, Int 变量不能隐式转过去。
+        val hours = auto.intervalHours.coerceAtLeast(MIN_INTERVAL_HOURS).toLong()
         val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(
             hours,
             TimeUnit.HOURS,

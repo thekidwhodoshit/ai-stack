@@ -6,7 +6,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import me.rerere.rikkahub.data.datastore.AutoBackupDestination
 import me.rerere.rikkahub.data.datastore.SettingsStore
-import me.rerere.rikkahub.data.sync.s3.S3Sync
 import me.rerere.rikkahub.data.sync.webdav.WebDavSync
 import java.io.IOException
 

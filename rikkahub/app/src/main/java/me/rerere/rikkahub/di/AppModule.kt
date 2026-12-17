@@ -179,7 +179,7 @@ val appModule = module {
 
     // 定时备份: worker 由 Koin 的 WorkerFactory 创建 (RikkaHubApp 里已经 workManagerFactory())。
     // it 是这次 worker 的 WorkerParameters, 其余依赖从 Koin 里拿。
-    worker { AutoBackupWorker(get(), it.get(), get(), get()) }
+    worker { AutoBackupWorker(get(), it.get(), get(), get(), get()) }
 
     single(createdAtStart = true) {
         AutoBackupScheduler(get(), get(), get())

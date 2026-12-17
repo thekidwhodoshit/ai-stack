@@ -328,6 +328,18 @@ survive without remembering to do it.
 *(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
 tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
 the failover, is merged into `main` (see item 7) and still unbuilt.)*
+*(RED 2026-12-17: the first build of the auto backup (run 49998103779, commit `7f7b99c`)
+FAILED to compile with four errors — two real, two cascades. `PeriodicWorkRequestBuilder`
+wants a `Long` and `intervalHours` is an `Int`: Kotlin widens integer *literals* to Long,
+not variables. And the worker's `S3Sync` import pointed at the `s3` subpackage, which
+holds `S3Client` / `S3Config` / `AwsSignatureV4` — the class itself is in `data/sync`, the
+same package as the worker, so the import was both wrong and unnecessary. The cascades:
+`setConstraints` on a builder whose type could not be resolved, and the Koin
+`worker { }` call missing the `s3Sync` argument. Fixed in source; the next build is the
+check. The lesson worth keeping: I read the WorkManager API out of the pinned artifact
+before writing the code, and the JVM descriptor said `J` — a long — and I still passed an
+`Int` variable. Reading the API is not the same as using it: the types have to be carried
+into the call, and the compiler checks what the code says, not what the artifact said.)*
 *(IN FLIGHT 2026-12-17: implemented on `main`, not built yet. What it is: a WorkManager
 periodic worker (`data/sync/AutoBackupWorker.kt`) calling the same `WebDavSync.backup` /
 `S3Sync.backupToS3` the manual button calls, with the same config, and writing the same
