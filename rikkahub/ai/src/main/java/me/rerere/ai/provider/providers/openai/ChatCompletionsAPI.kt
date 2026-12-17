@@ -48,6 +48,7 @@ import me.rerere.ai.ui.UIMessageAnnotation
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.metadataAs
 import me.rerere.ai.ui.toMetadata
+import me.rerere.ai.util.HttpException
 import me.rerere.ai.util.KeyRoulette
 import me.rerere.ai.util.CompatCapture
 import me.rerere.ai.util.configureReferHeaders
@@ -113,7 +114,10 @@ class ChatCompletionsAPI(
             CompatCapture.dump(TAG, "generateText http ${response.code}", {
                 "request=${json.encodeToString(requestBody)}\nresponse=$errorBody"
             })
-            throw Exception("Failed to get response: ${response.code} $errorBody")
+            throw HttpException(
+                "Failed to get response: ${response.code} $errorBody",
+                response.code,
+            )
         }
 
         val bodyStr = response.body.string()
@@ -211,7 +215,7 @@ class ChatCompletionsAPI(
                     if (!bodyRaw.isNullOrBlank()) {
                         val bodyElement = Json.parseToJsonElement(bodyRaw)
                         logResponseContent(TAG) { "onFailure: $bodyElement" }
-                        exception = bodyElement.parseErrorDetail()
+                        exception = bodyElement.parseErrorDetail(response?.code)
                         Log.i(TAG, "onFailure: $exception")
                     }
                 } catch (e: Throwable) {

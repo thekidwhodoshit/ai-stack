@@ -56,6 +56,7 @@ import me.rerere.ai.ui.UIMessageAnnotation
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.metadataAs
 import me.rerere.ai.ui.toMetadata
+import me.rerere.ai.util.HttpException
 import me.rerere.ai.util.KeyRoulette
 import me.rerere.ai.util.configureReferHeaders
 import me.rerere.ai.util.configureSessionHeaders
@@ -219,7 +220,10 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            throw Exception("Failed to get response: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to get response: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
 
         val bodyStr = response.body.string()
@@ -324,13 +328,14 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
                             val bodyElement = json.parseToJsonElement(bodyStr)
                             logResponseContent(TAG) { "onFailure: $bodyElement" }
                             if (bodyElement is JsonObject) {
-                                exception = Exception(
+                                exception = HttpException(
                                     bodyElement["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content
-                                        ?: "unknown"
+                                        ?: "unknown",
+                                    response.code,
                                 )
                             }
                         } else {
-                            exception = Exception("Unknown error: ${response.code}")
+                            exception = HttpException("Unknown error: ${response.code}", response.code)
                         }
                     }
                 } catch (e: Throwable) {
