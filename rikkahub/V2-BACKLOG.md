@@ -60,7 +60,7 @@ tools available to the crew, invisible to the front office.
   the parent's declared tools, grantable only through a dispatch.
 - `ChatToolFactory.createTools`: split the MCP block — parent list keeps
   `assistant.mcpServers` tools as-is; `subOnlyMcpTools =
-  mcpManager.getAllAvailableTools(assistant.copy(mcpServers = assistant.subAgentMcpServers -
+  mcpManager.getAllAvailableTools(assistant.copy(mcpServers = subAgentMcpServers -
   mcpServers))` builds the sub-only pool (name-validate like mainline does). The
   dispatch factory gains a `subOnlyPool` parameter; the child's grant pool is
   `grantedPool + subOnlyPool`.
@@ -106,7 +106,7 @@ online sources through sub-agent retrieval.
   the child pool per dispatch — the `enableWebSearch` pattern again. The definition
   carries it, never inherited.
 - **Online ingestion through dispatch**: a sub-agent gets `scrape_web` +
-  a `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
+  `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
   judge what is worth keeping, summarize or quote) is the model's job at dispatch time;
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
   The operator or the dispatching model briefs a scribe: "index the docs at <URL> into
