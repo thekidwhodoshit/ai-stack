@@ -136,17 +136,7 @@ sealed class UIMessagePart {
         val arguments: String,
         val approvalState: ToolApprovalState = ToolApprovalState.Auto,
         override var metadata: JsonObject? = null
-    ) : UIMessagePart() {
-        fun merge(other: ToolCall): ToolCall {
-            return ToolCall(
-                toolCallId = toolCallId,
-                toolName = toolName + other.toolName,
-                arguments = arguments + other.arguments,
-                approvalState = approvalState,
-                metadata = if (other.metadata != null) other.metadata else metadata,
-            )
-        }
-    }
+    ) : UIMessagePart()
 
     @Deprecated("Use UIMessagePart.Tool instead")
     @Serializable

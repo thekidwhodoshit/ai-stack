@@ -408,6 +408,14 @@ compiler caught this one, but only because the old and new types differ.
   upstream, and the next re-vendor would reintroduce them, so they stay.
 - the vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` →
   `UIMessagePart.Tool` (Message.kt:303-305, UIMessagePart.kt:140-141) — six warnings.
-  This one IS rikkahub's own code, so it goes, but it is a shape change in the message
-  part model — the tool rendering and the approval flow read those parts — so it wants
-  its own pass, not a warning sweep.
+  **The shape change already happened:** every provider and stream decoder writes
+  `UIMessagePart.Tool` today, serialized as `tool`. The three deprecated classes are the
+  LEGACY wire format — `tool_call` / `tool_result` / `search` are the serial names old
+  conversations in the database are stored with (the migration tables in
+  `MigrationUtils.kt` and `PreferenceStoreV2Migration.kt` map the old class names onto
+  them), and the live migration path reads them: `migrateToolParts` /
+  `migrateToolMessages` in the ai module convert them into `Tool` parts. So they STAY.
+  What the pass removes is the last of the legacy references: the dead `ToolCall.merge`
+  (nothing calls it — `Tool.merge` is the live one) and the three legacy branches in the
+  migration-only sort `toSortedMessageParts`, suppressed the same way the other legacy
+  readers in that file are.

@@ -274,6 +274,19 @@ Agreed-but-not-built, ordered after item 4:
   itself introduced — `response?.code` where the compiler proves `response` is non-null
   inside `if (!bodyRaw.isNullOrBlank())`, because `bodyRaw` came from
   `response?.body?.stringSafe()`. Fixed in source; their own build is the check.)*
+  *(UPDATED 2026-12-17, the tool-part pass: reading the source changed the plan. The shape
+  change already happened — every provider and stream decoder writes `UIMessagePart.Tool`
+  today, and the new part is serialized as `tool`. `ToolCall` / `ToolResult` / `Search`
+  are the LEGACY wire format: they carry the serial names `tool_call` / `tool_result` /
+  `search` that old conversations in the database are stored with (the migration tables in
+  `MigrationUtils.kt` and `PreferenceStoreV2Migration.kt` map the old class names onto
+  them), and the live migration path reads them — `migrateToolParts` /
+  `migrateToolMessages` in the ai module convert them into `Tool` parts. So the classes
+  STAY; what the pass removes is the last of the legacy references: the dead
+  `ToolCall.merge` (nothing calls it — the new `Tool.merge` is the live one) and the
+  three legacy branches in the migration-only sort `toSortedMessageParts`, suppressed the
+  same way the other legacy readers in that file are. Six warnings, two edits, and the
+  old conversations keep loading.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
