@@ -78,6 +78,25 @@ so that is a design question, not a port.
    account, each row shows email, plan, token state and its usage window with the reset
    time, with enable/delete. That is `CodexProviderConfigure`'s layout.
 
+## The selection model (operator, 2026-12-17, after the first build)
+
+The fork's `acquireAccount()` advances the index on EVERY acquisition, so two accounts
+alternate per request (A, B, A, B). The operator's model is different and simpler:
+
+- use the current account until it FAILS, then advance to the next one;
+- the next keeps being used until it fails, then advance again — with two accounts that
+  means A until it fails, then B until it fails, then back to A;
+- no timers, no quarantine window, no health clock: the pointer is the whole state.
+
+That is the model to implement, for accounts and for API keys (the key quarantine window
+is replaced by the same failing-pointer rule). Open detail: what "fails" means for an
+account — the 401 path already marks the account INVALID; a 429 during a turn does not
+mark anything today, because the repository only learns about usage from the usage fetch.
+
+**Constraint for later:** the operator says a per-model fallback is planned for the
+assistant (not in this note, not in the tracker — new information, shape not known). The
+failing-pointer idea is NOT to be applied to that one.
+
 ## Open decisions
 
 - ~~**Per provider type or per provider entry?**~~ **DECIDED 2026-12-17: per entry.** The
