@@ -462,9 +462,10 @@ at commit `1fd2be5`; nothing here is carried over from an earlier reading.)*
 - whether a cross-provider switch is allowed at all once a tool call is in the history, or
   only between turns.
 
-*(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is built on
-the branch `feature/error-contract` (cut from `main` at `dfd3d67`), NOT merged. The
-conversion is DONE in source, committed as `6a2a5da`: `HttpException` carries
+*(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is MERGED into
+`main` (merge commit `692a425`; the conversion was committed as `6a2a5da` on
+`feature/error-contract`, cut from `main` at `dfd3d67`, and that branch is retired — the
+work lives on `main` now). The conversion is DONE in source: `HttpException` carries
 `statusCode` and stays an `IllegalStateException`, so the old `error(...)` catch sites
 keep working; `parseErrorDetail()` takes the code; `fetchBody` throws it with the
 response code, which already covers Grok and the quota-query path. Every provider site
@@ -478,5 +479,5 @@ decoders (their errors arrive as SSE events on a stream that was already accepte
 200, so there is no HTTP status to carry), `GoogleProvider.listModels` (returns an empty
 list on a non-2xx — existing behaviour, deliberately not changed), and the two parse
 failures of a 200 response. Nothing is compile-verified yet: the next dispatched build is
-the check, and the branch stays unmerged until it is green. `ERROR-CONTRACT.md` on the
-branch holds the full list and the rule that was applied.)*
+the check. `ERROR-CONTRACT.md` on `main` holds the full list and the rule that was
+applied.)*

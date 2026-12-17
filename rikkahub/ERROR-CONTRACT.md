@@ -4,10 +4,10 @@ Work order for the first step of the provider failover (V2-BACKLOG item 7). The 
 classifier needs to tell 429 from 401 from 403; before this branch the ai module's error
 type was a message string with no status code, so the classifier had nothing to read.
 
-**State (2026-12-17):** the conversion is DONE in source on the branch
-`feature/error-contract` (branched from `main` at `dfd3d67`). NOT merged — the branch
-waits for a green build. Nothing here is compile-verified yet: the next dispatched build
-is the check.
+**State (2026-12-17):** the conversion is DONE in source and MERGED into `main` — merge
+commit `692a425`. The work itself was committed as `6a2a5da` on `feature/error-contract`
+(branched from `main` at `dfd3d67`); that branch is retired, the work lives on `main`
+now. Nothing here is compile-verified yet: the next dispatched build is the check.
 
 ## What the branch does now
 
