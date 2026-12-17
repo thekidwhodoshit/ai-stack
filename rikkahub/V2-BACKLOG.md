@@ -60,7 +60,7 @@ tools available to the crew, invisible to the front office.
   the parent's declared tools, grantable only through a dispatch.
 - `ChatToolFactory.createTools`: split the MCP block — parent list keeps
   `assistant.mcpServers` tools as-is; `subOnlyMcpTools =
-  mcpManager.getAllAvailableTools(assistant.copy(mcpServers = subAgentMcpServers -
+  mcpManager.getAllAvailableTools(assistant.copy(mcpServers = assistant.subAgentMcpServers -
   mcpServers))` builds the sub-only pool (name-validate like mainline does). The
   dispatch factory gains a `subOnlyPool` parameter; the child's grant pool is
   `grantedPool + subOnlyPool`.
@@ -105,8 +105,8 @@ online sources through sub-agent retrieval.
 - **Sub-agent access**: `ragCollections: Set<String>` on SubAgentProfile, injected into
   the child pool per dispatch — the `enableWebSearch` pattern again. The definition
   carries it, never inherited.
-- **Online ingestion through dispatch**: a sub-agent gets `scrape_web` + a
-  `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
+- **Online ingestion through dispatch**: a sub-agent gets `scrape_web` +
+  a `rag_upsert(collection, title, content)` tool. The agentic part (navigate the site,
   judge what is worth keeping, summarize or quote) is the model's job at dispatch time;
   the mechanical part (chunk, embed, dedupe by content hash, store) is the tool's job.
   The operator or the dispatching model briefs a scribe: "index the docs at <URL> into
@@ -209,6 +209,15 @@ Agreed-but-not-built, ordered after item 4:
   state-based BasicTextField), the unused-result rule (end the chain in `let { }` when
   the discarded value is meaningful) and the log-truncation lesson (a site missing from
   the log is not a closed site).)*
+  *(UPDATED 2026-12-17: the 361 build `aistack/06e3144` is the check for the
+  platform/upstream list. Its warnings section carries NO platform-deprecation warning —
+  only the vendored material3 `!!` and the ai module's tool-part warnings — so those
+  replacements are compile-clean. The build itself FAILED to compile, on the chat page's
+  wide-screen check: `LocalWindowInfo.current.containerSize` is in PIXELS while the old
+  `currentWindowDpSize()` was in dp, so the replacement compared an `Int` against
+  `1100.dp` and the compiler reported `NONE_APPLICABLE` on `compareTo` at
+  ChatPage.kt:160. Fixed in `8cf92b3` (px→dp through `LocalDensity`), pending the next
+  build.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
 
