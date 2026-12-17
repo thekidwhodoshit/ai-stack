@@ -29,6 +29,7 @@ import me.rerere.ai.provider.runQuotaQuery
 import me.rerere.ai.ui.ImageGenerationItem
 import me.rerere.ai.ui.StreamChunk
 import me.rerere.ai.ui.UIMessage
+import me.rerere.ai.util.HttpException
 import me.rerere.ai.util.KeyRoulette
 import me.rerere.ai.util.configureReferHeaders
 import me.rerere.ai.util.json
@@ -70,7 +71,10 @@ class OpenAIProvider(
 
             val response = client.newCall(request).await()
             if (!response.isSuccessful) {
-                error("Failed to get models: ${response.code} ${response.body.string()}")
+                throw HttpException(
+                    "Failed to get models: ${response.code} ${response.body.string()}",
+                    response.code,
+                )
             }
 
             val bodyStr = response.body.string()
@@ -160,7 +164,10 @@ class OpenAIProvider(
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            error("Failed to generate embedding: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to generate embedding: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
 
         val bodyStr = response.body.string()
@@ -222,7 +229,10 @@ class OpenAIProvider(
         val items = withContext(Dispatchers.IO) {
             val response = client.newCall(request).await()
             if (!response.isSuccessful) {
-                error("Failed to generate image: ${response.code} ${response.body.string()}")
+                throw HttpException(
+                    "Failed to generate image: ${response.code} ${response.body.string()}",
+                    response.code,
+                )
             }
             parseImageResponse(response.body.string())
         }
@@ -293,7 +303,10 @@ class OpenAIProvider(
         val items = withContext(Dispatchers.IO) {
             val response = client.newCall(request).await()
             if (!response.isSuccessful) {
-                error("Failed to edit image: ${response.code} ${response.body.string()}")
+                throw HttpException(
+                    "Failed to edit image: ${response.code} ${response.body.string()}",
+                    response.code,
+                )
             }
             parseImageResponse(response.body.string())
         }
@@ -347,7 +360,10 @@ class OpenAIProvider(
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            error("Failed to edit image: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to edit image: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
         parseImageResponse(response.body.string())
     }
@@ -382,7 +398,10 @@ class OpenAIProvider(
 
         val response = client.newCall(request).await()
         if (!response.isSuccessful) {
-            error("Failed to download generated image: ${response.code} ${response.body.string()}")
+            throw HttpException(
+                "Failed to download generated image: ${response.code} ${response.body.string()}",
+                response.code,
+            )
         }
 
         val body = response.body

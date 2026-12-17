@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import me.rerere.ai.util.HttpException
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -103,7 +104,10 @@ class ServiceAccountTokenProvider(
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
                 val body = resp.body.string()
-                throw IllegalStateException("Token endpoint ${resp.code}: $body")
+                throw HttpException(
+                    "Token endpoint ${resp.code}: $body",
+                    resp.code,
+                )
             }
             val body = resp.body.string()
             val tokenResp = json.decodeFromString(TokenResponse.serializer(), body)
