@@ -440,12 +440,13 @@ private fun ProviderConfigureOpenAI(
 }
 
 // 账号类提供商：登录状态、用量和说明
-@Composable
 /**
  * 登录状态行：设备码、等待授权、失败、或登录按钮。ChatGPT 的多账号列表和 Grok 的
  * 单凭据分支共用这一段。
+ *
+ * 不是 @Composable：CardGroup 的 content 不是 composable 作用域，能放在里面的只有
+ * item() 这种带 composable lambda 的调用。
  */
-@Composable
 private fun CardGroupScope.accountLoginItem(
     provider: ProviderSetting.Account,
     status: AccountLoginStatus?,
@@ -507,6 +508,11 @@ private fun ProviderConfigureAccount(
     val loginStatus by accountManager.loginStatus.collectAsStateWithLifecycle()
     val status = loginStatus[provider.id]
     val credential = provider.credential
+    // ChatGPT 的多账号：一个条目一个仓库，账号列表从仓库来。
+    // 这两行必须在 CardGroup 外面——它的 content 不是 @Composable 的作用域。
+    val registry = koinInject<CodexAccountRegistry>()
+    val accountEntry = remember(provider.id) { registry.forEntry(provider.id.toString()) }
+    val accounts by accountEntry.accounts.collectAsStateWithLifecycle()
 
     CardGroup {
         nameItem(provider, onEdit)
@@ -515,9 +521,6 @@ private fun ProviderConfigureAccount(
     CardGroup(title = { Text(stringResource(R.string.setting_provider_page_account)) }) {
         if (provider is ProviderSetting.ChatGPT) {
             // 多账号：一行一个账号，行尾图标退出该账号；下面的登录行再加一个
-            val registry = koinInject<CodexAccountRegistry>()
-            val entry = remember(provider.id) { registry.forEntry(provider.id.toString()) }
-            val accounts by entry.accounts.collectAsStateWithLifecycle()
             accounts.forEach { account ->
                 item(
                     leadingContent = { CardGroupIcon(HugeIcons.UserCircle) },
@@ -526,9 +529,9 @@ private fun ProviderConfigureAccount(
                     },
                     headlineContent = { Text(account.email.ifBlank { account.name }) },
                     trailingContent = {
-                        IconButton(onClick = { scope.launch { entry.delete(account.id) } }) {
+                        IconButton(onClick = { scope.launch { accountEntry.delete(account.id) } }) {
                             Icon(
-                                icon = HugeIcons.Logout03,
+                                HugeIcons.Logout03,
                                 contentDescription = stringResource(R.string.setting_provider_page_sign_out),
                             )
                         }
