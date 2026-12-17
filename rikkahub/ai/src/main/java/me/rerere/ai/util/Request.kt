@@ -84,21 +84,23 @@ fun ResponseBody.stringSafe(): String? {
 fun JsonObject.mergeCustomBody(bodies: List<CustomBody>): JsonObject {
     if (bodies.isEmpty()) return this
 
-    val body = toMutableMap()
+    val content = toMutableMap()
     bodies.forEach { body ->
         if (body.key.isNotBlank()) {
             // 如果已存在相同键且两者都是JsonObject，则需要递归合并
-            val mergedValue = body.value
-            if (body[body.key] is JsonObject && mergedValue is JsonObject) {
+            val existingValue = content[body.key]
+            val newValue = body.value
+
+            if (existingValue is JsonObject && newValue is JsonObject) {
                 // 递归合并两个JsonObject
-                body[body.key] = mergeJsonObjects(body[body.key] as JsonObject, mergedValue)
+                content[body.key] = mergeJsonObjects(existingValue, newValue)
             } else {
                 // 直接替换或添加
-                body[body.key] = mergedValue
+                content[body.key] = newValue
             }
         }
     }
-    return JsonObject(body)
+    return JsonObject(content)
 }
 
 /**
@@ -108,12 +110,14 @@ private fun mergeJsonObjects(base: JsonObject, overlay: JsonObject): JsonObject 
     val result = base.toMutableMap()
 
     for ((key, value) in overlay) {
-        if (base[key] is JsonObject && value is JsonObject) {
-            // 如果都是JsonObject，则递归合并
-            result[key] = mergeJsonObjects(base[key] as JsonObject, value)
+        val baseValue = result[key]
+
+        result[key] = if (baseValue is JsonObject && value is JsonObject) {
+            // 如果两者都是JsonObject，递归合并
+            mergeJsonObjects(baseValue, value)
         } else {
-            // 否则直接替换
-            result[key] = value
+            // 否则使用新值替换旧值
+            value
         }
     }
 
@@ -121,33 +125,34 @@ private fun mergeJsonObjects(base: JsonObject, overlay: JsonObject): JsonObject 
 }
 
 /**
- * 从JsonElement中移除或保留指定的键
+ * 从 JsonElement 中移除或保留指定的键
  * @param keys 要操作的键列表
- * @param keepOnly 如果为true，则只保留指定的键；如果为false，则移除指定的键
- * @return 处理后的JsonElement
+ * @param keepOnly 如果为 true，则只保留指定的键；如果为 false，则移除指定的键
+ * @return 处理后的 JsonElement
  */
 fun JsonElement.removeElements(keys: List<String>, keepOnly: Boolean = false): JsonElement {
     return when (this) {
         is JsonObject -> {
-            val newContent = toMutableMap()
-            keys.forEach { key ->
-                if (keepOnly) {
-                    // 保留指定的键
-                    if (newContent.containsKey(key)) {
-                        newContent[key] = newContent[key]!!
-                    }
-                } else {
-                    // 移除指定的键
-                    newContent.remove(key)
-                }
+            val newContent = if (keepOnly) {
+                // 只保留指定的键（且键存在）
+                keys.mapNotNull { key ->
+                    get(key)?.let { key to it }
+                }.toMap()
+            } else {
+                // 移除指定的键
+                toMap().filterKeys { key -> key !in keys }
             }
-            JsonObject(newContent)
+
+            // 递归处理嵌套的 JsonElement
+            JsonObject(newContent.mapValues { (_, value) ->
+                value.removeElements(keys, keepOnly)
+            })
         }
 
         is JsonArray -> {
             JsonArray(map { it.removeElements(keys, keepOnly) })
         }
 
-        else -> this // 其他类型直接返回
+        else -> this // 基本类型直接返回
     }
 }
