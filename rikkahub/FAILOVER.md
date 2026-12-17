@@ -3,9 +3,11 @@
 Work order for step 2 of V2-BACKLOG item 7. Step 1 (the error contract) is done and
 merged: `HttpException` carries the status code.
 
-**State (2026-12-17):** the design below was read off the source at `main` (240c335);
-nothing is built yet. The facts were re-read from the code, not carried over from the
-backlog.
+**State (2026-12-17):** the design below was read off the source at `main` (240c335).
+Build step 1 (the data model) is in source: the roulette's `KeyEntry` health schema and
+`quarantine()`, and `fallbackModelId` on the assistant and on the sub-agent profile —
+in the tree, not built yet, and not wired to any behaviour. Steps 2-4 are below. The
+facts were re-read from the code, not carried over from the backlog.
 
 ## The seam
 
@@ -89,27 +91,37 @@ What this rules out, deliberately: a second health store and its dependency, a
 credential-list data class on `ProviderSetting`, per-key editing UI, multi-account OAuth,
 and a fallback-list editor.
 
-## The rules (operator, 2026-12-15)
+## The rules (operator, 2026-12-15; amended 2026-12-17)
 
 - 429 → quarantine the credential until the window lifts, then the next credential; when
-  the entry has no credential left, the next list entry.
+  the entry has no credential left, the next entry.
 - 401 on an account → the HTTP authenticator refreshes and replays first; if it still
-  comes back 401 the account is dead → next credential, then next list entry.
-- 403 → advance the list WITHOUT burning a credential (the credential may be fine; the
-  model or provider is not).
+  comes back 401 the account is dead → next credential, then next entry.
+- 403 → advance WITHOUT burning a credential (the credential may be fine; the model or
+  provider is not).
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
-  with the per-window `UsageWindow.resetsAt`) → next credential, then next list entry.
+  with the per-window `UsageWindow.resetsAt`) → next credential, then next entry.
 - 5xx / network / 400 → NO failover. The network already retries via `RetryPolicy.NETWORK`.
 - A failure with no status → no failover. Never a guess.
+- **Failover is allowed at ANY point in the turn, including after tool calls** (operator,
+  2026-12-17). The earlier "only before the first tool call" idea was wrong: the operator
+  uses tool calls constantly, so that rule would make failover almost never fire. The
+  history is the app's unified `UIMessagePart.Tool` shape, and every provider's adapter
+  converts it — the same conversion a provider switch between turns already relies on.
+  The half-shown reply problem is already handled by the loop's retry semantics: each
+  attempt re-merges from the step's starting message, so a retried step never appends to
+  what was already displayed (see `AgentLoop.stream`'s comment).
+- **The quarantine window is 1 hour for now**, configurable later (operator,
+  2026-12-17). The `UsageLimits` path knows the real reset time and uses it; a bare 429
+  does not.
 
 ## The three risks this design exposed
 
-1. **The history.** The app-level tool schema is uniform and each provider adapts it,
-   but the RESPONSE parts are provider-shaped — which is why `ToolCall` / `ToolResult`
-   exist and are now migrating to one `Tool` part. A failover after provider A's tool
-   calls are already in the history hands provider B a history it may not read. The model
-   layer needs a rule about WHEN a cross-provider switch is safe (e.g. only before the
-   first tool call), not just a list.
+1. **The history — RESOLVED by the tool-part migration.** The risk was that the RESPONSE
+   parts were provider-shaped (`ToolCall` / `ToolResult`). The 390 build closed that: the
+   parts are the unified `UIMessagePart.Tool`, serialized as `tool`, and every provider's
+   adapter converts them. A cross-provider switch mid-turn is therefore the same
+   conversion as a provider switch between turns, which the app already allows.
 2. **The entries are not interchangeable.** `Model.abilities` (TOOL/REASONING),
    `Model.type` (CHAT/IMAGE/EMBEDDING) and `Model.contextLength` differ per entry, so a
    fallback that cannot run the assistant's tools is not a fallback.

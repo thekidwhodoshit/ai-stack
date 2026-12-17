@@ -17,6 +17,7 @@ import kotlin.uuid.Uuid
 data class Assistant(
     val id: Uuid = Uuid.random(),
     val chatModelId: Uuid? = null, // 如果为null, 使用全局默认模型
+    val fallbackModelId: Uuid? = null, // 主模型限额/失效时换成的模型; null = 不换
     val name: String = "",
     val avatar: Avatar = Avatar.Dummy,
     val useAssistantAvatar: Boolean = false, // 使用助手头像替代模型头像
@@ -311,6 +312,7 @@ data class SubAgentProfile(
     val name: String = "",
     val avatar: Avatar = Avatar.Dummy, // emoji/image avatar (UIAvatar) on the library card, the editor, and the toggle rows
     val modelId: Uuid? = null, // worker model; null = the dispatch fails until one is set
+    val fallbackModelId: Uuid? = null, // worker fallback when the primary is limited or dead; null = no switch
     val returnShape: String = "answer", // write | answer | verbatim | full - write = a writing job whose built-in playbook is bypassed for a follow-the-brief-exactly one
     val systemPrompt: String? = null, // null = built-in one-job playbook
     val reasoning: ReasoningLevel = ReasoningLevel.AUTO, // worker thinking level
