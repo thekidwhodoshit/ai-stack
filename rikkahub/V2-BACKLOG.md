@@ -559,6 +559,16 @@ duplicated (the key list in `KeyRoulette`, the one-shot 401 refresh in the accou
 client's okhttp `Authenticator`, the network-only retry in `RetryPolicy`), the two
 layers, the operator's routing rules, the three risks the design exposed, and a
 four-step build order where each step is its own build.)*
+*(DECIDED 2026-12-17, the shape: stay inside the app's existing code. The `apiKey` string
+IS the credential list — the same text field, the same whitespace/comma split, the same
+roulette; no new list field and no new key editor. The health state is a cache file using
+`me.rerere.common.cache` (the `OcrTransformer` precedent), keyed by `providerId|key`, with
+the cache entry's `expiresAt` serving as the quarantine window. The providers already
+share state through that directory — each builds its own roulette over the same LRU file,
+under a file lock — so the classifier writes the health file and the providers read it
+with no plumbing between them. Which key failed is the roulette's own last-used record.
+Accounts stay single-credential: no multi-account OAuth, no token-store rework — account
+providers fail over through the model layer only.)*
 *(IN FLIGHT 2026-12-17: step 1 of the cost list above — the error contract — is MERGED into
 `main` (merge commit `692a425`; the conversion was committed as `6a2a5da` on
 `feature/error-contract`, cut from `main` at `dfd3d67`, and that branch is retired — the
