@@ -14,10 +14,14 @@ existing `while (true)` loop catches a failed run, asks the classifier, quaranti
 key and continues with the same request — bounded by `MAX_KEY_FAILOVERS` (2) so a
 single-key entry cannot loop. The classifier now answers `NONE` for 401/403 (a wrong key
 fails), and the cross-entry walk was removed with it.
-**Remaining work:** the fallback KEY field — `fallbackApiKey` on the three `ApiKey`
-variants, a second secret field in the provider config shown when the switch is on, and a
-roulette pick that prefers the primary and uses the fallback last; the crew's wrapper
-(`SubAgentTools` calls `runAgent` directly); and the device checks none of this has had.
+**The fallback key is in** (2026-12-17): `fallbackApiKey` on the three `ApiKey`
+variants (carried through a provider-type conversion), a second secret field in the
+provider config shown when the switch is on, and a roulette pick that prefers healthy
+primary keys and only uses the fallback when every primary is quarantined. All other
+`next()` callers — listModels, quota, embeddings, images, the search module — keep the
+empty default and are untouched.
+**Remaining work:** the crew's wrapper (`SubAgentTools` calls `runAgent` directly), and
+the device checks none of this has had.
 The facts were re-read from the code, not carried over from the backlog.
 
 ## The seam

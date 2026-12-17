@@ -101,6 +101,7 @@ sealed class ProviderSetting {
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
         override var apiKey: String = "",
+        override var fallbackApiKey: String = "",
         override var baseUrl: String = "https://api.openai.com/v1",
         var chatCompletionsPath: String = "/chat/completions",
         var useResponseApi: Boolean = false,
@@ -149,6 +150,7 @@ sealed class ProviderSetting {
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
         override var apiKey: String = "",
+        override var fallbackApiKey: String = "",
         override var baseUrl: String = "https://generativelanguage.googleapis.com/v1beta",
         var vertexAI: Boolean = false,
         var useServiceAccount: Boolean = false,
@@ -199,6 +201,7 @@ sealed class ProviderSetting {
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
         override var apiKey: String = "",
+        override var fallbackApiKey: String = "",
         override var baseUrl: String = "https://api.anthropic.com/v1",
         var promptCaching: Boolean = false,
         var promptCacheTtl: ClaudePromptCacheTtl = ClaudePromptCacheTtl.FIVE_MINUTES,
@@ -234,6 +237,8 @@ sealed class ProviderSetting {
     @Serializable
     sealed class ApiKey : ProviderSetting() {
         abstract val apiKey: String
+        /** 限流时顶上的备用 key；空 = 没有配。只在 fallbackEnabled 打开时可填。 */
+        abstract val fallbackApiKey: String
         abstract val baseUrl: String
 
         /** 用户自定义的额度查询 */

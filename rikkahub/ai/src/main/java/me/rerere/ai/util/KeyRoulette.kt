@@ -7,7 +7,10 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 interface KeyRoulette {
-    fun next(keys: String, providerId: String = ""): String
+    /**
+     * 选一个 key。[fallbackKeys] 是备用 key：主 key 都被隔离（或者根本没配）时才会用到它。
+     */
+    fun next(keys: String, providerId: String = "", fallbackKeys: String = ""): String
 
     /**
      * 把这个 provider 上一次发出去的 key 隔离到 [untilMillis]。
@@ -39,12 +42,13 @@ private fun splitKey(key: String): List<String> {
 }
 
 private class DefaultKeyRoulette : KeyRoulette {
-    override fun next(keys: String, providerId: String): String {
-        val keyList = splitKey(keys)
-        return if (keyList.isNotEmpty()) {
-            keyList.random()
-        } else {
-            keys
+    override fun next(keys: String, providerId: String, fallbackKeys: String): String {
+        val primary = splitKey(keys)
+        val fallback = splitKey(fallbackKeys)
+        return when {
+            primary.isNotEmpty() -> primary.random()
+            fallback.isNotEmpty() -> fallback.random()
+            else -> keys
         }
     }
 }
@@ -70,9 +74,10 @@ private class LruKeyRoulette(
     private val context: Context,
 ) : KeyRoulette {
 
-    override fun next(keys: String, providerId: String): String {
-        val keyList = splitKey(keys)
-        if (keyList.isEmpty()) return keys
+    override fun next(keys: String, providerId: String, fallbackKeys: String): String {
+        val primary = splitKey(keys)
+        val fallback = splitKey(fallbackKeys).filter { it !in primary }
+        if (primary.isEmpty() && fallback.isEmpty()) return keys
 
         synchronized(LruFileLock) {
             val now = System.currentTimeMillis()
@@ -80,15 +85,18 @@ private class LruKeyRoulette(
 
             // 取本 provider 的记录，只保留当前 key 列表里的
             val providerCache = (allCache[providerId] ?: emptyMap())
-                .filterKeys { it in keyList }
+                .filterKeys { it in primary || it in fallback }
                 .toMutableMap()
 
-            // 被隔离的 key 先跳过；全都在隔离时取解禁最早的那个，请求照发，限额会被再确认一次
-            val available = keyList.filter { key ->
+            // 主 key 优先；主 key 全在被隔离时才轮 fallback；连 fallback 都在隔离就取解禁最早的，
+            // 请求照发，限额会被再确认一次
+            fun List<String>.healthy() = filter { key ->
                 val until = providerCache[key]?.quarantinedUntil
                 until == null || until <= now
             }
-            val candidates = if (available.isEmpty()) keyList else available
+            val candidates = primary.healthy()
+                .ifEmpty { fallback.healthy() }
+                .ifEmpty { primary.ifEmpty { fallback } }
 
             // 优先选从未使用（或记录已过期）的 key，否则选最久未使用的
             val selected = candidates.firstOrNull { key ->

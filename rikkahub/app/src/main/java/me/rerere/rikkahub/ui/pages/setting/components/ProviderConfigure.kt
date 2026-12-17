@@ -165,19 +165,19 @@ fun ProviderSetting.convertTo(type: KClass<out ProviderSetting>): ProviderSettin
             id = this.id, enabled = this.enabled, name = this.name, models = this.models,
             customHeaders = this.customHeaders, builtIn = this.builtIn,
             description = this.description, shortDescription = this.shortDescription,
-            apiKey = apiKey, baseUrl = convertedBaseUrl
+            apiKey = apiKey, fallbackApiKey = source?.fallbackApiKey.orEmpty(), baseUrl = convertedBaseUrl
         )
         ProviderSetting.Google::class -> ProviderSetting.Google(
             id = this.id, enabled = this.enabled, name = this.name, models = this.models,
             customHeaders = this.customHeaders, builtIn = this.builtIn,
             description = this.description, shortDescription = this.shortDescription,
-            apiKey = apiKey, baseUrl = convertedBaseUrl
+            apiKey = apiKey, fallbackApiKey = source?.fallbackApiKey.orEmpty(), baseUrl = convertedBaseUrl
         )
         ProviderSetting.Claude::class -> ProviderSetting.Claude(
             id = this.id, enabled = this.enabled, name = this.name, models = this.models,
             customHeaders = this.customHeaders, builtIn = this.builtIn,
             description = this.description, shortDescription = this.shortDescription,
-            apiKey = apiKey, baseUrl = convertedBaseUrl
+            apiKey = apiKey, fallbackApiKey = source?.fallbackApiKey.orEmpty(), baseUrl = convertedBaseUrl
         )
         else -> error("Unsupported provider type: $type")
     }
@@ -369,6 +369,17 @@ private fun CardGroupScope.apiKeyItem(
     maxLines = 3,
 )
 
+private fun CardGroupScope.fallbackApiKeyItem(
+    fallbackApiKey: String,
+    onValueChange: (String) -> Unit,
+) = textFieldItem(
+    label = R.string.setting_provider_page_fallback_key,
+    value = fallbackApiKey,
+    onValueChange = { onValueChange(it.trim()) },
+    secret = true,
+    maxLines = 3,
+)
+
 @Composable
 private fun ProviderConfigureOpenAI(
     provider: ProviderSetting.OpenAI,
@@ -380,6 +391,9 @@ private fun ProviderConfigureOpenAI(
     CardGroup {
         nameItem(provider, onEdit)
         apiKeyItem(provider.apiKey) { onEdit(provider.copy(apiKey = it)) }
+        if (provider.fallbackEnabled) {
+            fallbackApiKeyItem(provider.fallbackApiKey) { onEdit(provider.copy(fallbackApiKey = it)) }
+        }
         textFieldItem(
             label = R.string.setting_provider_page_api_base_url,
             value = provider.baseUrl,
@@ -578,6 +592,9 @@ private fun ProviderConfigureClaude(
     CardGroup {
         nameItem(provider, onEdit)
         apiKeyItem(provider.apiKey) { onEdit(provider.copy(apiKey = it)) }
+        if (provider.fallbackEnabled) {
+            fallbackApiKeyItem(provider.fallbackApiKey) { onEdit(provider.copy(fallbackApiKey = it)) }
+        }
         textFieldItem(
             label = R.string.setting_provider_page_api_base_url,
             value = provider.baseUrl,
@@ -652,6 +669,9 @@ private fun ProviderConfigureGoogle(
         nameItem(provider, onEdit)
         if (!useServiceAccount) {
             apiKeyItem(provider.apiKey) { onEdit(provider.copy(apiKey = it)) }
+            if (provider.fallbackEnabled) {
+                fallbackApiKeyItem(provider.fallbackApiKey) { onEdit(provider.copy(fallbackApiKey = it)) }
+            }
         }
         if (!provider.vertexAI) {
             textFieldItem(

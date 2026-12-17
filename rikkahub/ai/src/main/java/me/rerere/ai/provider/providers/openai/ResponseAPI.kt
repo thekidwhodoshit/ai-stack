@@ -111,7 +111,7 @@ class ResponseAPI(
         capabilities = resolveResponseProviderCapabilities(baseUrl.toHttpUrl().host),
         configureRequest = {
             headers(mergeCustomHeaders(params.customHeaders))
-            addHeader("Authorization", "Bearer ${keyRoulette.next(apiKey, id.toString())}")
+            addHeader("Authorization", "Bearer ${keyRoulette.next(apiKey, id.toString(), fallbackApiKey)}")
             configureReferHeaders(baseUrl)
             configureSessionHeaders(baseUrl, params.sessionId)
         },
