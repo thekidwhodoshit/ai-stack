@@ -5,6 +5,9 @@ import me.rerere.ai.util.HttpException
 /** 默认隔离窗口：1 小时。以后可以做成设置项。 */
 const val DEFAULT_QUARANTINE_MILLIS = 60 * 60 * 1000L
 
+/** 同一个 provider 条目里一轮最多换几次 key；换到下一个条目时清零。 */
+const val MAX_KEY_FAILOVERS = 2
+
 /** 一次失败之后该做什么。 */
 enum class FailoverStep {
     /** 不换：把错误抛出去。 */

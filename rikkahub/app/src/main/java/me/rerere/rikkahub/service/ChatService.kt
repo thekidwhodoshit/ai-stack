@@ -39,13 +39,18 @@ import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyInputMessage
+import me.rerere.ai.util.KeyRoulette
 import me.rerere.common.android.Logging
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.ai.ChatRequestFactory
 import me.rerere.rikkahub.data.ai.ChatTurnContext
 import me.rerere.rikkahub.data.ai.ConversationMetaGenerator
+import me.rerere.rikkahub.data.ai.DEFAULT_QUARANTINE_MILLIS
+import me.rerere.rikkahub.data.ai.FailoverStep
+import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
+import me.rerere.rikkahub.data.ai.classifyFailover
 import me.rerere.rikkahub.data.ai.TranslationHandler
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.prompts.buildCompressPrompt
@@ -130,6 +135,10 @@ class ChatService(
     private val backgroundShellManager: BackgroundShellManager,
     private val draftStore: ChatDraftStore,
 ) {
+    // failover 的凭据状态写在 provider 轮询器自己的缓存文件里。这里开一个实例只为写隔离；
+    // provider 下一次取 key 时读的是同一份文件，会跳过被隔离的那个。
+    private val keyRoulette: KeyRoulette by lazy { KeyRoulette.lru(context) }
+
     /** 一次 agent 运行发给模型的消息，和回复要写进的节点 */
     private class ReplyTarget(val history: List<UIMessage>, val nodeId: Uuid) {
         /** 接着已有的助手消息写时是它的 id，新开回复时为空 */
@@ -734,7 +743,9 @@ class ChatService(
             // 中途压缩把检查点插在回复之后；重新生成较早的消息时后面还有别的节点，不压缩
             val canCompress = regenerateNodeId == null || conversation.messageNodes.lastOrNull()?.id == regenerateNodeId
 
-            val turn = requestFactory.createContext(settings, conversation)
+            var turn = requestFactory.createContext(settings, conversation)
+            // failover: 同一个条目里连续换 key 的次数；换到下一个条目时清零
+            var keyFailovers = 0
             senderName = if (turn.assistant.useAssistantAvatar) {
                 turn.assistant.name.ifEmpty { context.getString(R.string.assistant_page_default_assistant) }
             } else {
@@ -769,38 +780,62 @@ class ChatService(
                         },
                     )
                     finishReason = null
-                    runAgent(request, hooks).flowOn(Dispatchers.IO).collect { event ->
-                        when (event) {
-                            is AgentEvent.MessageUpdated -> {
-                                // 生成过程中只有网络重试的提示会留着，收到新内容说明重试已经成功
-                                session.processingStatus.value = null
-                                session.update { it.upsertMessage(replyNodeId, event.message) }
-                                session.replyMessageId.value = event.message.id
-                                // 通知等边缘副作用由 ChatNotificationManager 消费；
-                                // tryEmit 不挂起，事件丢失只影响单次通知更新，不能反压生成链
-                                appEventBus.tryEmit(
-                                    AppEvent.ChatGenerationUpdate(conversationId, event.message, senderName)
-                                )
-                                // 平时等这一轮结束才落库，中途进程崩溃或被杀时整轮的操作都没了 (#2377)。
-                                // 工具执行完是完整的一步，只在这里存，不会把生成到一半的内容写进库
-                                if (event.message.endsWithExecutedTool() &&
-                                    lastCheckpoint.elapsedNow() >= TurnCheckpointInterval
-                                ) {
-                                    lastCheckpoint = TimeSource.Monotonic.markNow()
-                                    saveTurnCheckpoint(session)
+                    try {
+                        runAgent(request, hooks).flowOn(Dispatchers.IO).collect { event ->
+                            when (event) {
+                                is AgentEvent.MessageUpdated -> {
+                                    // 生成过程中只有网络重试的提示会留着，收到新内容说明重试已经成功
+                                    session.processingStatus.value = null
+                                    session.update { it.upsertMessage(replyNodeId, event.message) }
+                                    session.replyMessageId.value = event.message.id
+                                    // 通知等边缘副作用由 ChatNotificationManager 消费；
+                                    // tryEmit 不挂起，事件丢失只影响单次通知更新，不能反压生成链
+                                    appEventBus.tryEmit(
+                                        AppEvent.ChatGenerationUpdate(conversationId, event.message, senderName)
+                                    )
+                                    // 平时等这一轮结束才落库，中途进程崩溃或被杀时整轮的操作都没了 (#2377)。
+                                    // 工具执行完是完整的一步，只在这里存，不会把生成到一半的内容写进库
+                                    if (event.message.endsWithExecutedTool() &&
+                                        lastCheckpoint.elapsedNow() >= TurnCheckpointInterval
+                                    ) {
+                                        lastCheckpoint = TimeSource.Monotonic.markNow()
+                                        saveTurnCheckpoint(session)
+                                    }
+                                }
+
+                                is AgentEvent.Retrying -> {
+                                    logRetry(event.attempt)
+                                    session.processingStatus.value = retryStatus(event.attempt)
+                                }
+
+                                is AgentEvent.Finished -> {
+                                    Log.i(TAG, "runTurn: finished (${event.reason})")
+                                    finishReason = event.reason
                                 }
                             }
-
-                            is AgentEvent.Retrying -> {
-                                logRetry(event.attempt)
-                                session.processingStatus.value = retryStatus(event.attempt)
-                            }
-
-                            is AgentEvent.Finished -> {
-                                Log.i(TAG, "runTurn: finished (${event.reason})")
-                                finishReason = event.reason
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        // provider 失败：按 FAILOVER.md 的规则换 key 或换条目，别的错误原样抛出去。
+                        // 失败的一步会从它开始时的消息重新合并，已经展示的半截回复不会被接上。
+                        val decision = classifyFailover(e, nowMillis = System.currentTimeMillis())
+                        if (decision.step == FailoverStep.NONE) throw e
+                        if (decision.step == FailoverStep.NEXT_KEY) {
+                            val quarantined = keyRoulette.quarantine(
+                                providerId = turn.providerSetting.id.toString(),
+                                untilMillis = decision.quarantineUntil
+                                    ?: System.currentTimeMillis() + DEFAULT_QUARANTINE_MILLIS,
+                            )
+                            if (quarantined != null && keyFailovers < MAX_KEY_FAILOVERS) {
+                                keyFailovers++
+                                continue
                             }
                         }
+                        // 没有 key 可换、换够了、或者 403：换到下一个提供同一模型的条目
+                        turn = requestFactory.fallbackTurn(turn) ?: throw e
+                        keyFailovers = 0
+                        continue
                     }
                     if (finishReason != AgentFinishReason.Paused) break
 

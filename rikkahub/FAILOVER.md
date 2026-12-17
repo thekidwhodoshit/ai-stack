@@ -9,7 +9,13 @@ the per-provider `fallbackEnabled` switch) and was verified by the 395 build. Th
 is OPT-IN: it defaults OFF. Build step 2, the classifier, is in source:
 `app/.../data/ai/FailoverClassifier.kt` and its unit test — compiled, not wired to the
 loop, and note that the build compiles tests but does not run them, so the classifier is
-compile-verified only. Step 3 is the loop. The facts were re-read from the code, not
+compile-verified only. Build step 3 is wired for the CHAT path, in source and not built
+yet: `ChatService.runTurn`'s existing `while (true)` loop now catches a failed run, asks
+the classifier, quarantines the key and continues with the same request, or rebuilds the
+turn against the next entry and continues — with the key swaps bounded by
+`MAX_KEY_FAILOVERS` (2) so a single-key entry cannot loop, and `fallbackTurn` walking
+forward only. The crew's path (`SubAgentTools`) is the remaining half of step 3: it calls
+`runAgent` directly and needs the same wrapper. The facts were re-read from the code, not
 carried over from the backlog.
 
 ## The seam
