@@ -51,12 +51,13 @@ fun ReminderTab(vm: BackupVM) {
     // 本地自动备份的文件夹选择器。授权要持久化，重启后 Worker 才写得进去。
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
+            // 授权失败也是重启后 Worker 写不进去、日志里看得到；结果丢弃要写明，编译器才不报
             runCatching {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
-            }
+            }.let { }
             vm.updateSettings { latest ->
                 latest.copy(
                     backupReminderConfig = latest.backupReminderConfig.copy(
