@@ -23,10 +23,12 @@ import org.searchmob.engine.adapters.MwmblAdapter
 import org.searchmob.engine.adapters.ParallelAdapter
 import org.searchmob.engine.adapters.WibyAdapter
 import org.searchmob.engine.adapters.WikipediaAdapter
+import org.searchmob.engine.aggregate.EngineStatus
 import org.searchmob.engine.http.HttpClientFactory
 import org.searchmob.engine.read.PageReader
 import org.searchmob.engine.sort.SortMode
 import org.searchmob.engine.vertical.Vertical
+import org.searchmob.server.SearchResult as MobSearchResult
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -111,22 +113,30 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                 vertical = Vertical.WEB,
                 personalize = false,
             )
-            val items = outcome.results
-                .take(commonOptions.resultSize)
-                .map { result ->
-                    SearchResult.SearchResultItem(
-                        title = result.title,
-                        url = result.url,
-                        text = result.snippet,
-                        publishedDate = result.publishedMillis?.let { millis ->
-                            Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
-                        },
-                    )
-                }
+            val contributing = outcome.engineStatus
+                .filter { it.status == EngineStatus.CONTRIBUTED }
+                .map { it.name }
+            val deduped = collapseTitleDuplicates(outcome.results)
+            val shaped = applyEngineFloor(deduped, commonOptions.resultSize, contributing)
+            val items = shaped.map { candidate ->
+                SearchResult.SearchResultItem(
+                    title = candidate.title,
+                    url = candidate.url,
+                    text = candidate.snippet,
+                    publishedDate = candidate.publishedMillis?.let { millis ->
+                        Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                    },
+                )
+            }
+            val head = deduped.take(commonOptions.resultSize.coerceAtLeast(0))
+            val collapsed = outcome.results.size - deduped.size
+            val floored = shaped.count { it !in head }
             Log.i(
                 TAG,
-                "search: ${outcome.results.size} results for \"$query\" (" +
-                    outcome.engineStatus.joinToString { "${it.name}=${it.status}" } + ")"
+                "search: ${shaped.size}/${outcome.results.size} results for \"$query\"" +
+                    (if (collapsed > 0) " collapsed=$collapsed" else "") +
+                    (if (floored > 0) " floored=$floored" else "") +
+                    " (" + outcome.engineStatus.joinToString { "${it.name}=${it.status}" } + ")"
             )
             SearchResult(items = items)
         }
@@ -139,7 +149,7 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     ): Result<ScrapedResult> = withContext(Dispatchers.IO) {
         runCatching {
             val url = params["url"]?.jsonPrimitive?.content ?: error("url is required")
-            val page = PageReader.read(httpClient, url)
+            val page = PageReader.read(httpClient, url, maxContentChars = commonOptions.scrapeContentLength)
             ScrapedResult(
                 urls = listOf(
                     ScrapedResultUrl(
@@ -154,4 +164,116 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
             )
         }
     }
+
+    /**
+     * Folds results whose titles are the same once case and punctuation are ignored into the first
+     * (best-ranked) one. The aggregator already merges equal URLs, but Google News links are opaque
+     * redirect URLs, so the same story arrives twice when another engine returns the publisher link.
+     * The folded copies' engines are kept on the surviving candidate, so a repeat still counts as
+     * evidence the result is a good one for [applyEngineFloor].
+     */
+    private fun collapseTitleDuplicates(results: List<MobSearchResult>): List<Candidate> {
+        val kept = ArrayList<Candidate>()
+        val byTitle = HashMap<String, Candidate>()
+        for (result in results) {
+            val engines = LinkedHashSet<String>()
+            for (id in result.engine.split(",")) {
+                val trimmed = id.trim()
+                if (trimmed.isNotEmpty()) engines.add(trimmed)
+            }
+            val key = titleCollapseKey(result.title)
+            val existing = key?.let { byTitle[it] }
+            if (existing == null) {
+                val candidate = Candidate(
+                    title = result.title,
+                    url = result.url,
+                    snippet = result.snippet,
+                    engines = engines,
+                    copies = 1,
+                    publishedMillis = result.publishedMillis,
+                )
+                kept.add(candidate)
+                if (key != null) byTitle[key] = candidate
+                continue
+            }
+            existing.engines.addAll(engines)
+            existing.copies += 1
+            val candidateDate = result.publishedMillis
+            val knownDate = existing.publishedMillis
+            if (candidateDate != null && (knownDate == null || candidateDate > knownDate)) {
+                existing.publishedMillis = candidateDate
+            }
+            // The publisher link beats a Google News redirect URL in the kept slot.
+            if (isGoogleNewsRedirect(existing.url) && !isGoogleNewsRedirect(result.url)) {
+                existing.title = result.title
+                existing.url = result.url
+                existing.snippet = result.snippet
+            } else if (existing.snippet.isBlank() && result.snippet.isNotBlank()) {
+                existing.snippet = result.snippet
+            }
+        }
+        return kept
+    }
+
+    /** Case- and punctuation-insensitive title key, or null when the title is too short to trust it. */
+    private fun titleCollapseKey(title: String): String? {
+        val key = buildString {
+            for (ch in title.lowercase()) {
+                if (ch.isLetterOrDigit()) append(ch)
+            }
+        }
+        return key.takeIf { it.length >= MIN_COLLAPSE_TITLE_KEY }
+    }
+
+    private fun isGoogleNewsRedirect(url: String): Boolean =
+        url.startsWith("https://news.google.com/rss/articles") ||
+            url.startsWith("http://news.google.com/rss/articles")
+
+    /**
+     * Makes sure every engine that contributed a result is represented in the visible [resultSize]
+     * when there is room: the top [resultSize] by rank stay, and each contributing engine missing
+     * from that cut brings in its own best result by replacing the lowest-ranked item that is
+     * neither corroborated (a repeat — several engines or collapsed copies back it, so it stays)
+     * nor the last representative of another engine. Output is in rank order.
+     */
+    private fun applyEngineFloor(
+        candidates: List<Candidate>,
+        resultSize: Int,
+        contributingEngines: List<String>,
+    ): List<Candidate> {
+        if (resultSize <= 0) return emptyList()
+        if (candidates.size <= resultSize) return candidates
+        val selected = candidates.take(resultSize).toMutableList()
+        for (engine in contributingEngines) {
+            if (selected.any { engine in it.engines }) continue
+            // An engine without a slot: prefer its result that another engine also returned (or that
+            // the title collapse repeated) — a repeat is evidence the result is a good one.
+            val candidate = candidates.firstOrNull { engine in it.engines && it.corroborated }
+                ?: candidates.firstOrNull { engine in it.engines }
+                ?: continue
+            val victim = selected.lastOrNull { item ->
+                !item.corroborated &&
+                    selected.any { other -> other !== item && item.engines.all { e -> e in other.engines } }
+            } ?: continue
+            selected.remove(victim)
+            selected.add(candidate)
+        }
+        return selected.sortedBy { candidates.indexOf(it) }
+    }
+
+    /** A ranked SearchMob result after URL dedup, tracking which engines back it and its repeats. */
+    private class Candidate(
+        var title: String,
+        var url: String,
+        var snippet: String,
+        val engines: LinkedHashSet<String>,
+        var copies: Int,
+        var publishedMillis: Long?,
+    ) {
+        /** More than one engine row backs this result: per-engine consensus or a title collapse. */
+        val corroborated: Boolean
+            get() = copies > 1 || engines.size > 1
+    }
+
+    private const val MIN_COLLAPSE_TITLE_KEY = 20
 }
