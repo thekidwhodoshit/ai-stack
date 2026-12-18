@@ -9,7 +9,7 @@ android {
     namespace = "me.rerere.search"
 
     defaultConfig {
-        minSdk = 23
+        minSdk = 26
     }
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions.optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
@@ -35,6 +35,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
 dependencies {
     implementation(project(":ai"))
     implementation(project(":common"))
+    implementation(project(":searchmob"))
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)

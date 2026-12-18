@@ -73,6 +73,7 @@ interface SearchService<T : SearchServiceOptions> {
                 is SearchServiceOptions.DeepSeekOptions -> DeepSeekSearchService
                 is SearchServiceOptions.KimiOptions -> KimiSearchService
                 is SearchServiceOptions.CustomJsOptions -> CustomJsSearchService
+                is SearchServiceOptions.SearchMobOptions -> SearchMobService
             } as SearchService<T>
         }
 
@@ -180,6 +181,7 @@ sealed class SearchServiceOptions {
             DeepSeekOptions::class to "DeepSeek",
             KimiOptions::class to "Kimi",
             CustomJsOptions::class to "Custom JS",
+            SearchMobOptions::class to "SearchMob",
         )
 
         /** 新建各类型的默认配置，避免依赖 kotlin-reflect 调用构造函数 */
@@ -205,6 +207,7 @@ sealed class SearchServiceOptions {
             DeepSeekOptions::class to { DeepSeekOptions() },
             KimiOptions::class to { KimiOptions() },
             CustomJsOptions::class to { CustomJsOptions() },
+            SearchMobOptions::class to { SearchMobOptions() },
         )
     }
 
@@ -363,6 +366,15 @@ sealed class SearchServiceOptions {
         override val id: Uuid = Uuid.random(),
         val apiKey: String = "",
         val baseUrl: String = KimiSearchService.DEFAULT_BASE_URL,
+    ) : SearchServiceOptions()
+
+    @Serializable
+    @SerialName("searchmob")
+    data class SearchMobOptions(
+        override val id: Uuid = Uuid.random(),
+        val braveApiKey: String = "",
+        val kagiApiKey: String = "",
+        val mojeekApiKey: String = "",
     ) : SearchServiceOptions()
 
     @Serializable
