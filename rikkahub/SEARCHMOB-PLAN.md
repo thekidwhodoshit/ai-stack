@@ -76,7 +76,7 @@ So the port splits cleanly in two:
 - The page-read endpoint's shape (and whether it reuses the engine's fetch path or the
   privacy-proxied client the app already has).
 
-## STATUS 2026-12-18, later — extra keyless engines (in source, unbuilt)
+## STATUS 2026-12-18, later — extra keyless engines (BUILT in 442)
 
 Operator: add extra free providers not in RikkaHub into SearchMob (Google as the example;
 Gemini's list of free APIs considered). Keyless only — still no API keys anywhere. Probed
@@ -131,3 +131,8 @@ The retired pieces are gone: `searchmob/` (the patch overlay) and
 `.github/workflows/searchmob.yml` (the daily separate-APK build). Update drift note:
 upstream SearchMob is not pinned by the app build — the vendored copy is the record of
 `e9ee5a4`.
+
+Built 2026-12-18: the 442 build (`aistack/442`, run 50392448211) is green at that tree;
+its warnings section is the three vendored `!!` only (the PageReader jsoup warning from
+the 440 build is gone). Device runtime for the five new engines is not exercised yet —
+they were probed from the workspace only.
