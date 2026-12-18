@@ -45,6 +45,7 @@ import me.rerere.rikkahub.data.ai.account.AccountLoginStatus
 import me.rerere.rikkahub.data.ai.account.ChatGPTAuth
 import me.rerere.oauth.CustomTabsOAuthAuthorizationLauncher
 import me.rerere.rikkahub.data.ai.account.ProviderAccountManager
+import me.rerere.rikkahub.data.codex.CodexUsageWindow
 import me.rerere.rikkahub.data.datastore.DEFAULT_PROVIDERS
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowRight01
@@ -73,7 +74,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import me.rerere.rikkahub.utils.toMessageTimeString
@@ -81,6 +84,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
+import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
 @Composable
@@ -515,6 +519,14 @@ private fun ProviderConfigureAccount(
     val accountEntry = remember(provider.id) { registry.forEntry(provider.id.toString()) }
     val accounts by accountEntry.accounts.collectAsStateWithLifecycle()
 
+    // ChatGPT 的用量在每个账号上：进页面时拉一遍账号仓库的用量（和账号行下面的窗口一致）。
+    // 刷新可能轮换 refresh token，离开页面不能打断已经发出的请求。
+    LaunchedEffect(provider.id, provider is ProviderSetting.ChatGPT, accounts.size) {
+        if (provider is ProviderSetting.ChatGPT && accounts.isNotEmpty()) {
+            withContext(NonCancellable) { accountEntry.refreshAll() }
+        }
+    }
+
     CardGroup {
         nameItem(provider, onEdit)
     }
@@ -538,6 +550,11 @@ private fun ProviderConfigureAccount(
                         }
                     },
                 )
+                // 这个账号自己的用量窗口（5 小时 / 每周），紧跟在账号行下面
+                account.usage?.let { usage ->
+                    usage.primary?.let { quotaWindowItem(it.toUsageWindow(), it.usedPercent >= 100) }
+                    usage.secondary?.let { quotaWindowItem(it.toUsageWindow(), it.usedPercent >= 100) }
+                }
             }
             accountLoginItem(provider, status, accountManager, serviceName, context)
         } else if (credential != null) {
@@ -562,7 +579,8 @@ private fun ProviderConfigureAccount(
         }
     }
 
-    if (provider.supportsQuota) {
+    // ChatGPT 的用量在账号行下面按账号展示，不再查设置里那条镜像凭据的条目额度
+    if (provider.supportsQuota && provider !is ProviderSetting.ChatGPT) {
         AccountUsage(provider)
     }
 
@@ -603,33 +621,45 @@ private fun AccountUsage(provider: ProviderSetting.Account) {
             )
 
             else -> limits.windows.forEach { window ->
-                val reached = limits.limitReached || window.usedPercent >= 100
-                formItem(
-                    headlineContent = { Text(window.longLabel()) },
-                    supportingContent = window.resetsAt?.let { resetsAt ->
-                        {
-                            val time = LocalDateTime.ofInstant(resetsAt.toJavaInstant(), ZoneId.systemDefault())
-                            Text(stringResource(R.string.setting_provider_page_usage_resets, time.toMessageTimeString()))
-                        }
-                    },
-                    trailingContent = {
-                        Text(
-                            text = "${window.usedPercent.roundToInt()}%",
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = if (reached) MaterialTheme.colorScheme.error else Color.Unspecified,
-                        )
-                    },
-                ) {
-                    LinearWavyProgressIndicator(
-                        progress = { (window.usedPercent / 100).toFloat().coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = if (reached) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor,
-                    )
-                }
+                quotaWindowItem(window, limits.limitReached || window.usedPercent >= 100)
             }
         }
     }
 }
+
+// 订阅用量的一个窗口：标题、重置时间、百分比和进度条。条目额度（AccountUsage）和
+// ChatGPT 每个账号的用量窗口共用这一行。
+private fun CardGroupScope.quotaWindowItem(window: UsageWindow, reached: Boolean) {
+    formItem(
+        headlineContent = { Text(window.longLabel()) },
+        supportingContent = window.resetsAt?.let { resetsAt ->
+            {
+                val time = LocalDateTime.ofInstant(resetsAt.toJavaInstant(), ZoneId.systemDefault())
+                Text(stringResource(R.string.setting_provider_page_usage_resets, time.toMessageTimeString()))
+            }
+        },
+        trailingContent = {
+            Text(
+                text = "${window.usedPercent.roundToInt()}%",
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = if (reached) MaterialTheme.colorScheme.error else Color.Unspecified,
+            )
+        },
+    ) {
+        LinearWavyProgressIndicator(
+            progress = { (window.usedPercent / 100).toFloat().coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (reached) MaterialTheme.colorScheme.error else ProgressIndicatorDefaults.linearColor,
+        )
+    }
+}
+
+/** 账号仓库存的用量窗口（resetsAt 是 epoch 秒）转成界面共用的 [UsageWindow]。 */
+private fun CodexUsageWindow.toUsageWindow() = UsageWindow(
+    usedPercent = usedPercent,
+    windowMinutes = windowMinutes?.toInt(),
+    resetsAt = resetsAt?.let { Instant.fromEpochSeconds(it) },
+)
 
 @Composable
 private fun ProviderConfigureClaude(
