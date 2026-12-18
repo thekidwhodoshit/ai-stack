@@ -76,6 +76,24 @@ So the port splits cleanly in two:
 - The page-read endpoint's shape (and whether it reuses the engine's fetch path or the
   privacy-proxied client the app already has).
 
+## STATUS 2026-12-18, later — extra keyless engines (in source, unbuilt)
+
+Operator: add extra free providers not in RikkaHub into SearchMob (Google as the example;
+Gemini's list of free APIs considered). Keyless only — still no API keys anywhere. Probed
+from the workspace before writing code: google.com search serves a JS-only `enablejs`
+shell to non-JS clients (no scrape), brave.com/search 429/captcha, startpage Anubis PoW,
+ecosia 403, metager captcha, yep/Qwant Cloudflare/403, swisscows SPA, webcrawler 403,
+dogpile 202; **working keyless**: Keenable `/v1/search/public` (200), Parallel Search MCP
+`search.parallel.ai/mcp` (initialize → tools/call 200), Google News RSS (200), Hacker
+News Algolia JSON (200), Wiby JSON (200). Added as five AIStack adapters in the vendored
+module (`org.searchmob.engine.adapters`, each marked "AIStack addition"): `KeenableAdapter`
+(POST with X-Keenable-Title, own index, published_at), `ParallelAdapter` (MCP
+initialize/initialized/tools-call, excerpts, publish_date), `GoogleNewsAdapter` (RSS,
+pubDate RFC-1123; google.com web itself is not scrapable), `HackerNewsAdapter` (Algolia
+stories, HN item fallback URL), `WibyAdapter` (small-web JSON). Wiring is the same
+`engines` list in `SearchMobService`; all five require no key. You.com's keyless MCP also
+answered (SSE, 100/day) but is not added yet.
+
 ## STATUS 2026-12-18 — vendored (BUILT in 440)
 
 Built: the 440 build (`aistack/440`, run 50335582928, commit `60c580f`) is green. Its

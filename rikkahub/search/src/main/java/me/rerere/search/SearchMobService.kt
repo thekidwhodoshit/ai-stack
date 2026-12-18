@@ -14,9 +14,14 @@ import me.rerere.common.android.Log
 import org.searchmob.engine.EngineRegistry
 import org.searchmob.engine.MetaSearchResultProvider
 import org.searchmob.engine.adapters.DuckDuckGoAdapter
+import org.searchmob.engine.adapters.GoogleNewsAdapter
+import org.searchmob.engine.adapters.HackerNewsAdapter
+import org.searchmob.engine.adapters.KeenableAdapter
 import org.searchmob.engine.adapters.MarginaliaAdapter
 import org.searchmob.engine.adapters.MojeekAdapter
 import org.searchmob.engine.adapters.MwmblAdapter
+import org.searchmob.engine.adapters.ParallelAdapter
+import org.searchmob.engine.adapters.WibyAdapter
 import org.searchmob.engine.adapters.WikipediaAdapter
 import org.searchmob.engine.http.HttpClientFactory
 import org.searchmob.engine.read.PageReader
@@ -48,6 +53,11 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
         WikipediaAdapter(),
         MarginaliaAdapter(),
         MwmblAdapter(),
+        KeenableAdapter(),
+        ParallelAdapter(),
+        GoogleNewsAdapter(),
+        HackerNewsAdapter(),
+        WibyAdapter(),
     )
 
     @Composable
