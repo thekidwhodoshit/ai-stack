@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.service
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable

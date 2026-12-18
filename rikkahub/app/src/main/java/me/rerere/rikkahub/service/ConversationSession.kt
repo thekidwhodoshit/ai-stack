@@ -1,6 +1,6 @@
 package me.rerere.rikkahub.service
 
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

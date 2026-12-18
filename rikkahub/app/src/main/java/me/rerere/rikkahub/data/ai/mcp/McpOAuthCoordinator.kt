@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.data.ai.mcp
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.data.ai.tools
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull

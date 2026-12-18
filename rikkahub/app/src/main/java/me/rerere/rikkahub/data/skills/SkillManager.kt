@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.data.skills
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.rikkahub.data.datastore.SettingsStore

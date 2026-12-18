@@ -1,6 +1,6 @@
 package me.rerere.rikkahub.data.remote
 
-import android.util.Log
+import me.rerere.common.android.Log
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

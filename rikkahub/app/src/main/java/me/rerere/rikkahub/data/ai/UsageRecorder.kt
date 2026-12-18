@@ -1,6 +1,6 @@
 package me.rerere.rikkahub.data.ai
 
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

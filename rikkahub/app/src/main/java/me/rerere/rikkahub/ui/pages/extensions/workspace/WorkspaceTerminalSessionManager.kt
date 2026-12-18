@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.ui.pages.extensions.workspace
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalTransport
 import kotlinx.coroutines.CancellationException

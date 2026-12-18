@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.ui.pages.backup
 
 import android.net.Uri
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

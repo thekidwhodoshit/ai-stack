@@ -2,7 +2,7 @@ package me.rerere.rikkahub.service
 
 import android.app.Application
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner

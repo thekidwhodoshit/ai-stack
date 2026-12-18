@@ -114,6 +114,14 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                         supportingContent = { Text("Lock the app with your device's own screen lock when you return after being away. Very short cooldowns also trigger when system dialogs (like the file picker) send the app to the background.") },
                         headlineContent = { Text("App lock") },
                     )
+                    switchItem(
+                        checked = settings.developerMode,
+                        onCheckedChange = { checked ->
+                            vm.updateSettings { latest -> latest.copy(developerMode = checked) }
+                        },
+                        supportingContent = { Text(stringResource(R.string.setting_page_preferences_developer_mode_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_page_preferences_developer_mode)) },
+                    )
                     if (settings.appLockEnabled) {
                         formItem(
                             headlineContent = { Text("Lock cooldown") },

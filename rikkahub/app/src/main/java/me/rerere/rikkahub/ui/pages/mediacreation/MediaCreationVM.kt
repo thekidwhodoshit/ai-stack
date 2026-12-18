@@ -2,7 +2,7 @@ package me.rerere.rikkahub.ui.pages.mediacreation
 
 import android.app.Application
 import android.net.Uri
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd

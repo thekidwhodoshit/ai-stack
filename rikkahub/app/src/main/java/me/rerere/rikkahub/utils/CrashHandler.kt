@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.utils
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.core.content.edit
 
 private const val TAG = "CrashHandler"
@@ -17,6 +17,8 @@ object CrashHandler {
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             Log.e(TAG, "Uncaught exception on thread ${thread.name}", throwable)
             markCrashed(appContext, thread, throwable)
+            // 崩溃前的日志尾巴落盘再交给系统，重启后在 Diagnostics 里能看到
+            Log.flush(timeoutMs = 1000)
             defaultHandler?.uncaughtException(thread, throwable)
         }
     }

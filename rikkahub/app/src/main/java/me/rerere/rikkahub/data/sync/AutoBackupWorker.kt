@@ -2,7 +2,7 @@ package me.rerere.rikkahub.data.sync
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import me.rerere.rikkahub.data.datastore.AutoBackupDestination

@@ -855,6 +855,13 @@
   <string name="setting_page_preferences_notification_desc">Update alerts, message generation notifications, background floating window</string>
   <string name="setting_page_preferences_general">General</string>
   <string name="setting_page_preferences_general_desc">Interaction behavior, scrolling, input settings</string>
+  <string name="setting_page_preferences_developer_mode">Developer mode</string>
+  <string name="setting_page_preferences_developer_mode_desc">Shows the Diagnostics log and other developer entries in Settings.</string>
+  <string name="setting_page_diagnostics">Diagnostics</string>
+  <string name="setting_page_diagnostics_desc">The app\'s own log, kept on this device. No adb needed.</string>
+  <string name="diagnostics_page_title">Diagnostics</string>
+  <string name="diagnostics_page_empty">No log entries yet.</string>
+  <string name="diagnostics_page_all">All</string>
   <string name="setting_page_preferences_ui">UI Preferences</string>
   <string name="setting_page_preferences_ui_desc">Message display, fonts, code blocks</string>
   <string name="setting_page_preferences_network">Network</string>

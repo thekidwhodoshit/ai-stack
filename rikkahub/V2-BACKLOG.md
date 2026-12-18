@@ -649,3 +649,22 @@ through the same `android.util.Log`. All of it is invisible after the fact.
 **Open:** memory-only (lost on restart) versus a file (survives a crash); the size cap;
 whether a failure surfaces the relevant tail on the next launch instead of staying behind
 a setting.
+
+*(IN SOURCE 2026-12-18, unbuilt: the facade is `me.rerere.common.android.Log`
+(`common/.../DiagnosticLog.kt`) — same shape as `android.util.Log` (v/d/i/w/e) so every
+call site kept its call, and the 97 Kotlin files in app/ai/search/speech that imported
+`android.util.Log` now import the facade (the `ui` and `oauth` modules have no `:common`
+dependency and keep logcat; same for `terminal`'s Java LocalPtyTransport); it still
+forwards to logcat. Storage is a 600-entry in-memory ring mirroring
+`filesDir/diagnostics/log.txt` (bounded at 512 KB, rewritten from the ring; not in
+`ATTACHMENT_FOLDERS`, so backups do not carry it). `Log.init` runs first in
+`RikkaHubApp.onCreate`, loads the previous session back and writes a session marker. Secrets
+are redacted before anything is kept: Bearer tokens, `sk-…` keys, JWTs, and
+`key|token|password|secret|authorization =|: value`. The viewer is `Screen.Diagnostics`
+(`ui/pages/diagnostics/DiagnosticsPage.kt`): tag filter chips, copy / share / clear,
+1 s refresh, selectable monospace text — behind a new Developer mode switch in
+Settings > Preferences > General (the `Settings.developerMode` field already existed with
+no UI), which reveals the Diagnostics row in Settings > About next to Request Logs. The
+crash handler flushes the queued writes (max 1 s) after recording the uncaught exception,
+so the tail is on disk before the process dies. Decisions: file-backed (not memory-only),
+600 records / 512 KB cap, no auto-surface on next launch — the log stays in the viewer.)*

@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.data.datastore
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException

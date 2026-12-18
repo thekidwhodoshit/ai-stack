@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.service
 
 import android.app.Application
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import kotlinx.coroutines.CancellationException

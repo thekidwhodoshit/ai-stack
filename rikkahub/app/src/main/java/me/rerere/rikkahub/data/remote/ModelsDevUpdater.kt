@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.data.remote
 
 import android.content.Context
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.rerere.ai.registry.ModelRegistry

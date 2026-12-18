@@ -1,6 +1,6 @@
 package me.rerere.rikkahub.ui.components.ai
 
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

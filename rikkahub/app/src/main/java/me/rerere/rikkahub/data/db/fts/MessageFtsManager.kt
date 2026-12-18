@@ -1,6 +1,6 @@
 package me.rerere.rikkahub.data.db.fts
 
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.Dispatchers

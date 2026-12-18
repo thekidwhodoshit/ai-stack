@@ -54,6 +54,7 @@ import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.rikkahub.ui.SubAgent
 import me.rerere.hugeicons.stroke.Clapping01
 import me.rerere.hugeicons.stroke.Database02
+import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.GlobalSearch
 import me.rerere.hugeicons.stroke.Image02
 import me.rerere.hugeicons.stroke.ImageUpload
@@ -400,6 +401,14 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                         supportingContent = { Text(stringResource(R.string.setting_page_request_logs_desc)) },
                         headlineContent = { Text(stringResource(R.string.setting_page_request_logs)) },
                     )
+                    if (settings.developerMode) {
+                        item(
+                            onClick = { navController.navigate(Screen.Diagnostics) },
+                            leadingContent = { CardGroupIcon(HugeIcons.File02, containerColor = containerColor, contentColor = contentColor) },
+                            supportingContent = { Text(stringResource(R.string.setting_page_diagnostics_desc)) },
+                            headlineContent = { Text(stringResource(R.string.setting_page_diagnostics)) },
+                        )
+                    }
                     item(
                         onClick = { navController.navigate(Screen.SettingDonate) },
                         leadingContent = { CardGroupIcon(HugeIcons.InLove, containerColor = containerColor, contentColor = contentColor) },

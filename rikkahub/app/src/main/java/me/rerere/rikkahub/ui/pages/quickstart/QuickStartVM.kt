@@ -1,7 +1,7 @@
 package me.rerere.rikkahub.ui.pages.quickstart
 
 import android.net.Uri
-import android.util.Log
+import me.rerere.common.android.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException

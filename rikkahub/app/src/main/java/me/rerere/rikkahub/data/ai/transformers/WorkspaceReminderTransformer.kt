@@ -1,6 +1,6 @@
 package me.rerere.rikkahub.data.ai.transformers
 
-import android.util.Log
+import me.rerere.common.android.Log
 import kotlinx.coroutines.CancellationException
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage

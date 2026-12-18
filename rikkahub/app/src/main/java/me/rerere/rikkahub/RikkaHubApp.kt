@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.util.Log
+import me.rerere.common.android.Log
 import android.widget.Toast
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.runtime.Composer
@@ -65,6 +65,8 @@ const val AUTO_BACKUP_NOTIFICATION_CHANNEL_ID = "auto_backup"
 class RikkaHubApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // 诊断日志先初始化：后面所有 Log.* 都进环形缓冲和文件，设置里的 Diagnostics 能看
+        Log.init(this)
         // Restore files and settings before eager Koin singletons or workers can access them.
         try {
             val restored = runBlocking(Dispatchers.IO) {
