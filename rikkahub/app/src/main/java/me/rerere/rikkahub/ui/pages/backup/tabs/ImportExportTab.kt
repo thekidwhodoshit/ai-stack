@@ -226,13 +226,13 @@ fun ImportExportTab(
             )
 
             item(
-                onClick = if (!isRestoring && AutoBackupWorker.localBackupFile(context).exists()) {
+                onClick = if (!isRestoring && AutoBackupWorker.latestLocalBackup(context) != null) {
                     { showAutoRestoreConfirm = true }
                 } else null,
                 headlineContent = { Text(stringResource(R.string.backup_page_auto_backup_restore)) },
                 supportingContent = {
                     Text(
-                        if (AutoBackupWorker.localBackupFile(context).exists()) {
+                        if (AutoBackupWorker.latestLocalBackup(context) != null) {
                             stringResource(R.string.backup_page_auto_backup_restore_desc)
                         } else {
                             stringResource(R.string.backup_page_auto_backup_restore_missing)
@@ -347,7 +347,7 @@ fun ImportExportTab(
                     scope.launch {
                         isRestoring = true
                         runCatching {
-                            vm.restoreFromLocalFile(AutoBackupWorker.localBackupFile(context))
+                            vm.restoreFromLocalFile(AutoBackupWorker.latestLocalBackup(context)!!)
                             onShowRestartDialog()
                         }.onFailure { e ->
                             toaster.show(

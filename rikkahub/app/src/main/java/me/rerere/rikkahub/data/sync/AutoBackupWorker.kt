@@ -55,11 +55,11 @@ class AutoBackupWorker(
                 }
 
                 AutoBackupDestination.LOCAL -> {
-                    // 本地：同一份备份包写进应用自己的目录，每次覆盖同一个文件
+                    // 本地：备份包本身带时间戳（backup_<时间>_随机.zip），原样搬进目录，
+                    // 每次自动备份留一份——和 RikkaHub 自己的备份一个做法，不覆盖
                     val file = webDavSync.prepareBackupFile(settings.webDavConfig)
-                    val target = localBackupFile(applicationContext)
+                    val target = File(localBackupDir(applicationContext), file.name)
                     target.parentFile?.mkdirs()
-                    if (target.exists()) target.delete()
                     if (!file.renameTo(target)) {
                         file.copyTo(target, overwrite = true)
                         file.delete()
@@ -88,10 +88,18 @@ class AutoBackupWorker(
     }
 
     companion object {
-        /** 自动备份写到本地的位置：应用私有目录里的固定文件，每次覆盖。 */
-        fun localBackupFile(context: Context): File =
-            File(File(context.filesDir, FileFolders.AUTO_BACKUP), LOCAL_BACKUP_NAME)
+        /** 自动备份写到本地的目录：应用私有目录，每次一份带时间戳的文件。 */
+        fun localBackupDir(context: Context): File =
+            File(context.filesDir, FileFolders.AUTO_BACKUP)
 
-        private const val LOCAL_BACKUP_NAME = "backup.zip"
+        /** 本地的自动备份，最新的在前（文件名带时间戳，按名字排就是按时间排）。 */
+        fun localBackups(context: Context): List<File> =
+            localBackupDir(context).listFiles()
+                ?.filter { it.isFile && it.name.startsWith("backup_") && it.name.endsWith(".zip") }
+                ?.sortedByDescending { it.name }
+                .orEmpty()
+
+        /** 最新的一份本地自动备份。 */
+        fun latestLocalBackup(context: Context): File? = localBackups(context).firstOrNull()
     }
 }
