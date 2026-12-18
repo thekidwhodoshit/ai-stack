@@ -258,6 +258,8 @@ data class AutoBackupConfig(
     val localFolderUri: String? = null,
     /** 自动备份在每个目标保留几份，超出的旧的删掉（本地文件夹和 WebDAV / S3 都用它）。 */
     val keepCount: Int = 5,
+    /** 连续失败次数；成功一次清零，到阈值发通知。 */
+    val consecutiveFailures: Int = 0,
 )
 
 @Serializable

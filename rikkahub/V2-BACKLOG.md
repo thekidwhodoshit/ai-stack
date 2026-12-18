@@ -328,10 +328,18 @@ survive without remembering to do it.
 - **Defaults (operator decision 2026-12-15):** OFF by default — the operator turns it on
   in settings. Any network, silent retry with backoff, one file per destination
   overwritten, last-run timestamp on the backup page.
-- **Still open:** whether a stale backup should also run when the app next opens (covers
-  the OS deferring the periodic job for days); whether failure should notify after N
-  failures instead of only retrying; whether auto-backup must reuse the manual
-  backup's encryption/password when one is set.
+- **Decided 2026-12-18 (operator: close item 6 out):** a stale backup DOES run when the
+  app opens (or when the auto-backup settings change) — the scheduler queues a one-time
+  catch-up run (`auto_backup_catchup`, KEEP, CONNECTED) whenever the last success is
+  older than the interval or there has never been one. A failure DOES notify: after 3
+  consecutive failures on its own `auto_backup` channel, and the count resets and the
+  notification clears on the next success; a skipped (unconfigured) destination is not a
+  failure. The encryption/password question is closed by fact: this tree has no backup
+  file encryption (the WebDAV password is basic-auth transport config, and the worker
+  already passes the same config). Also fixed while here: the scheduler filtered out
+  the startup placeholder settings (`init = true`), which it had been applying as
+  "disabled" — cancelling the persisted periodic work and resetting its anchor on every
+  app start. In source, unbuilt.
 
 *(IN FLIGHT 2026-12-17: the automatic backup can also write LOCALLY (operator): the
 destination list is WebDAV / S3 / Local, each destination using the same configuration the

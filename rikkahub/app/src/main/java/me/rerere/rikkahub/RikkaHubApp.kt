@@ -60,6 +60,7 @@ const val CHAT_LIVE_UPDATE_NOTIFICATION_CHANNEL_ID = "chat_live_update"
 const val WEB_SERVER_NOTIFICATION_CHANNEL_ID = "web_server"
 const val MEDIA_CREATION_NOTIFICATION_CHANNEL_ID = "media_creation"
 const val MEMORY_DREAM_NOTIFICATION_CHANNEL_ID = "memory_dream"
+const val AUTO_BACKUP_NOTIFICATION_CHANNEL_ID = "auto_backup"
 
 class RikkaHubApp : Application() {
     override fun onCreate() {
@@ -320,6 +321,12 @@ class RikkaHubApp : Application() {
             .setShowBadge(false)
             .build()
         notificationManager.createNotificationChannel(memoryDreamChannel)
+
+        val autoBackupChannel = NotificationChannelCompat
+            .Builder(AUTO_BACKUP_NOTIFICATION_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            .setName(getString(R.string.notification_channel_auto_backup))
+            .build()
+        notificationManager.createNotificationChannel(autoBackupChannel)
     }
 
     override fun onTerminate() {

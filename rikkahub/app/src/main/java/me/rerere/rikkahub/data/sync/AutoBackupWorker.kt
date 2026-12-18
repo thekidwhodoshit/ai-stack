@@ -12,6 +12,9 @@ import java.io.IOException
 
 private const val TAG = "AutoBackupWorker"
 
+// 连续失败这么多次才发通知，一次网络抖动不打扰人
+private const val NOTIFY_AFTER_FAILURES = 3
+
 /**
  * 定时备份: 把备份传到设置里配置的 WebDAV 或 S3，或者写到应用自己的本地目录。
  *
@@ -99,19 +102,48 @@ class AutoBackupWorker(
                 current.copy(
                     backupReminderConfig = current.backupReminderConfig.copy(
                         autoBackup = current.backupReminderConfig.autoBackup.copy(
-                            lastBackupTime = System.currentTimeMillis()
+                            lastBackupTime = System.currentTimeMillis(),
+                            consecutiveFailures = 0,
                         )
                     )
                 )
             }
+            // 备份回来了：连续失败的通知撤掉
+            AutoBackupNotifier.cancel(applicationContext)
             Result.success()
         } catch (e: IOException) {
             // 网络故障交给 WorkManager 的退避重试; 别的错误重试也没用, 直接失败
             Log.w(TAG, "auto backup failed, retrying later", e)
+            recordFailure(auto.destination, e)
             Result.retry()
         } catch (e: Exception) {
             Log.e(TAG, "auto backup failed", e)
+            recordFailure(auto.destination, e)
             Result.failure()
+        }
+    }
+
+    /** 记一次连续失败；到阈值发通知提醒，不再只是静默重试。 */
+    private suspend fun recordFailure(destination: AutoBackupDestination, error: Throwable) {
+        var failures = 0
+        settingsStore.update { current ->
+            val next = current.backupReminderConfig.autoBackup.consecutiveFailures + 1
+            failures = next
+            current.copy(
+                backupReminderConfig = current.backupReminderConfig.copy(
+                    autoBackup = current.backupReminderConfig.autoBackup.copy(
+                        consecutiveFailures = next,
+                    )
+                )
+            )
+        }
+        if (failures >= NOTIFY_AFTER_FAILURES) {
+            AutoBackupNotifier.notifyFailure(
+                context = applicationContext,
+                failures = failures,
+                destination = destination,
+                message = error.message ?: error.javaClass.simpleName,
+            )
         }
     }
 
