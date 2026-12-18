@@ -256,8 +256,8 @@ data class AutoBackupConfig(
     val lastBackupTime: Long = 0L,
     /** 本地自动备份的文件夹（SAF tree URI 的字符串）；null = 还没选。 */
     val localFolderUri: String? = null,
-    /** 本地文件夹里保留几份自动备份，超出的旧的删掉。 */
-    val localKeepCount: Int = 5,
+    /** 自动备份在每个目标保留几份，超出的旧的删掉（本地文件夹和 WebDAV / S3 都用它）。 */
+    val keepCount: Int = 5,
 )
 
 @Serializable

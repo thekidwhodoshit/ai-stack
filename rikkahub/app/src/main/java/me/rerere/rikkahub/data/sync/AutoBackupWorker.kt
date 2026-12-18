@@ -42,6 +42,14 @@ class AutoBackupWorker(
                         return Result.success()
                     }
                     webDavSync.backup(config)
+                    // 只留设置里的份数：列表是最新的在前，删失败不影响这次备份
+                    val pruned = runCatching {
+                        val stale = webDavSync.listBackupFiles(config).drop(auto.keepCount.coerceAtLeast(1))
+                        stale.count { item ->
+                            runCatching { webDavSync.deleteBackupFile(config, item) }.isSuccess
+                        }
+                    }.onFailure { Log.w(TAG, "auto backup prune failed", it) }.getOrDefault(0)
+                    Log.i(TAG, "auto backup uploaded to WebDAV, pruned $pruned old file(s)")
                 }
 
                 AutoBackupDestination.S3 -> {
@@ -51,6 +59,14 @@ class AutoBackupWorker(
                         return Result.success()
                     }
                     s3Sync.backupToS3(config)
+                    // 只留设置里的份数：列表是最新的在前，删失败不影响这次备份
+                    val pruned = runCatching {
+                        val stale = s3Sync.listBackupFiles(config).drop(auto.keepCount.coerceAtLeast(1))
+                        stale.count { item ->
+                            runCatching { s3Sync.deleteS3BackupFile(config, item) }.isSuccess
+                        }
+                    }.onFailure { Log.w(TAG, "auto backup prune failed", it) }.getOrDefault(0)
+                    Log.i(TAG, "auto backup uploaded to S3, pruned $pruned old file(s)")
                 }
 
                 AutoBackupDestination.LOCAL -> {
@@ -74,7 +90,7 @@ class AutoBackupWorker(
                     // 只留设置里的份数：每次写完 prune 一遍，删失败不影响这次备份
                     val treeUri = Uri.parse(folderUri)
                     val pruned = runCatching {
-                        LocalBackupStore.prune(applicationContext, treeUri, auto.localKeepCount)
+                        LocalBackupStore.prune(applicationContext, treeUri, auto.keepCount)
                     }.onFailure { Log.w(TAG, "auto backup prune failed", it) }.getOrDefault(0)
                     Log.i(TAG, "auto backup written to $written, pruned $pruned old file(s)")
                 }

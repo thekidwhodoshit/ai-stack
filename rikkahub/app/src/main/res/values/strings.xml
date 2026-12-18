@@ -203,7 +203,7 @@
   <string name="backup_page_auto_backup_destination_local">Local</string>
   <string name="backup_page_auto_backup_local_folder">Backup location</string>
   <string name="backup_page_auto_backup_local_folder_none">Choose a folder</string>
-  <string name="backup_page_auto_backup_local_keep">Backups to keep</string>
+  <string name="backup_page_auto_backup_keep">Backups to keep</string>
   <string name="backup_page_auto_backup_restore">Restore the automatic backup</string>
   <string name="backup_page_auto_backup_restore_desc">Restore the backup the automatic backup wrote to this device.</string>
   <string name="backup_page_auto_backup_restore_missing">No automatic backup on this device yet</string>

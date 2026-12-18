@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.pages.backup.tabs
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -27,12 +29,12 @@ import kotlinx.coroutines.launch
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.FileExport
 import me.rerere.hugeicons.stroke.FileImport
+import me.rerere.hugeicons.stroke.FolderOpen
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.WebDavConfig
 import me.rerere.rikkahub.data.sync.importer.DeepSeekImportResult
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.context.LocalToaster
-import android.net.Uri
 import me.rerere.rikkahub.data.sync.LocalBackupStore
 import me.rerere.rikkahub.ui.pages.backup.BackupVM
 import me.rerere.rikkahub.ui.pages.backup.components.BackupActionIcon
@@ -63,6 +65,28 @@ fun ImportExportTab(
         localAutoTree?.let { tree -> LocalBackupStore.backups(context, tree).firstOrNull() }
     }
     var deepSeekImportResult by remember { mutableStateOf<DeepSeekImportResult?>(null) }
+
+    // 本地自动备份的文件夹：在本地标签页里选。授权要持久化，重启后 Worker 才写得进去。
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            // 授权失败也是重启后 Worker 写不进去、日志里看得到；结果丢弃要写明，编译器才不报
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }.let { }
+            vm.updateSettings { latest ->
+                latest.copy(
+                    backupReminderConfig = latest.backupReminderConfig.copy(
+                        autoBackup = latest.backupReminderConfig.autoBackup.copy(
+                            localFolderUri = uri.toString(),
+                        )
+                    )
+                )
+            }
+        }
+    }
 
     // 导入类型：local、chatbox、cherry、deepseek
     var importType by remember { mutableStateOf("local") }
@@ -230,6 +254,18 @@ fun ImportExportTab(
                     )
                 },
                 leadingContent = { BackupActionIcon(HugeIcons.FileExport, loading = isExporting) },
+            )
+
+            item(
+                onClick = { folderPicker.launch(null) },
+                headlineContent = { Text(stringResource(R.string.backup_page_auto_backup_local_folder)) },
+                supportingContent = {
+                    Text(
+                        localAutoTree?.let { tree -> LocalBackupStore.folderLabel(tree) }
+                            ?: stringResource(R.string.backup_page_auto_backup_local_folder_none)
+                    )
+                },
+                leadingContent = { BackupActionIcon(HugeIcons.FolderOpen, loading = false) },
             )
 
             item(
