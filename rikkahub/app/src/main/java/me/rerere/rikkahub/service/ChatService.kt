@@ -821,25 +821,16 @@ class ChatService(
                             "runTurn: failover step=${decision.step} status=$status " +
                                 "keyFailovers=$keyFailovers message=${e.message}"
                         )
-                        // 界面里能看到的标记：走到哪个分支就带哪句话。不是 HttpException 的
-                        // 普通错误不加标记，原样抛。
-                        if (decision.step == FailoverStep.NONE) {
-                            if (e is HttpException) {
-                                throw IllegalStateException("${e.message} (HTTP $status, no failover)", e)
-                            }
-                            throw e
-                        }
+                        // 诊断日志里已经有 step / status / keyFailovers；界面上的错误文本不再
+                        // 追加 "(HTTP 429, ...)" 标记，原样把 provider 的错误抛出去。
+                        if (decision.step == FailoverStep.NONE) throw e
                         // 轮转自己会换下一个 key；这里只限制次数，池子小的时候一定会停
                         if (keyFailovers < MAX_KEY_FAILOVERS) {
                             keyFailovers++
                             continue
                         }
                         // key 用完了：轮到助手的 fallback 模型（可以是另一个 provider 的模型）
-                        turn = requestFactory.fallbackTurn(turn)
-                            ?: throw IllegalStateException(
-                                "${e.message} (HTTP $status, retried $keyFailovers times)",
-                                e,
-                            )
+                        turn = requestFactory.fallbackTurn(turn) ?: throw e
                         keyFailovers = 0
                         continue
                     }

@@ -667,4 +667,8 @@ Settings > Preferences > General (the `Settings.developerMode` field already exi
 no UI), which reveals the Diagnostics row in Settings > About next to Request Logs. The
 crash handler flushes the queued writes (max 1 s) after recording the uncaught exception,
 so the tail is on disk before the process dies. Decisions: file-backed (not memory-only),
-600 records / 512 KB cap, no auto-surface on next launch — the log stays in the viewer.)*
+600 records / 512 KB cap, no auto-surface on next launch — the log stays in the viewer.
+With the log in place the temporary UI markers are gone too (operator, 2026-12-18):
+`ChatService.runTurn` no longer appends `(HTTP <code>, no failover)` or
+`(HTTP <code>, retried N times)` to the error text — the provider's error is rethrown
+as-is and the step/status/keyFailovers facts live in the `Log.w` line.)*
