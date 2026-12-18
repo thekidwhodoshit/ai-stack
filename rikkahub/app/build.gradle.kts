@@ -38,7 +38,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // AIStack: arm64-v8a only, matching the splits include below (AGP rejects
+            // ndk abiFilters that name an ABI the splits do not include).
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
