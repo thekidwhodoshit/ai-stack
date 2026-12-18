@@ -75,3 +75,35 @@ So the port splits cleanly in two:
   (rules, scopes, goggles, learned clicks)?
 - The page-read endpoint's shape (and whether it reuses the engine's fetch path or the
   privacy-proxied client the app already has).
+
+## STATUS 2026-12-18 — vendored (in source, unbuilt)
+
+The engine is IN the app: new Gradle module `rikkahub/searchmob` (namespace
+`org.searchmob`) holds the upstream engine core from `FlintWave/SearchMob` at `e9ee5a4` —
+`engine/` (adapters, aggregate, bang, date, http, instant, query, rank, sort, summary,
+vertical, `MetaSearchResultProvider`, `EngineRegistry`, `Region`, `MediaIntent`) and
+`server/SearchResult.kt` + `server/SearchResultProvider.kt` (the provider contract and
+`SearchOutcome`). `SearchServiceOptions.SearchMobOptions` (optional Brave / Kagi /
+Mojeek API keys) and `SearchMobService` (in `:search`) wire it into the app's search
+path; the Settings search detail page gets the three key fields and SearchMob shows in
+the add-provider list. The only upstream divergence is the okhttp 5 adaptation:
+`Response.body` is non-null, so the three `response.body ?: …` sites drop the elvis.
+
+**Decisions taken for this first slice:** the served browser page, the Glance widget,
+the SQLCipher history and SearchMob's encrypted-preference store are NOT ported — the
+app's own settings/DataStore carry the config, and the app's own UI is the search UI.
+Default engines are the free ones (DuckDuckGo, Mojeek, Wikipedia, Marginalia, Mwmbl);
+a keyed adapter activates only when its key is set, and supersedes its free counterpart
+(Mojeek API over Mojeek). Sorting is `FRESH_RELEVANT`, vertical `WEB`, personalization
+off. Not wired in this slice: personalization/rules/goggles (code ported, no UI or
+storage yet), the AI-slop blocklist loader + its assets, the on-device spell corrector
++ dictionary assets (the engine runs with `NoopSpellCorrector`), the Wikipedia summary
+provider (ported, `summaryFetcher` left null), instant answers/bangs, and per-engine
+enable toggles. The page-read side is `org.searchmob.engine.read.PageReader`, an
+AIStack addition in the vendored module (private-address guard, bounded read, jsoup
+text extraction), exposed as `scrape_web` through `SearchMobService`.
+
+The retired pieces are gone: `searchmob/` (the patch overlay) and
+`.github/workflows/searchmob.yml` (the daily separate-APK build). Update drift note:
+upstream SearchMob is not pinned by the app build — the vendored copy is the record of
+`e9ee5a4`.
