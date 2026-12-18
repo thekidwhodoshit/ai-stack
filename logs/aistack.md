@@ -1,8 +1,8 @@
 # aistack
 
-- run: 50299710732, attempt 1
-- at: 2026-12-18T13:04:23Z
-- commit: aadd05f24d23d86bcb3e2389ff0fca7ba95f2b00
+- run: 50306473220, attempt 1
+- at: 2026-12-18T13:45:12Z
+- commit: 46b1e6ca378dae774e3df38e83c71581ca6f9b9c
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 432
-version name: 3.4.0-432
-release tag:  aistack/432
+version code: 434
+version name: 3.4.0-434
+release tag:  aistack/434
 ```
 
 ## signing
@@ -30,43 +30,43 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
-> Task :oauth:generateReleaseResources
-> Task :speech:compileReleaseKotlin
-> Task :speech:compileReleaseJavaWithJavac NO-SOURCE
-> Task :speech:mergeReleaseGeneratedProguardFiles
-> Task :speech:exportReleaseConsumerProguardFiles
-> Task :oauth:processReleaseNavigationResources
-> Task :oauth:javaPreCompileRelease
-> Task :oauth:packageReleaseResources
 > Task :oauth:parseReleaseLocalResources
 > Task :oauth:generateReleaseRFile
-> Task :app:checkGithubReleaseDuplicateClasses
+> Task :workspace:compileReleaseKotlin
+> Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
+> Task :workspace:mergeReleaseGeneratedProguardFiles
+> Task :workspace:exportReleaseConsumerProguardFiles
+> Task :oauth:javaPreCompileRelease
+
+> Task :terminal:compileReleaseJavaWithJavac
+Note: /home/runner/work/ai-stack/ai-stack/rikkahub/terminal/src/main/java/com/termux/terminal/TerminalSession.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :terminal:mergeReleaseGeneratedProguardFiles
+> Task :terminal:exportReleaseConsumerProguardFiles
 > Task :app:generateGithubReleaseBuildConfig
 > Task :ai:extractReleaseSupportedLocales
 > Task :app:injectCrashlyticsMappingFileIdGithubRelease
 > Task :app:extractGithubReleaseVersionControlInfo
 > Task :app:injectCrashlyticsVersionControlInfoGithubRelease
 > Task :app:processGithubReleaseGoogleServices
-> Task :app:extractGithubReleaseSupportedLocales
+> Task :app:checkGithubReleaseDuplicateClasses
 > Task :app:mapGithubReleaseSourceSetPaths
+> Task :app:extractGithubReleaseSupportedLocales
 > Task :common:extractReleaseSupportedLocales
-> Task :document:extractReleaseSupportedLocales
 > Task :material3:extractReleaseSupportedLocales
 > Task :mediagen:extractReleaseSupportedLocales
+> Task :document:extractReleaseSupportedLocales
 > Task :oauth:extractReleaseSupportedLocales
-> Task :search:extractReleaseSupportedLocales
 > Task :speech:extractReleaseSupportedLocales
+> Task :search:extractReleaseSupportedLocales
 > Task :terminal:extractReleaseSupportedLocales
 > Task :ui:extractReleaseSupportedLocales
 > Task :web:extractReleaseSupportedLocales
 > Task :workspace:extractReleaseSupportedLocales
-> Task :app:generateGithubReleaseLocaleConfig
 > Task :app:generateGithubReleaseResources
-> Task :app:packageGithubReleaseResources
-> Task :workspace:compileReleaseKotlin
-> Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
-> Task :workspace:mergeReleaseGeneratedProguardFiles
-> Task :workspace:exportReleaseConsumerProguardFiles
+> Task :app:generateGithubReleaseLocaleConfig
+> Task :app:processGithubReleaseNavigationResources
 > Task :document:bundleLibCompileToJarRelease
 > Task :material3:bundleLibCompileToJarRelease
 > Task :mediagen:bundleLibCompileToJarRelease
@@ -78,71 +78,71 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :app:javaPreCompileGithubRelease
 > Task :ai:prepareReleaseArtProfile
 > Task :common:prepareReleaseArtProfile
-> Task :document:prepareReleaseArtProfile
-> Task :material3:prepareReleaseArtProfile
-> Task :mediagen:prepareReleaseArtProfile
-> Task :oauth:prepareReleaseArtProfile
-> Task :search:prepareReleaseArtProfile
-> Task :speech:prepareReleaseArtProfile
-> Task :terminal:prepareReleaseArtProfile
-> Task :ui:prepareReleaseArtProfile
-> Task :web:prepareReleaseArtProfile
-> Task :workspace:prepareReleaseArtProfile
-> Task :app:processGithubReleaseNavigationResources
 > Task :oauth:compileReleaseKotlin
+> Task :document:prepareReleaseArtProfile
 > Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :material3:prepareReleaseArtProfile
 > Task :oauth:mergeReleaseGeneratedProguardFiles
 > Task :oauth:exportReleaseConsumerProguardFiles
 > Task :oauth:bundleLibCompileToJarRelease
+> Task :mediagen:prepareReleaseArtProfile
+> Task :oauth:prepareReleaseArtProfile
+> Task :search:prepareReleaseArtProfile
+> Task :terminal:prepareReleaseArtProfile
+> Task :speech:prepareReleaseArtProfile
+> Task :ui:prepareReleaseArtProfile
+> Task :web:prepareReleaseArtProfile
+> Task :workspace:prepareReleaseArtProfile
 > Task :ai:mapReleaseSourceSetPaths
+> Task :app:packageGithubReleaseResources
 > Task :ai:compileReleaseLibraryResources
 > Task :ai:writeReleaseAarMetadata
 > Task :common:writeReleaseAarMetadata
-> Task :app:parseGithubReleaseLocalResources
 > Task :document:writeReleaseAarMetadata
 > Task :material3:writeReleaseAarMetadata
 > Task :mediagen:writeReleaseAarMetadata
 > Task :oauth:writeReleaseAarMetadata
 > Task :search:writeReleaseAarMetadata
 > Task :speech:writeReleaseAarMetadata
+> Task :app:parseGithubReleaseLocalResources
 > Task :terminal:writeReleaseAarMetadata
-> Task :app:generateGithubReleaseRFile
 > Task :ui:writeReleaseAarMetadata
 > Task :web:writeReleaseAarMetadata
 > Task :workspace:writeReleaseAarMetadata
-> Task :app:mergeGithubReleaseArtProfile
+> Task :app:generateGithubReleaseRFile
 > Task :app:compileGithubReleaseNavigationResources
+> Task :app:mergeGithubReleaseArtProfile
 > Task :app:createGithubReleaseCompatibleScreenManifests
 > Task :ai:extractDeepLinksRelease
 > Task :ai:processReleaseManifest
-> Task :app:checkGithubReleaseAarMetadata
 > Task :app:extractDeepLinksGithubRelease
 > Task :common:extractDeepLinksRelease
-> Task :document:extractDeepLinksRelease
+> Task :app:checkGithubReleaseAarMetadata
 > Task :common:processReleaseManifest
+> Task :document:extractDeepLinksRelease
 > Task :material3:extractDeepLinksRelease
 > Task :document:processReleaseManifest
 > Task :mediagen:extractDeepLinksRelease
 > Task :material3:processReleaseManifest
-> Task :oauth:extractDeepLinksRelease
 > Task :mediagen:processReleaseManifest
+> Task :oauth:extractDeepLinksRelease
 > Task :search:extractDeepLinksRelease
 > Task :oauth:processReleaseManifest
-> Task :speech:extractDeepLinksRelease
 > Task :search:processReleaseManifest
+> Task :speech:extractDeepLinksRelease
 > Task :terminal:extractDeepLinksRelease
 > Task :speech:processReleaseManifest
 > Task :ui:extractDeepLinksRelease
 > Task :terminal:processReleaseManifest
 > Task :web:extractDeepLinksRelease
 > Task :ui:processReleaseManifest
-> Task :web:processReleaseManifest
 > Task :workspace:extractDeepLinksRelease
+> Task :web:processReleaseManifest
 > Task :common:mapReleaseSourceSetPaths
-> Task :workspace:processReleaseManifest
 > Task :common:compileReleaseLibraryResources
 > Task :document:mapReleaseSourceSetPaths
 > Task :document:compileReleaseLibraryResources
+> Task :workspace:processReleaseManifest
 > Task :material3:mapReleaseSourceSetPaths
 > Task :material3:compileReleaseLibraryResources
 > Task :mediagen:mapReleaseSourceSetPaths
@@ -174,40 +174,40 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :app:extractProguardFiles
 > Task :common:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
-> Task :app:processGithubReleaseMainManifest
 > Task :material3:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
 > Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
-> Task :app:processGithubReleaseManifest
 > Task :web:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
-> Task :app:processGithubReleaseManifestForPackage
+> Task :app:processGithubReleaseMainManifest
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
 > Task :common:mergeReleaseAssets
 > Task :document:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeGithubReleaseStartupProfile
-> Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :document:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :material3:mergeReleaseAssets
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
-> Task :mediagen:mergeReleaseAssets
-> Task :speech:generateReleaseAssets UP-TO-DATE
+> Task :app:processGithubReleaseManifest
 > Task :search:mergeReleaseAssets
+> Task :speech:generateReleaseAssets UP-TO-DATE
+> Task :speech:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
+> Task :app:processGithubReleaseManifestForPackage
 > Task :web:generateReleaseAssets UP-TO-DATE
-> Task :speech:mergeReleaseAssets
+> Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :web:mergeReleaseAssets
 > Task :workspace:mergeReleaseAssets
@@ -226,47 +226,35 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :ai:prepareLintJarForPublish
 > Task :document:createFullJarRelease
 > Task :document:extractProguardFiles
+> Task :common:mergeReleaseJavaResource
 > Task :document:generateReleaseLintModel
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
 > Task :material3:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
 > Task :common:syncReleaseLibJars
 > Task :common:bundleReleaseLocalLintAar
-> Task :material3:generateReleaseLintModel
+> Task :material3:prepareLintJarForPublish
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
-> Task :ai:compileReleaseKotlin
-> Task :mediagen:generateReleaseLintModel
-> Task :ai:processReleaseJavaRes
-> Task :ai:compileReleaseJavaWithJavac
-> Task :material3:prepareLintJarForPublish
+> Task :material3:generateReleaseLintModel
 > Task :mediagen:prepareLintJarForPublish
-> Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:bundleLibCompileToJarRelease
-> Task :ai:exportReleaseConsumerProguardFiles
-> Task :ai:bundleLibRuntimeToJarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
 > Task :oauth:createFullJarRelease
+> Task :mediagen:generateReleaseLintModel
 > Task :oauth:extractProguardFiles
-> Task :oauth:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
 > Task :search:extractProguardFiles
 > Task :search:prepareLintJarForPublish
-> Task :app:mergeGithubReleaseResources
 > Task :speech:createFullJarRelease
-> Task :speech:extractProguardFiles
-> Task :speech:generateReleaseLintModel
+> Task :oauth:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
+> Task :speech:extractProguardFiles
 > Task :terminal:extractProguardFiles
 > Task :terminal:generateReleaseLintModel
 > Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
-> Task :ui:generateReleaseLintModel
+> Task :speech:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
@@ -278,20 +266,32 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :workspace:prepareLintJarForPublish
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease
-> Task :search:extractReleaseAnnotations
 > Task :ai:checkReleaseAarMetadata
 > Task :ai:extractDeepLinksForAarRelease
+> Task :ai:compileReleaseKotlin
 > Task :ai:extractReleaseAnnotations
-> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:processReleaseJavaRes
+> Task :ui:generateReleaseLintModel
+> Task :ai:compileReleaseJavaWithJavac
+> Task :web:checkReleaseAarMetadata
 > Task :ai:mergeReleaseJavaResource
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :ai:generateReleaseLintVitalModel
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :search:extractReleaseAnnotations
+> Task :ai:mergeReleaseConsumerProguardFiles
 > Task :ai:syncReleaseLibJars
 > Task :ai:bundleReleaseLocalLintAar
-> Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease
 > Task :web:extractReleaseAnnotations
 > Task :web:mergeReleaseConsumerProguardFiles
 > Task :web:mergeReleaseJavaResource
 > Task :web:syncReleaseLibJars
+> Task :app:mergeGithubReleaseResources
 > Task :web:bundleReleaseLocalLintAar
 > Task :document:checkReleaseAarMetadata
 > Task :document:extractDeepLinksForAarRelease
@@ -382,6 +382,7 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
 > Task :web:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -400,14 +401,13 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 > Task :app:validateSigningGithubRelease
 > Task :app:writeGithubReleaseAppMetadata
 > Task :app:writeGithubReleaseSigningConfigVersions
-> Task :app:kspGithubReleaseKotlin
 > Task :workspace:lintVitalAnalyzeRelease
 > Task :ui:lintVitalAnalyzeRelease
 > Task :app:compileGithubReleaseKotlin
 > Task :app:processGithubReleaseJavaRes
+> Task :app:mergeGithubReleaseJavaResource
 > Task :app:compileGithubReleaseJavaWithJavac
 > Task :app:mergeGithubReleaseGeneratedProguardFiles
-> Task :app:mergeGithubReleaseJavaResource
 > Task :app:generateGithubReleaseLintVitalReportModel
 > Task :app:expandGithubReleaseArtProfileWildcards
 > Task :app:produceGithubReleaseComposeMapping
@@ -427,7 +427,7 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 7m 9s
+BUILD SUCCESSFUL in 7m 34s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -445,6 +445,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/432
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/434
 ```
 
