@@ -76,7 +76,12 @@ So the port splits cleanly in two:
 - The page-read endpoint's shape (and whether it reuses the engine's fetch path or the
   privacy-proxied client the app already has).
 
-## STATUS 2026-12-18 — vendored (in source, unbuilt)
+## STATUS 2026-12-18 — vendored (BUILT in 440)
+
+Built: the 440 build (`aistack/440`, run 50335582928, commit `60c580f`) is green. Its
+warnings section carried one fork line from `PageReader` (`doc.body()?.` — jsoup 1.23's
+`body()` is non-null), fixed in source; the three vendored `!!` remain. Device behaviour
+is not exercised yet.
 
 The engine is IN the app: new Gradle module `rikkahub/searchmob` (namespace
 `org.searchmob`) holds the upstream engine core from `FlintWave/SearchMob` at `e9ee5a4` —

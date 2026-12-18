@@ -65,7 +65,7 @@ object PageReader {
                 PageContent(
                     title = doc.title().trim().ifBlank { null },
                     description = description,
-                    content = doc.body()?.text()?.trim().orEmpty().take(MAX_CONTENT_CHARS),
+                    content = doc.body().text().trim().take(MAX_CONTENT_CHARS),
                 )
             }
         }
