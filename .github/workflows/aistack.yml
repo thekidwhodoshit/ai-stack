@@ -294,7 +294,8 @@ jobs:
           RELEASE: ${{ steps.version.outputs.release }}
         run: |
           {
-            apk="$(find app/build/outputs/apk/github/release -name '*.apk' | grep -i universal | head -n1)"
+            # AIStack: the build produces the arm64-v8a split APK only (no universal).
+            apk="$(find app/build/outputs/apk/github/release -name '*.apk' | grep -i arm64 | head -n1)"
             if [ -z "$apk" ]; then
               apk="$(find app/build/outputs/apk/github/release -name '*.apk' | head -n1)"
             fi

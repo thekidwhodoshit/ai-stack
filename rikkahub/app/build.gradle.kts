@@ -49,8 +49,11 @@ android {
             val isBuildingBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
             isEnable = !isBuildingBundle
             reset()
-            include("arm64-v8a", "x86_64")
-            isUniversalApk = true
+            // AIStack: the operator's device is arm64 (S23+), so the release APK is the
+            // arm64-v8a split only - no x86_64 split, no universal APK. The Play bundle
+            // path is untouched (splits are off for bundle tasks).
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 
