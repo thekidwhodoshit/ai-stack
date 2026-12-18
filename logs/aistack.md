@@ -1,8 +1,8 @@
 # aistack
 
-- run: 50413833750, attempt 1
-- at: 2026-12-18T23:54:47Z
-- commit: 32dc410eb4f0a6e5d0ab1b516334034dd22008fc
+- run: 50414500579, attempt 1
+- at: 2026-12-18T23:59:58Z
+- commit: 5dd6cd83bd9d84b7a3e10a05221e82ccd0cb83dc
 - result: failure
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 449
-version name: 3.4.0-449
-release tag:  aistack/449
+version code: 450
+version name: 3.4.0-450
+release tag:  aistack/450
 ```
 
 ## signing
@@ -51,13 +51,13 @@ Calculating task graph as no cached configuration is available for tasks: :app:a
 > Task :build-logic:jar
 
 > Configure project :app
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:123:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:125:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
 A problem occurred configuring project ':app'.
-> Conflicting configuration : 'arm64-v8a,x86_64' in ndk abiFilters cannot be present when splits abi filters are set : arm64-v8a
+> Conflicting configuration : 'arm64-v8a' in ndk abiFilters cannot be present when splits abi filters are set : arm64-v8a
 
 * Try:
 > Run with --info or --debug option to get more log output.
@@ -233,7 +233,7 @@ org.gradle.api.ProjectConfigurationException: A problem occurred configuring pro
 	at org.gradle.launcher.daemon.server.DaemonStateCoordinator.lambda$runCommand$0(DaemonStateCoordinator.java:321)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-Caused by: com.android.builder.errors.EvalIssueException: Conflicting configuration : 'arm64-v8a,x86_64' in ndk abiFilters cannot be present when splits abi filters are set : arm64-v8a
+Caused by: com.android.builder.errors.EvalIssueException: Conflicting configuration : 'arm64-v8a' in ndk abiFilters cannot be present when splits abi filters are set : arm64-v8a
 	at com.android.builder.errors.IssueReporter.reportError(IssueReporter.kt:179)
 	at com.android.builder.errors.IssueReporter.reportError$default(IssueReporter.kt:177)
 	at com.android.build.gradle.internal.variant.ApplicationVariantFactory.checkSplitsConflicts(ApplicationVariantFactory.kt:254)
@@ -281,7 +281,7 @@ Caused by: com.android.builder.errors.EvalIssueException: Conflicting configurat
 	... 163 more
 
 
-BUILD FAILED in 22s
+BUILD FAILED in 19s
 4 actionable tasks: 4 executed
 Configuration cache entry stored.
 ```
@@ -291,7 +291,7 @@ Configuration cache entry stored.
 ```
 Every 'w:' line of the assemble log, one per line.
 
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:123:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:125:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
 ```
 
 ## publish
