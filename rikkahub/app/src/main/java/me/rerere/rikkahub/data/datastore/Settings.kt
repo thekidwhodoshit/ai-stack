@@ -260,4 +260,7 @@ data class AutoBackupConfig(
 enum class AutoBackupDestination {
     WEBDAV,
     S3,
+
+    /** 存到应用自己的目录（filesDir/auto_backup），每次覆盖同一个文件。 */
+    LOCAL,
 }

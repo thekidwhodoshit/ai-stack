@@ -171,6 +171,7 @@ fun ReminderTab(vm: BackupVM) {
 private fun autoBackupDestinationLabel(destination: AutoBackupDestination): Int = when (destination) {
     AutoBackupDestination.WEBDAV -> R.string.backup_page_auto_backup_destination_webdav
     AutoBackupDestination.S3 -> R.string.backup_page_auto_backup_destination_s3
+    AutoBackupDestination.LOCAL -> R.string.backup_page_auto_backup_destination_local
 }
 
 private fun autoBackupIntervalLabel(hours: Int): Int = when (hours) {

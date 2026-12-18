@@ -32,6 +32,7 @@ import me.rerere.rikkahub.data.datastore.WebDavConfig
 import me.rerere.rikkahub.data.sync.importer.DeepSeekImportResult
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.context.LocalToaster
+import me.rerere.rikkahub.data.sync.AutoBackupWorker
 import me.rerere.rikkahub.ui.pages.backup.BackupVM
 import me.rerere.rikkahub.ui.pages.backup.components.BackupActionIcon
 import me.rerere.rikkahub.ui.pages.backup.components.backupContentItem
@@ -53,6 +54,7 @@ fun ImportExportTab(
     var isExporting by remember { mutableStateOf(false) }
     var isRestoring by remember { mutableStateOf(false) }
     var showImportConfirmDialog by remember { mutableStateOf(false) }
+    var showAutoRestoreConfirm by remember { mutableStateOf(false) }
     var deepSeekImportResult by remember { mutableStateOf<DeepSeekImportResult?>(null) }
 
     // 导入类型：local、chatbox、cherry、deepseek
@@ -224,6 +226,23 @@ fun ImportExportTab(
             )
 
             item(
+                onClick = if (!isRestoring && AutoBackupWorker.localBackupFile(context).exists()) {
+                    { showAutoRestoreConfirm = true }
+                } else null,
+                headlineContent = { Text(stringResource(R.string.backup_page_auto_backup_restore)) },
+                supportingContent = {
+                    Text(
+                        if (AutoBackupWorker.localBackupFile(context).exists()) {
+                            stringResource(R.string.backup_page_auto_backup_restore_desc)
+                        } else {
+                            stringResource(R.string.backup_page_auto_backup_restore_missing)
+                        }
+                    )
+                },
+                leadingContent = { BackupActionIcon(HugeIcons.FileImport, loading = false) },
+            )
+
+            item(
                 onClick = if (!isRestoring) {
                     {
                         showImportConfirmDialog = true
@@ -312,6 +331,37 @@ fun ImportExportTab(
             confirmButton = {
                 TextButton(onClick = { deepSeekImportResult = null }) {
                     Text(stringResource(R.string.confirm))
+                }
+            },
+        )
+    }
+
+    if (showAutoRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { showAutoRestoreConfirm = false },
+            title = { Text(stringResource(R.string.backup_page_auto_backup_restore)) },
+            text = { Text(stringResource(R.string.backup_page_auto_backup_restore_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAutoRestoreConfirm = false
+                    scope.launch {
+                        isRestoring = true
+                        runCatching {
+                            vm.restoreFromLocalFile(AutoBackupWorker.localBackupFile(context))
+                            onShowRestartDialog()
+                        }.onFailure { e ->
+                            toaster.show(
+                                context.getString(R.string.backup_page_restore_failed, e.message ?: ""),
+                                type = ToastType.Error
+                            )
+                        }
+                        isRestoring = false
+                    }
+                }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAutoRestoreConfirm = false }) {
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )

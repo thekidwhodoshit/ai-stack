@@ -6,17 +6,19 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import me.rerere.rikkahub.data.datastore.AutoBackupDestination
 import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.sync.webdav.WebDavSync
+import java.io.File
 import java.io.IOException
 
 private const val TAG = "AutoBackupWorker"
 
 /**
- * 定时备份: 把备份传到设置里配置的 WebDAV 或 S3。
+ * 定时备份: 把备份传到设置里配置的 WebDAV 或 S3，或者写到应用自己的本地目录。
  *
- * 走的是手动备份同一条路径 (WebDavSync.backup / S3Sync.backupToS3), 不另写一份备份逻辑;
- * 备份完把时间写回 autoBackup.lastBackupTime, 备份页上就能看到上次自动备份的时间。
- * 目标没配好 (WebDAV 没填地址 / S3 没填 bucket) 就跳过, 不算失败。
+ * 走的是手动备份同一条路径 (WebDavSync.backup / S3Sync.backupToS3 / prepareBackupFile),
+ * 不另写一份备份逻辑; 备份完把时间写回 autoBackup.lastBackupTime, 备份页上就能看到上次
+ * 自动备份的时间。目标没配好 (WebDAV 没填地址 / S3 没填 bucket) 就跳过, 不算失败。
  */
 class AutoBackupWorker(
     context: Context,
@@ -51,6 +53,19 @@ class AutoBackupWorker(
                     }
                     s3Sync.backupToS3(config)
                 }
+
+                AutoBackupDestination.LOCAL -> {
+                    // 本地：同一份备份包写进应用自己的目录，每次覆盖同一个文件
+                    val file = webDavSync.prepareBackupFile(settings.webDavConfig)
+                    val target = localBackupFile(applicationContext)
+                    target.parentFile?.mkdirs()
+                    if (target.exists()) target.delete()
+                    if (!file.renameTo(target)) {
+                        file.copyTo(target, overwrite = true)
+                        file.delete()
+                    }
+                    Log.i(TAG, "auto backup written to ${target.absolutePath}")
+                }
             }
             settingsStore.update { current ->
                 current.copy(
@@ -70,5 +85,13 @@ class AutoBackupWorker(
             Log.e(TAG, "auto backup failed", e)
             Result.failure()
         }
+    }
+
+    companion object {
+        /** 自动备份写到本地的位置：应用私有目录里的固定文件，每次覆盖。 */
+        fun localBackupFile(context: Context): File =
+            File(File(context.filesDir, FileFolders.AUTO_BACKUP), LOCAL_BACKUP_NAME)
+
+        private const val LOCAL_BACKUP_NAME = "backup.zip"
     }
 }
