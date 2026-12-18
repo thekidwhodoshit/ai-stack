@@ -224,7 +224,7 @@ the first change small. What it will take, from what the code does today:
 - The UI is the provider tab's accounts section: add / label / remove accounts, each with
   its plan and its quarantine state.
 
-## The assistant's model fallback (operator, 2026-12-17 — IN SOURCE, not built yet)
+## The assistant's model fallback (operator, 2026-12-17 — compiled in the 420 build)
 
 Each assistant gets the same fallback switch, and the fallback is a MODEL, not a key: the
 selected fallback model is used when the main model fails. It is picked from the whole
@@ -247,8 +247,9 @@ the turn rebuilds against the fallback model and retries there. With no fallback
 set, it rethrows as before. Already on the fallback model → no second hop, so it
 terminates.
 
-## Sub-agent model fallback (operator, 2026-12-18 — IN SOURCE, not built yet)
+## Sub-agent model fallback (operator, 2026-12-18 — compiled in the 429 build)
 
+Built 2026-12-18: the 429 build (`aistack/429`, run 50293518402) is green and carries it.
 The same switch on each `SubAgentProfile` definition: `fallbackEnabled` +
 `fallbackModelId`, the same switch and picker on the Sub Agent Basic page (whole model
 list, including the same model on another provider). The dispatch loop in

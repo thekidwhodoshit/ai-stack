@@ -19,12 +19,13 @@ another account. Grok keeps its single-credential rows; the login states are sha
 through one helper.
 
 **Remaining:** the in-turn 429 swap — it already works through the rotation (each retry
-acquires the next account). Per-account usage row: IN SOURCE, UNBUILT (2026-12-18) — the
-ChatGPT tab's account card shows each account's own usage windows (primary/secondary,
-progress + reset time) from `CodexAccount.usage`, refreshed through `refreshAll()` when
-the tab opens or the account count changes; the separate entry-level `AccountUsage` card
-(the mirrored credential's quota) is no longer shown for ChatGPT, so a stale mirror cannot
-pose as the entry's quota. Grok keeps the single-credential card.
+acquires the next account). Per-account usage row: BUILT 2026-12-18 — the 429 build
+(`aistack/429`, run 50293518402) is green. The ChatGPT tab's account card shows each
+account's own usage windows (primary/secondary, progress + reset time) from
+`CodexAccount.usage`, refreshed through `refreshAll()` when the tab opens or the account
+count changes; the separate entry-level `AccountUsage` card (the mirrored credential's
+quota) is no longer shown for ChatGPT, so a stale mirror cannot pose as the entry's
+quota. Grok keeps the single-credential card.
 
 ## What the fork has (file:line, read at 3f34f07)
 

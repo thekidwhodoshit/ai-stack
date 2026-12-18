@@ -345,8 +345,10 @@ the newest file, with a confirmation. **Open:** how many local copies to keep �
 the oldest beyond N is a small follow-up.)*
 *(DECIDED 2026-12-18, operator: how many local backups to keep is a SETTING on the auto
 backup config — `localKeepCount`, choices 3 / 5 / 10 / 20, default 5 — and the local
-worker prunes the oldest beyond it after each successful write. Implemented in source,
-unbuilt.)*
+worker prunes the oldest beyond it after each successful write. BUILT 2026-12-18: the
+429 build (`aistack/429`, run 50293518402) is green and carries the setting plus the
+426 build's SAF folder picker, `LocalBackupStore` and restore row; device behaviour is
+still untested.)*
 *(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
 tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
 the failover, is merged into `main` (see item 7) and still unbuilt.)*
