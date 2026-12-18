@@ -250,7 +250,12 @@ jobs:
         run: |
           {
             chmod +x ./gradlew
-            ./gradlew --stacktrace \
+            # --build-cache: the Gradle cache step restores ~/.gradle/caches, which
+            # carries build-cache-1, so unchanged modules' task outputs come back
+            # FROM-CACHE instead of recompiling (the 446 log had 552 of 552 tasks
+            # executed without it). The sha-keyed cache entry saves the new entries
+            # for the next run.
+            ./gradlew --stacktrace --build-cache \
               "-PaistackVersionCode=$VERSION_CODE" \
               "-PaistackVersionName=$VERSION_NAME" \
               :app:assembleGithubRelease
