@@ -136,3 +136,35 @@ Built 2026-12-18: the 442 build (`aistack/442`, run 50392448211) is green at tha
 its warnings section is the three vendored `!!` only (the PageReader jsoup warning from
 the 440 build is gone). Device runtime for the five new engines is not exercised yet —
 they were probed from the workspace only.
+
+## STATUS 2026-12-18 (UTC) — result shaping and length settings (in source, not built)
+
+Operator direction after the 442 device run: the engine pool is right but the output needs
+shaping — collapse the repeats Google News produces, let every engine get a slot, use
+repeats as a quality signal, and make the two tool lengths settable.
+
+- **Title-key collapse** (`SearchMobService.collapseTitleDuplicates`): the aggregator
+  already merges equal URLs (`UrlNormalizer`), but Google News returns an opaque
+  `news.google.com/rss/articles/…` redirect URL that never equals the publisher link
+  another engine returned (seen on device: the shattered.io Opensky story and its Google
+  News copy both in one top 10). Titles are keyed by lowercase letters/digits only (min
+  20 chars, so short generic titles do not merge); the best-ranked copy keeps the slot,
+  the folded copies' engines are added to it, and a publisher URL replaces a redirect
+  URL when the collapse hits one.
+- **Per-engine floor** (`SearchMobService.applyEngineFloor`): every engine whose
+  `engineStatus` is CONTRIBUTED gets at least one item inside `resultSize` — its
+  best-ranked result (a corroborated one preferred) swaps in for the lowest-ranked item
+  that is neither corroborated nor the last representative of another engine. **Repeats
+  count as quality**: corroborated items (more than one engine row — URL consensus or a
+  title collapse) are preferred as an engine's floor pick and never evicted.
+- **Log line**: `search: <shown>/<pool> results for "<query>" collapsed=N floored=M
+  (engine=STATUS, …)`; the `collapsed=`/`floored=` suffixes appear only when nonzero.
+- **Lengths**: `SearchCommonOptions` gains `resultTextLength` (per-result text cap for
+  search_web, default 0 = no limit) and `scrapeContentLength` (per-page content cap for
+  scrape_web, default 20 000 = the old PageReader constant; 0 = no limit — the 2 MiB
+  response read cap still applies). Both are in the Search settings Common Options card
+  with a "Characters; 0 = no limit" hint and clamp at 0. `SearchMobService` passes
+  `scrapeContentLength` into `PageReader.read(…, maxContentChars)`; `SearchTools` caps
+  search item text and scraped content for every provider as well.
+
+Not built yet: the next build verifies it.
