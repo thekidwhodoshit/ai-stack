@@ -650,7 +650,9 @@ through the same `android.util.Log`. All of it is invisible after the fact.
 whether a failure surfaces the relevant tail on the next launch instead of staying behind
 a setting.
 
-*(IN SOURCE 2026-12-18, unbuilt: the facade is `me.rerere.common.android.Log`
+*(BUILT 2026-12-18: the 436 build (`aistack/436`, run 50316626845, commit df31b0b) is
+green and carries it; its warnings section is the three vendored `!!` only, so the
+facade swap added no warnings. The facade is `me.rerere.common.android.Log`
 (`common/.../DiagnosticLog.kt`) — same shape as `android.util.Log` (v/d/i/w/e) so every
 call site kept its call, and the 97 Kotlin files in app/ai/search/speech that imported
 `android.util.Log` now import the facade (the `ui` and `oauth` modules have no `:common`
