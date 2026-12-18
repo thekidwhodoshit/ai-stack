@@ -53,6 +53,15 @@ object LocalBackupStore {
         return created
     }
 
+    /** 只留最新的 [keep] 份，旧的删掉；返回删掉的数量。删不掉的忽略，不打断备份。 */
+    fun prune(context: Context, treeUri: Uri, keep: Int): Int {
+        val resolver = context.contentResolver
+        val stale = backups(context, treeUri).drop(keep.coerceAtLeast(1))
+        return stale.count { (_, uri) ->
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
+        }
+    }
+
     /** 把文件夹里的一个文档拷成临时文件，交给现有的本地恢复流程。 */
     fun copyToTempFile(context: Context, documentUri: Uri): File {
         val temp = File(context.cacheDir, "temp_auto_restore_${System.currentTimeMillis()}.zip")

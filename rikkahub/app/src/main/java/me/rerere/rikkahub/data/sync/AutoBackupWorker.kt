@@ -71,7 +71,12 @@ class AutoBackupWorker(
                         Log.w(TAG, "auto backup skipped: the local folder is not writable")
                         return Result.success()
                     }
-                    Log.i(TAG, "auto backup written to $written")
+                    // 只留设置里的份数：每次写完 prune 一遍，删失败不影响这次备份
+                    val treeUri = Uri.parse(folderUri)
+                    val pruned = runCatching {
+                        LocalBackupStore.prune(applicationContext, treeUri, auto.localKeepCount)
+                    }.onFailure { Log.w(TAG, "auto backup prune failed", it) }.getOrDefault(0)
+                    Log.i(TAG, "auto backup written to $written, pruned $pruned old file(s)")
                 }
             }
             settingsStore.update { current ->

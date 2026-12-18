@@ -243,7 +243,7 @@ data class BackupReminderConfig(
 )
 
 /**
- * 自动备份: 定时把备份传到已配置的 WebDAV 或 S3。
+ * 自动备份: 定时把备份传到已配置的 WebDAV 或 S3, 或者写到用户选的本地文件夹。
  *
  * 默认关闭。备份内容沿用目标自己的配置 (WebDavConfig.items / S3Config.items), 和手动备份
  * 传的是同一份内容, 这里不再选一次, 免得两处设置打架。
@@ -256,6 +256,8 @@ data class AutoBackupConfig(
     val lastBackupTime: Long = 0L,
     /** 本地自动备份的文件夹（SAF tree URI 的字符串）；null = 还没选。 */
     val localFolderUri: String? = null,
+    /** 本地文件夹里保留几份自动备份，超出的旧的删掉。 */
+    val localKeepCount: Int = 5,
 )
 
 @Serializable
@@ -263,6 +265,6 @@ enum class AutoBackupDestination {
     WEBDAV,
     S3,
 
-    /** 存到应用自己的目录（filesDir/auto_backup），每次覆盖同一个文件。 */
+    /** 存到用户选的文件夹（SAF tree URI），每次一份带时间戳的文件，旧的按保留份数删。 */
     LOCAL,
 }

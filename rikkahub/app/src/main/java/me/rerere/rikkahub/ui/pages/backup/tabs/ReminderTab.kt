@@ -40,6 +40,9 @@ private val ReminderIntervals = listOf(1, 3, 7, 14, 30)
 // 自动备份的周期: 6 小时 / 每天 / 每周
 private val AutoBackupIntervals = listOf(6, 24, 168)
 
+// 本地文件夹里保留的份数
+private val LocalKeepOptions = listOf(3, 5, 10, 20)
+
 @Composable
 fun ReminderTab(vm: BackupVM) {
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -167,6 +170,19 @@ fun ReminderTab(vm: BackupVM) {
                             )
                         },
                     )
+
+                    formItem(
+                        headlineContent = { Text(stringResource(R.string.backup_page_auto_backup_local_keep)) },
+                        trailingContent = { CardGroupValue(config.autoBackup.localKeepCount.toString()) },
+                    ) {
+                        ConnectedChoiceButtons(
+                            options = LocalKeepOptions,
+                            selected = config.autoBackup.localKeepCount,
+                            onSelect = { updateAutoBackup(config.autoBackup.copy(localKeepCount = it)) },
+                        ) { count, selected ->
+                            ConnectedChoiceLabel(text = count.toString(), selected = selected)
+                        }
+                    }
                 }
 
                 formItem(
