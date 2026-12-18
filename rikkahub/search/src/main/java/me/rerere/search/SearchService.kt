@@ -376,6 +376,8 @@ sealed class SearchServiceOptions {
     @SerialName("searchmob")
     data class SearchMobOptions(
         override val id: Uuid = Uuid.random(),
+        /** Engine ids switched off in the SearchMob settings; every engine not listed still runs. */
+        val disabledEngines: Set<String> = emptySet(),
     ) : SearchServiceOptions()
 
     @Serializable

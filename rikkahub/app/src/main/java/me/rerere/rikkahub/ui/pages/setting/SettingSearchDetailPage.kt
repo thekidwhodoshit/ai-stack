@@ -57,6 +57,7 @@ import me.rerere.rikkahub.utils.plus
 import me.rerere.search.DoubaoSearchMode
 import me.rerere.search.KimiSearchService
 import me.rerere.search.SearchCommonOptions
+import me.rerere.search.SearchMobService
 import me.rerere.search.SearchResult
 import me.rerere.search.SearchService
 import me.rerere.search.SearchServiceOptions
@@ -232,7 +233,9 @@ private fun SearchServiceOptionsEditor(
         is SearchServiceOptions.CustomJsOptions -> {
             CustomJsOptions(options) { onUpdateOptions(it) }
         }
-        is SearchServiceOptions.SearchMobOptions -> {}
+        is SearchServiceOptions.SearchMobOptions -> {
+            SearchMobOptions(options) { onUpdateOptions(it) }
+        }
     }
 }
 
@@ -602,6 +605,38 @@ internal fun SearchLinkUpOptions(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun SearchMobOptions(
+    options: SearchServiceOptions.SearchMobOptions,
+    onUpdateOptions: (SearchServiceOptions.SearchMobOptions) -> Unit
+) {
+    FormItem(
+        label = {
+            Text(stringResource(R.string.search_detail_engines))
+        },
+        description = {
+            Text(stringResource(R.string.search_detail_searchmob_engines_desc))
+        }
+    )
+    SearchMobService.engineChoices.forEach { engine ->
+        FormItem(
+            label = {
+                Text(engine.displayName)
+            },
+            tail = {
+                Switch(
+                    checked = engine.id !in options.disabledEngines,
+                    onCheckedChange = { enabled ->
+                        val disabled = options.disabledEngines.toMutableSet()
+                        if (enabled) disabled.remove(engine.id) else disabled.add(engine.id)
+                        onUpdateOptions(options.copy(disabledEngines = disabled))
+                    }
+                )
+            }
+        )
     }
 }
 

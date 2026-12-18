@@ -168,3 +168,16 @@ repeats as a quality signal, and make the two tool lengths settable.
   search item text and scraped content for every provider as well.
 
 Not built yet: the next build verifies it.
+
+## STATUS 2026-12-18 (UTC) — per-engine toggles (in source, not built)
+
+Operator asked for the filtering option: per-engine toggles in the SearchMob provider config.
+`SearchServiceOptions.SearchMobOptions` gains `disabledEngines: Set<String> = emptySet()`
+(empty = everything on, so existing and new configs behave as before). `SearchMobService`
+builds `EngineConfig(adapter.id, enabled = id !in disabledEngines)` for the registry and
+refuses to run with every engine off ("All SearchMob engines are switched off; enable at
+least one in the SearchMob settings"); `SearchMobService.engineChoices` exposes the ten
+id/displayName pairs for the UI. `SettingSearchDetailPage` gets a `SearchMobOptions`
+editor: an Engines heading with the description, then one switch row per engine
+(displayName left, Switch right). Test Search on the same page goes through the same
+options, so toggles are honored there too. The new string is English-only.

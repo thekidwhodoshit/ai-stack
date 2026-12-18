@@ -592,6 +592,7 @@
   <string name="search_detail_scrape_url">Scrape URL</string>
   <string name="search_detail_search_script">Search Script</string>
   <string name="search_detail_search_url">Search URL</string>
+  <string name="search_detail_searchmob_engines_desc">Engines switched off are not queried; every other engine runs on each search</string>
   <string name="search_detail_summary">Summary</string>
   <string name="search_detail_summary_desc">Enable summary generation</string>
   <string name="search_detail_system_prompt">System Prompt</string>

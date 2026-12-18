@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import me.rerere.ai.core.InputSchema
 import me.rerere.common.android.Log
+import org.searchmob.engine.EngineConfig
 import org.searchmob.engine.EngineRegistry
 import org.searchmob.engine.MetaSearchResultProvider
 import org.searchmob.engine.adapters.DuckDuckGoAdapter
@@ -33,6 +34,12 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 private const val TAG = "SearchMobService"
+
+/** One engine SearchMob can query, as listed by the settings page's per-engine toggles. */
+data class SearchMobEngineChoice(
+    val id: String,
+    val displayName: String,
+)
 
 /**
  * SearchMob 的定位搜索：把 vendored 的 SearchMob 引擎（`:searchmob` 模块，org.searchmob.*）接到
@@ -61,6 +68,10 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
         HackerNewsAdapter(),
         WibyAdapter(),
     )
+
+    /** The engines the SearchMob settings page offers a toggle per engine for. */
+    val engineChoices: List<SearchMobEngineChoice> =
+        engines.map { SearchMobEngineChoice(it.id, it.displayName) }
 
     @Composable
     override fun Description() {
@@ -103,8 +114,17 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     ): Result<SearchResult> = withContext(Dispatchers.IO) {
         runCatching {
             val query = params["query"]?.jsonPrimitive?.content ?: error("query is required")
+            val disabled = serviceOptions.disabledEngines
+            require(engines.any { it.id !in disabled }) {
+                "All SearchMob engines are switched off; enable at least one in the SearchMob settings"
+            }
             val provider = MetaSearchResultProvider(
-                registry = EngineRegistry(adapters = engines),
+                registry = EngineRegistry(
+                    adapters = engines,
+                    configs = engines.associate { adapter ->
+                        adapter.id to EngineConfig(adapter.id, enabled = adapter.id !in disabled)
+                    },
+                ),
                 httpClient = httpClient,
             )
             val outcome = provider.searchWithCorrection(
