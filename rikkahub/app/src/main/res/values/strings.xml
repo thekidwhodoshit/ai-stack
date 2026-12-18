@@ -896,7 +896,10 @@
   <string name="setting_page_search_common_options">Common Options</string>
   <string name="setting_page_search_config">Configuration</string>
   <string name="setting_page_search_delete_provider">Delete Provider</string>
+  <string name="setting_page_search_length_hint">Characters; 0 = no limit</string>
   <string name="setting_page_search_result_size">Result Size</string>
+  <string name="setting_page_search_result_text_length">Result Text Length</string>
+  <string name="setting_page_search_scrape_content_length">Scrape Content Length</string>
   <string name="setting_page_search_service">Search Service</string>
   <string name="setting_page_search_service_desc">Set up search service</string>
   <string name="setting_page_search_test">Test Search</string>

@@ -381,6 +381,42 @@ private fun CommonOptions(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+
+            FormItem(
+                label = {
+                    Text(stringResource(R.string.setting_page_search_result_text_length))
+                },
+                description = {
+                    Text(stringResource(R.string.setting_page_search_length_hint))
+                }
+            ) {
+                OutlinedNumberInput(
+                    value = commonOptions.resultTextLength,
+                    onValueChange = {
+                        commonOptions = commonOptions.copy(resultTextLength = it.coerceAtLeast(0))
+                        onUpdate(commonOptions)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            FormItem(
+                label = {
+                    Text(stringResource(R.string.setting_page_search_scrape_content_length))
+                },
+                description = {
+                    Text(stringResource(R.string.setting_page_search_length_hint))
+                }
+            ) {
+                OutlinedNumberInput(
+                    value = commonOptions.scrapeContentLength,
+                    onValueChange = {
+                        commonOptions = commonOptions.copy(scrapeContentLength = it.coerceAtLeast(0))
+                        onUpdate(commonOptions)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

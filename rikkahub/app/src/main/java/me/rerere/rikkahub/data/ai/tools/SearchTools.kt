@@ -11,6 +11,8 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.utils.JsonInstantPretty
 import me.rerere.rikkahub.utils.toLocalString
+import me.rerere.search.ScrapedResult
+import me.rerere.search.SearchResult
 import me.rerere.search.SearchService
 import me.rerere.search.SearchServiceOptions
 import java.time.LocalDate
@@ -69,6 +71,7 @@ fun createSearchTools(settings: Settings): Set<Tool> {
                         commonOptions = settings.searchCommonOptions,
                         serviceOptions = options,
                     ).getOrThrow().copy(retrievedAt = Clock.System.now().toString())
+                        .capResultText(settings.searchCommonOptions.resultTextLength)
                     val results =
                         JsonInstantPretty.encodeToJsonElement(result).jsonObject.let { json ->
                             val map = json.toMutableMap()
@@ -117,6 +120,7 @@ fun createSearchTools(settings: Settings): Set<Tool> {
                             commonOptions = settings.searchCommonOptions,
                             serviceOptions = options,
                         ).getOrThrow().copy(retrievedAt = Clock.System.now().toString())
+                            .capContent(settings.searchCommonOptions.scrapeContentLength)
                         val payload = JsonInstantPretty.encodeToJsonElement(result).jsonObject
                         listOf(UIMessagePart.Text(payload.toString()))
                     }
@@ -124,3 +128,11 @@ fun createSearchTools(settings: Settings): Set<Tool> {
         }
     }
 }
+
+/** Caps each search result's text at [chars]; 0 = no limit. */
+private fun SearchResult.capResultText(chars: Int): SearchResult =
+    if (chars > 0) copy(items = items.map { it.copy(text = it.text.take(chars)) }) else this
+
+/** Caps each scraped page's content at [chars]; 0 = no limit. */
+private fun ScrapedResult.capContent(chars: Int): ScrapedResult =
+    if (chars > 0) copy(urls = urls.map { it.copy(content = it.content.take(chars)) }) else this

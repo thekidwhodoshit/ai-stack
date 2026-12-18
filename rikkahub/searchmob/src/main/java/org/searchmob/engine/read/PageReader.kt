@@ -23,12 +23,17 @@ data class PageContent(
  * exposed through the app's provider).
  *
  * Refuses private/loopback/link-local targets before sending (SSRF guard), reads at most
- * [MAX_RESPONSE_BYTES], only parses text/html and text/plain, and extracts the body text with jsoup.
+ * [MAX_RESPONSE_BYTES], only parses text/html and text/plain, extracts the body text with jsoup
+ * and caps the returned content at [maxContentChars] characters (0 = no limit).
  */
 object PageReader {
     private const val MAX_CONTENT_CHARS = 20_000
 
-    suspend fun read(client: OkHttpClient, url: String): PageContent = withContext(Dispatchers.IO) {
+    suspend fun read(
+        client: OkHttpClient,
+        url: String,
+        maxContentChars: Int = MAX_CONTENT_CHARS,
+    ): PageContent = withContext(Dispatchers.IO) {
         val uri = runCatching { URI(url) }.getOrNull() ?: error("Invalid URL: $url")
         val scheme = uri.scheme?.lowercase()
         require(scheme == "http" || scheme == "https") { "Only http/https URLs are supported" }
@@ -55,7 +60,7 @@ object PageReader {
             val charset = mediaType?.charset() ?: Charsets.UTF_8
             val raw = source.buffer.readString(charset)
             if (isPlain) {
-                PageContent(title = null, description = null, content = raw.trim().take(MAX_CONTENT_CHARS))
+                PageContent(title = null, description = null, content = raw.trim().cap(maxContentChars))
             } else {
                 val doc = Jsoup.parse(raw, url)
                 val description = doc.selectFirst("meta[name=description]")
@@ -65,11 +70,14 @@ object PageReader {
                 PageContent(
                     title = doc.title().trim().ifBlank { null },
                     description = description,
-                    content = doc.body().text().trim().take(MAX_CONTENT_CHARS),
+                    content = doc.body().text().trim().cap(maxContentChars),
                 )
             }
         }
     }
+
+    /** [maxChars] characters of this, or all of it when [maxChars] <= 0 (no limit). */
+    private fun String.cap(maxChars: Int): String = if (maxChars > 0) take(maxChars) else this
 
     private fun isPrivateHost(host: String): Boolean =
         runCatching {

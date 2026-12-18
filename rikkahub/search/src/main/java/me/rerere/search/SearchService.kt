@@ -104,7 +104,11 @@ interface SearchService<T : SearchServiceOptions> {
 
 @Serializable
 data class SearchCommonOptions(
-    val resultSize: Int = 10
+    val resultSize: Int = 10,
+    /** Max characters of each search_web result's text. 0 = no limit. */
+    val resultTextLength: Int = 0,
+    /** Max characters of each scrape_web page's content. 0 = no limit (the 2 MiB body read cap stays). */
+    val scrapeContentLength: Int = 20_000,
 )
 
 @Serializable
