@@ -32,7 +32,8 @@ import me.rerere.rikkahub.data.datastore.WebDavConfig
 import me.rerere.rikkahub.data.sync.importer.DeepSeekImportResult
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.context.LocalToaster
-import me.rerere.rikkahub.data.sync.AutoBackupWorker
+import android.net.Uri
+import me.rerere.rikkahub.data.sync.LocalBackupStore
 import me.rerere.rikkahub.ui.pages.backup.BackupVM
 import me.rerere.rikkahub.ui.pages.backup.components.BackupActionIcon
 import me.rerere.rikkahub.ui.pages.backup.components.backupContentItem
@@ -55,6 +56,12 @@ fun ImportExportTab(
     var isRestoring by remember { mutableStateOf(false) }
     var showImportConfirmDialog by remember { mutableStateOf(false) }
     var showAutoRestoreConfirm by remember { mutableStateOf(false) }
+    // 本地自动备份在用户选的文件夹里；取最新的一份
+    val backupSettings by vm.settings.collectAsStateWithLifecycle()
+    val localAutoTree = backupSettings.backupReminderConfig.autoBackup.localFolderUri?.let(Uri::parse)
+    val latestAutoBackup = remember(localAutoTree) {
+        localAutoTree?.let { tree -> LocalBackupStore.backups(context, tree).firstOrNull() }
+    }
     var deepSeekImportResult by remember { mutableStateOf<DeepSeekImportResult?>(null) }
 
     // 导入类型：local、chatbox、cherry、deepseek
@@ -226,17 +233,14 @@ fun ImportExportTab(
             )
 
             item(
-                onClick = if (!isRestoring && AutoBackupWorker.latestLocalBackup(context) != null) {
+                onClick = if (!isRestoring && latestAutoBackup != null) {
                     { showAutoRestoreConfirm = true }
                 } else null,
                 headlineContent = { Text(stringResource(R.string.backup_page_auto_backup_restore)) },
                 supportingContent = {
                     Text(
-                        if (AutoBackupWorker.latestLocalBackup(context) != null) {
-                            stringResource(R.string.backup_page_auto_backup_restore_desc)
-                        } else {
-                            stringResource(R.string.backup_page_auto_backup_restore_missing)
-                        }
+                        latestAutoBackup?.first
+                            ?: stringResource(R.string.backup_page_auto_backup_restore_missing)
                     )
                 },
                 leadingContent = { BackupActionIcon(HugeIcons.FileImport, loading = false) },
@@ -347,7 +351,10 @@ fun ImportExportTab(
                     scope.launch {
                         isRestoring = true
                         runCatching {
-                            vm.restoreFromLocalFile(AutoBackupWorker.latestLocalBackup(context)!!)
+                            val backup = latestAutoBackup ?: error("No automatic backup")
+                            val temp = LocalBackupStore.copyToTempFile(context, backup.second)
+                            vm.restoreFromLocalFile(temp)
+                            temp.delete()
                             onShowRestartDialog()
                         }.onFailure { e ->
                             toaster.show(

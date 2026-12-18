@@ -1,5 +1,9 @@
 package me.rerere.rikkahub.ui.pages.backup.tabs
 
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +24,7 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.AutoBackupConfig
 import me.rerere.rikkahub.data.datastore.AutoBackupDestination
 import me.rerere.rikkahub.data.datastore.BackupReminderConfig
+import me.rerere.rikkahub.data.sync.LocalBackupStore
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupIcon
 import me.rerere.rikkahub.ui.components.ui.CardGroupValue
@@ -38,6 +44,27 @@ private val AutoBackupIntervals = listOf(6, 24, 168)
 fun ReminderTab(vm: BackupVM) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val config = settings.backupReminderConfig
+    val context = LocalContext.current
+    // 本地自动备份的文件夹选择器。授权要持久化，重启后 Worker 才写得进去。
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            vm.updateSettings { latest ->
+                latest.copy(
+                    backupReminderConfig = latest.backupReminderConfig.copy(
+                        autoBackup = latest.backupReminderConfig.autoBackup.copy(
+                            localFolderUri = uri.toString(),
+                        )
+                    )
+                )
+            }
+        }
+    }
 
     fun updateConfig(update: BackupReminderConfig) {
         vm.updateSettings { it.copy(backupReminderConfig = update) }
@@ -126,6 +153,20 @@ fun ReminderTab(vm: BackupVM) {
                             selected = selected,
                         )
                     }
+                }
+
+                if (config.autoBackup.destination == AutoBackupDestination.LOCAL) {
+                    item(
+                        onClick = { folderPicker.launch(null) },
+                        headlineContent = { Text(stringResource(R.string.backup_page_auto_backup_local_folder)) },
+                        supportingContent = {
+                            Text(
+                                config.autoBackup.localFolderUri?.let { uri ->
+                                    LocalBackupStore.folderLabel(Uri.parse(uri))
+                                } ?: stringResource(R.string.backup_page_auto_backup_local_folder_none)
+                            )
+                        },
+                    )
                 }
 
                 formItem(

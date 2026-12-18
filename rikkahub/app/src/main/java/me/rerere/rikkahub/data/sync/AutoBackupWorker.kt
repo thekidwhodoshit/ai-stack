@@ -1,14 +1,13 @@
 package me.rerere.rikkahub.data.sync
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import me.rerere.rikkahub.data.datastore.AutoBackupDestination
 import me.rerere.rikkahub.data.datastore.SettingsStore
-import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.sync.webdav.WebDavSync
-import java.io.File
 import java.io.IOException
 
 private const val TAG = "AutoBackupWorker"
@@ -55,16 +54,24 @@ class AutoBackupWorker(
                 }
 
                 AutoBackupDestination.LOCAL -> {
-                    // 本地：备份包本身带时间戳（backup_<时间>_随机.zip），原样搬进目录，
-                    // 每次自动备份留一份——和 RikkaHub 自己的备份一个做法，不覆盖
-                    val file = webDavSync.prepareBackupFile(settings.webDavConfig)
-                    val target = File(localBackupDir(applicationContext), file.name)
-                    target.parentFile?.mkdirs()
-                    if (!file.renameTo(target)) {
-                        file.copyTo(target, overwrite = true)
-                        file.delete()
+                    // 本地：写到用户在设置里选的文件夹（SAF tree URI）；没选就跳过
+                    val folderUri = auto.localFolderUri
+                    if (folderUri.isNullOrBlank()) {
+                        Log.w(TAG, "auto backup skipped: no local folder chosen")
+                        return Result.success()
                     }
-                    Log.i(TAG, "auto backup written to ${target.absolutePath}")
+                    val file = webDavSync.prepareBackupFile(settings.webDavConfig)
+                    val written = LocalBackupStore.write(
+                        context = applicationContext,
+                        treeUri = Uri.parse(folderUri),
+                        source = file,
+                    )
+                    file.delete()
+                    if (written == null) {
+                        Log.w(TAG, "auto backup skipped: the local folder is not writable")
+                        return Result.success()
+                    }
+                    Log.i(TAG, "auto backup written to $written")
                 }
             }
             settingsStore.update { current ->
@@ -87,19 +94,4 @@ class AutoBackupWorker(
         }
     }
 
-    companion object {
-        /** 自动备份写到本地的目录：应用私有目录，每次一份带时间戳的文件。 */
-        fun localBackupDir(context: Context): File =
-            File(context.filesDir, FileFolders.AUTO_BACKUP)
-
-        /** 本地的自动备份，最新的在前（文件名带时间戳，按名字排就是按时间排）。 */
-        fun localBackups(context: Context): List<File> =
-            localBackupDir(context).listFiles()
-                ?.filter { it.isFile && it.name.startsWith("backup_") && it.name.endsWith(".zip") }
-                ?.sortedByDescending { it.name }
-                .orEmpty()
-
-        /** 最新的一份本地自动备份。 */
-        fun latestLocalBackup(context: Context): File? = localBackups(context).firstOrNull()
-    }
 }

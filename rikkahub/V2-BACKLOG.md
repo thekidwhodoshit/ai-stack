@@ -334,15 +334,15 @@ survive without remembering to do it.
   backup's encryption/password when one is set.
 
 *(IN FLIGHT 2026-12-17: the automatic backup can also write LOCALLY (operator): the
-destination list is WebDAV / S3 / Local. Local writes the same backup payload the manual
-export builds into the app's own `filesDir/auto_backup/`, keeping the payload's own
-timestamped name (`backup_<time>_<random>.zip`) — so every run leaves its own file and
-nothing is overwritten, which is how RikkaHub's own backups behave (they accumulate). The
-backup page's Import/Export tab gets a "restore the automatic backup" row (the newest
-file) with a confirmation, because a file the app cannot restore from is not a safety net.
-**Open:** how many local copies to keep. Every run adds one, and a backup with attachments
-can be large — pruning the oldest beyond N is a small follow-up, but the app's own
-behaviour is to keep them all.)*
+destination list is WebDAV / S3 / Local, each destination using the same configuration the
+manual path uses. Local is a folder the operator picks in the backup page (SAF tree URI,
+persisted in `backupReminderConfig.autoBackup.localFolderUri`), and the payload is written
+into it through `DocumentsContract` (`LocalBackupStore`) under its own timestamped name
+`backup_<time>_<random>.zip` — every run leaves its own file, nothing is overwritten,
+matching how RikkaHub's own backups accumulate. With no folder chosen the run is skipped.
+The Import/Export tab's "restore the automatic backup" row lists that folder and restores
+the newest file, with a confirmation. **Open:** how many local copies to keep — pruning
+the oldest beyond N is a small follow-up.)*
 *(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
 tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
 the failover, is merged into `main` (see item 7) and still unbuilt.)*

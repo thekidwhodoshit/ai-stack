@@ -254,6 +254,8 @@ data class AutoBackupConfig(
     val intervalHours: Int = 24,
     val destination: AutoBackupDestination = AutoBackupDestination.WEBDAV,
     val lastBackupTime: Long = 0L,
+    /** 本地自动备份的文件夹（SAF tree URI 的字符串）；null = 还没选。 */
+    val localFolderUri: String? = null,
 )
 
 @Serializable
