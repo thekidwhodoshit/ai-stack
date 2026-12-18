@@ -349,8 +349,9 @@ destination and enforced after each successful automatic upload: local via
 `LocalBackupStore.prune`, WebDAV / S3 via their own list + delete calls. The folder
 picker lives on the local tab (`ImportExportTab`) beside the restore row, not on the
 Reminder tab. BUILT 2026-12-18: the 429 build (`aistack/429`, run 50293518402) is green
-with the first cut; this correction is in source, unbuilt, and device behaviour is still
-untested.)*
+with the first cut, and the 432 build (`aistack/432`, run 50299710732, commit aadd05f) is
+green with this correction; its warnings section is the three vendored `!!` only. Device
+behaviour is still untested.)*
 *(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
 tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
 the failover, is merged into `main` (see item 7) and still unbuilt.)*
