@@ -313,6 +313,8 @@ data class SubAgentProfile(
     val name: String = "",
     val avatar: Avatar = Avatar.Dummy, // emoji/image avatar (UIAvatar) on the library card, the editor, and the toggle rows
     val modelId: Uuid? = null, // worker model; null = the dispatch fails until one is set
+    val fallbackEnabled: Boolean = false, // 工人模型被限流时换到 fallback 模型
+    val fallbackModelId: Uuid? = null, // 可以是同一个模型在另一个 provider 上
     val returnShape: String = "answer", // write | answer | verbatim | full - write = a writing job whose built-in playbook is bypassed for a follow-the-brief-exactly one
     val systemPrompt: String? = null, // null = built-in one-job playbook
     val reasoning: ReasoningLevel = ReasoningLevel.AUTO, // worker thinking level

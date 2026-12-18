@@ -33,6 +33,7 @@ import me.rerere.rikkahub.data.datastore.findModelById
 import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.ai.util.CompatCapture
@@ -340,7 +341,7 @@ internal fun createSubAgentDispatchTool(
 
             // In restricted mode the model argument is ignored outright - the worker comes
             // from the named sub-agent's definition, never from the model.
-            val worker = resolveWorkerModel(
+            var worker = resolveWorkerModel(
                 settings,
                 model,
                 profile.modelId,
@@ -351,7 +352,7 @@ internal fun createSubAgentDispatchTool(
                 "dispatch: sub-agent=${profile.name} restricted=$restricted shape=$shape model=${worker.displayName} reasoning=${profile.reasoning} steps=${profile.maxSteps} webSearch=${profile.enableWebSearch} workspaces=${profile.workspaceIds.size} tools=${servedTools.map { it.name }}",
             )
 
-            val provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
+            var provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
             val systemPrompt = profile.systemPrompt?.takeIf { it.isNotBlank() }
                 ?: childSystemPrompt(shape)
             val messages = listOf(
@@ -402,11 +403,20 @@ internal fun createSubAgentDispatchTool(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    // 和聊天路径同一套规则：429 换下一个 key 重跑一次，别的错误原样抛出去
+                    // 和聊天路径同一套规则：429 先换下一个 key 重跑，key 轮转用完了
+                    // 再换定义里的 fallback 模型（同一模型在另一个 provider 上也算）
                     val decision = classifyFailover(e)
-                    if (decision.step != FailoverStep.NEXT_KEY || keyFailovers >= MAX_KEY_FAILOVERS) throw e
-                    keyFailovers++
-                    Log.w(TAG, "dispatch: worker key swapped, retrying (attempt $keyFailovers)")
+                    if (decision.step != FailoverStep.NEXT_KEY) throw e
+                    if (keyFailovers < MAX_KEY_FAILOVERS) {
+                        keyFailovers++
+                        Log.w(TAG, "dispatch: worker key swapped, retrying (attempt $keyFailovers)")
+                    } else {
+                        val fallback = resolveFallbackWorker(settings, profile, worker) ?: throw e
+                        worker = fallback
+                        provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
+                        keyFailovers = 0
+                        Log.w(TAG, "dispatch: worker keys exhausted, switching to fallback ${worker.displayName}")
+                    }
                 }
             }
 
@@ -565,6 +575,26 @@ private fun resolveWorkerModel(
         dispatchFail("the provider of worker model \"${resolved.displayName}\" is disabled")
     }
     return WorkerModel(resolved, providerSetting)
+}
+
+/**
+ * 工人模型的 fallback：定义里开了 switch 并选了模型时，key 轮转用完（429）之后换到那个
+ * 模型再试一次，和助手的模型 fallback 同一条链。模型从整张模型表里挑，所以可以是同一个
+ * 模型在另一个 provider 上。已经在这个 fallback 上、模型被删了或它的 provider 没开，
+ * 都返回 null（调用方原样抛出，不猜）。
+ */
+private fun resolveFallbackWorker(
+    settings: Settings,
+    profile: SubAgentProfile,
+    current: WorkerModel,
+): WorkerModel? {
+    if (!profile.fallbackEnabled) return null
+    val fallbackModelId = profile.fallbackModelId ?: return null
+    if (fallbackModelId == current.model.id) return null
+    val model = settings.findModelById(fallbackModelId) ?: return null
+    val providerSetting = model.findProvider(settings.providers) ?: return null
+    if (!providerSetting.enabled) return null
+    return WorkerModel(model, providerSetting)
 }
 
 /**

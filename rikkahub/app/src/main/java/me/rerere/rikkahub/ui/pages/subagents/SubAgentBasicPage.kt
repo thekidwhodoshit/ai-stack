@@ -21,9 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ai.provider.ModelType
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.ui.components.ai.ModelField
 import me.rerere.rikkahub.ui.components.ai.ModelListSheet
@@ -99,6 +101,17 @@ fun SubAgentBasicPage(id: String) {
                 update { it.copy(modelId = model.id) }
             },
         )
+        val fallbackListState = rememberModelListState(
+            modelId = profile.fallbackModelId,
+            providers = settings.providers,
+            type = ModelType.CHAT,
+        )
+        ModelListSheet(
+            state = fallbackListState,
+            onSelect = { model ->
+                update { it.copy(fallbackModelId = model.id) }
+            },
+        )
 
         Column(
             modifier = Modifier
@@ -135,6 +148,25 @@ fun SubAgentBasicPage(id: String) {
                         model = workerListState.currentModel,
                         onClick = { workerListState.open() },
                     )
+                }
+                switchItem(
+                    checked = profile.fallbackEnabled,
+                    onCheckedChange = { checked ->
+                        update { it.copy(fallbackEnabled = checked) }
+                    },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_fallback_enable_desc)) },
+                    headlineContent = { Text(stringResource(R.string.assistant_page_fallback_enable)) },
+                )
+                if (profile.fallbackEnabled) {
+                    formItem(
+                        headlineContent = { Text(stringResource(R.string.assistant_page_fallback_model)) },
+                        supportingContent = { Text(stringResource(R.string.assistant_page_fallback_model_desc)) },
+                    ) {
+                        ModelField(
+                            model = fallbackListState.currentModel,
+                            onClick = { fallbackListState.open() },
+                        )
+                    }
                 }
                 formItem {
                     ReasoningButton(

@@ -247,6 +247,17 @@ the turn rebuilds against the fallback model and retries there. With no fallback
 set, it rethrows as before. Already on the fallback model → no second hop, so it
 terminates.
 
+## Sub-agent model fallback (operator, 2026-12-18 — IN SOURCE, not built yet)
+
+The same switch on each `SubAgentProfile` definition: `fallbackEnabled` +
+`fallbackModelId`, the same switch and picker on the Sub Agent Basic page (whole model
+list, including the same model on another provider). The dispatch loop in
+`SubAgentTools` mirrors the chat loop: a 429 rotates the worker's keys up to
+`MAX_KEY_FAILOVERS`, and when the bound is hit the worker is rebuilt against the
+fallback model/provider and retried there; already on the fallback model, a deleted
+model or a disabled provider rethrows as before. Tools and system prompt stay the same —
+neither depends on the worker model.
+
 ## Still open
 
 - the quarantine window's default (the 2026-12-15 sketch proposed an hour; the
