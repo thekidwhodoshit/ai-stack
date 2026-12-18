@@ -1,8 +1,8 @@
 # aistack
 
-- run: 50306473220, attempt 1
-- at: 2026-12-18T13:45:12Z
-- commit: 46b1e6ca378dae774e3df38e83c71581ca6f9b9c
+- run: 50313744607, attempt 1
+- at: 2026-12-18T14:27:33Z
+- commit: 9bd29ee06163486c565bb58a8f7408a4cd5392b1
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 434
-version name: 3.4.0-434
-release tag:  aistack/434
+version code: 435
+version name: 3.4.0-435
+release tag:  aistack/435
 ```
 
 ## signing
@@ -44,32 +44,35 @@ Note: Recompile with -Xlint:deprecation for details.
 
 > Task :terminal:mergeReleaseGeneratedProguardFiles
 > Task :terminal:exportReleaseConsumerProguardFiles
+> Task :oauth:compileReleaseKotlin
+> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :oauth:mergeReleaseGeneratedProguardFiles
 > Task :app:generateGithubReleaseBuildConfig
+> Task :oauth:exportReleaseConsumerProguardFiles
 > Task :ai:extractReleaseSupportedLocales
 > Task :app:injectCrashlyticsMappingFileIdGithubRelease
 > Task :app:extractGithubReleaseVersionControlInfo
-> Task :app:injectCrashlyticsVersionControlInfoGithubRelease
 > Task :app:processGithubReleaseGoogleServices
-> Task :app:checkGithubReleaseDuplicateClasses
+> Task :app:injectCrashlyticsVersionControlInfoGithubRelease
+> Task :common:extractReleaseSupportedLocales
 > Task :app:mapGithubReleaseSourceSetPaths
 > Task :app:extractGithubReleaseSupportedLocales
-> Task :common:extractReleaseSupportedLocales
+> Task :document:extractReleaseSupportedLocales
 > Task :material3:extractReleaseSupportedLocales
 > Task :mediagen:extractReleaseSupportedLocales
-> Task :document:extractReleaseSupportedLocales
 > Task :oauth:extractReleaseSupportedLocales
-> Task :speech:extractReleaseSupportedLocales
 > Task :search:extractReleaseSupportedLocales
+> Task :speech:extractReleaseSupportedLocales
 > Task :terminal:extractReleaseSupportedLocales
-> Task :ui:extractReleaseSupportedLocales
 > Task :web:extractReleaseSupportedLocales
+> Task :ui:extractReleaseSupportedLocales
 > Task :workspace:extractReleaseSupportedLocales
 > Task :app:generateGithubReleaseResources
-> Task :app:generateGithubReleaseLocaleConfig
-> Task :app:processGithubReleaseNavigationResources
+> Task :app:checkGithubReleaseDuplicateClasses
 > Task :document:bundleLibCompileToJarRelease
 > Task :material3:bundleLibCompileToJarRelease
 > Task :mediagen:bundleLibCompileToJarRelease
+> Task :oauth:bundleLibCompileToJarRelease
 > Task :speech:bundleLibCompileToJarRelease
 > Task :terminal:bundleLibCompileToJarRelease
 > Task :ui:bundleLibCompileToJarRelease
@@ -78,23 +81,19 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:javaPreCompileGithubRelease
 > Task :ai:prepareReleaseArtProfile
 > Task :common:prepareReleaseArtProfile
-> Task :oauth:compileReleaseKotlin
 > Task :document:prepareReleaseArtProfile
-> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
 > Task :material3:prepareReleaseArtProfile
-> Task :oauth:mergeReleaseGeneratedProguardFiles
-> Task :oauth:exportReleaseConsumerProguardFiles
-> Task :oauth:bundleLibCompileToJarRelease
 > Task :mediagen:prepareReleaseArtProfile
 > Task :oauth:prepareReleaseArtProfile
 > Task :search:prepareReleaseArtProfile
-> Task :terminal:prepareReleaseArtProfile
 > Task :speech:prepareReleaseArtProfile
+> Task :terminal:prepareReleaseArtProfile
 > Task :ui:prepareReleaseArtProfile
 > Task :web:prepareReleaseArtProfile
 > Task :workspace:prepareReleaseArtProfile
+> Task :app:generateGithubReleaseLocaleConfig
+> Task :app:processGithubReleaseNavigationResources
 > Task :ai:mapReleaseSourceSetPaths
-> Task :app:packageGithubReleaseResources
 > Task :ai:compileReleaseLibraryResources
 > Task :ai:writeReleaseAarMetadata
 > Task :common:writeReleaseAarMetadata
@@ -104,45 +103,46 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :oauth:writeReleaseAarMetadata
 > Task :search:writeReleaseAarMetadata
 > Task :speech:writeReleaseAarMetadata
-> Task :app:parseGithubReleaseLocalResources
 > Task :terminal:writeReleaseAarMetadata
 > Task :ui:writeReleaseAarMetadata
 > Task :web:writeReleaseAarMetadata
 > Task :workspace:writeReleaseAarMetadata
-> Task :app:generateGithubReleaseRFile
-> Task :app:compileGithubReleaseNavigationResources
 > Task :app:mergeGithubReleaseArtProfile
+> Task :app:compileGithubReleaseNavigationResources
+> Task :app:checkGithubReleaseAarMetadata
 > Task :app:createGithubReleaseCompatibleScreenManifests
 > Task :ai:extractDeepLinksRelease
+> Task :app:packageGithubReleaseResources
 > Task :ai:processReleaseManifest
 > Task :app:extractDeepLinksGithubRelease
 > Task :common:extractDeepLinksRelease
-> Task :app:checkGithubReleaseAarMetadata
+> Task :app:parseGithubReleaseLocalResources
 > Task :common:processReleaseManifest
 > Task :document:extractDeepLinksRelease
+> Task :app:generateGithubReleaseRFile
 > Task :material3:extractDeepLinksRelease
 > Task :document:processReleaseManifest
 > Task :mediagen:extractDeepLinksRelease
 > Task :material3:processReleaseManifest
-> Task :mediagen:processReleaseManifest
 > Task :oauth:extractDeepLinksRelease
-> Task :search:extractDeepLinksRelease
+> Task :mediagen:processReleaseManifest
 > Task :oauth:processReleaseManifest
-> Task :search:processReleaseManifest
+> Task :search:extractDeepLinksRelease
 > Task :speech:extractDeepLinksRelease
-> Task :terminal:extractDeepLinksRelease
+> Task :search:processReleaseManifest
 > Task :speech:processReleaseManifest
+> Task :terminal:extractDeepLinksRelease
 > Task :ui:extractDeepLinksRelease
 > Task :terminal:processReleaseManifest
-> Task :web:extractDeepLinksRelease
 > Task :ui:processReleaseManifest
+> Task :web:extractDeepLinksRelease
 > Task :workspace:extractDeepLinksRelease
 > Task :web:processReleaseManifest
 > Task :common:mapReleaseSourceSetPaths
 > Task :common:compileReleaseLibraryResources
+> Task :workspace:processReleaseManifest
 > Task :document:mapReleaseSourceSetPaths
 > Task :document:compileReleaseLibraryResources
-> Task :workspace:processReleaseManifest
 > Task :material3:mapReleaseSourceSetPaths
 > Task :material3:compileReleaseLibraryResources
 > Task :mediagen:mapReleaseSourceSetPaths
@@ -179,58 +179,60 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :oauth:processReleaseJavaRes
 > Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
+> Task :app:processGithubReleaseMainManifest
 > Task :ui:processReleaseJavaRes
 > Task :web:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
-> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
 > Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :common:mergeReleaseAssets
+> Task :app:processGithubReleaseManifestForPackage
 > Task :document:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
+> Task :common:mergeReleaseAssets
 > Task :material3:generateReleaseAssets UP-TO-DATE
-> Task :material3:mergeReleaseAssets
+> Task :document:mergeReleaseAssets
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :oauth:mergeReleaseAssets
+> Task :material3:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
-> Task :app:processGithubReleaseManifest
 > Task :search:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
-> Task :speech:mergeReleaseAssets
+> Task :oauth:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
+> Task :speech:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :app:processGithubReleaseManifestForPackage
+> Task :terminal:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
 > Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :web:mergeReleaseAssets
 > Task :workspace:mergeReleaseAssets
+> Task :web:mergeReleaseAssets
 > Task :ai:extractProguardFiles
 > Task :common:createFullJarRelease
 > Task :common:extractProguardFiles
 > Task :app:mergeGithubReleaseAssets
 > Task :app:compressGithubReleaseAssets
 > Task :common:prepareLintJarForPublish
-> Task :common:checkReleaseAarMetadata
-> Task :common:extractDeepLinksForAarRelease
-> Task :common:extractReleaseAnnotations
-> Task :common:mergeReleaseConsumerProguardFiles
 > Task :common:generateReleaseLintModel
+> Task :common:extractDeepLinksForAarRelease
+> Task :ai:compileReleaseKotlin
+> Task :common:extractReleaseAnnotations
+> Task :common:checkReleaseAarMetadata
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :ai:processReleaseJavaRes
 > Task :common:writeReleaseLintModelMetadata
 > Task :ai:prepareLintJarForPublish
 > Task :document:createFullJarRelease
 > Task :document:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
 > Task :document:generateReleaseLintModel
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
 > Task :material3:extractProguardFiles
+> Task :common:mergeReleaseJavaResource
 > Task :common:syncReleaseLibJars
 > Task :common:bundleReleaseLocalLintAar
 > Task :material3:prepareLintJarForPublish
@@ -245,17 +247,26 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :search:extractProguardFiles
 > Task :search:prepareLintJarForPublish
 > Task :speech:createFullJarRelease
+> Task :speech:extractProguardFiles
 > Task :oauth:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
-> Task :speech:extractProguardFiles
 > Task :terminal:extractProguardFiles
 > Task :terminal:generateReleaseLintModel
-> Task :terminal:prepareLintJarForPublish
+> Task :speech:generateReleaseLintModel
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
-> Task :speech:generateReleaseLintModel
+> Task :ui:generateReleaseLintModel
+> Task :ai:compileReleaseJavaWithJavac
+> Task :terminal:prepareLintJarForPublish
+> Task :ai:mergeReleaseGeneratedProguardFiles
 > Task :ui:prepareLintJarForPublish
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :ai:generateReleaseLintVitalModel
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
@@ -264,34 +275,23 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
 > Task :workspace:prepareLintJarForPublish
+> Task :app:mergeGithubReleaseResources
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease
+> Task :search:extractReleaseAnnotations
 > Task :ai:checkReleaseAarMetadata
 > Task :ai:extractDeepLinksForAarRelease
-> Task :ai:compileReleaseKotlin
 > Task :ai:extractReleaseAnnotations
-> Task :ai:processReleaseJavaRes
-> Task :ui:generateReleaseLintModel
-> Task :ai:compileReleaseJavaWithJavac
-> Task :web:checkReleaseAarMetadata
-> Task :ai:mergeReleaseJavaResource
-> Task :ai:mergeReleaseGeneratedProguardFiles
-> Task :ai:exportReleaseConsumerProguardFiles
-> Task :ai:bundleLibCompileToJarRelease
-> Task :ai:bundleLibRuntimeToJarRelease
-> Task :ai:generateReleaseLintVitalModel
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
-> Task :search:extractReleaseAnnotations
 > Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
 > Task :ai:syncReleaseLibJars
 > Task :ai:bundleReleaseLocalLintAar
+> Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease
 > Task :web:extractReleaseAnnotations
 > Task :web:mergeReleaseConsumerProguardFiles
 > Task :web:mergeReleaseJavaResource
 > Task :web:syncReleaseLibJars
-> Task :app:mergeGithubReleaseResources
 > Task :web:bundleReleaseLocalLintAar
 > Task :document:checkReleaseAarMetadata
 > Task :document:extractDeepLinksForAarRelease
@@ -366,9 +366,9 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
 > Task :document:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease
@@ -420,14 +420,14 @@ Note: Recompile with -Xlint:deprecation for details.
 > Task :app:optimizeGithubReleaseResources
 > Task :app:mergeGithubReleaseComposeMapping
 > Task :app:compileGithubReleaseArtProfile
-> Task :app:uploadCrashlyticsMappingFileGithubRelease
 > Task :app:packageGithubRelease
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
+> Task :app:uploadCrashlyticsMappingFileGithubRelease
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 7m 34s
+BUILD SUCCESSFUL in 8m 15s
 516 actionable tasks: 516 executed
 Configuration cache entry stored.
 ```
@@ -445,6 +445,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/434
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/435
 ```
 
