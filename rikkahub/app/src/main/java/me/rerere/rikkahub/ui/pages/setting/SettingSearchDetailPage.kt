@@ -232,9 +232,7 @@ private fun SearchServiceOptionsEditor(
         is SearchServiceOptions.CustomJsOptions -> {
             CustomJsOptions(options) { onUpdateOptions(it) }
         }
-        is SearchServiceOptions.SearchMobOptions -> {
-            SearchMobOptions(options) { onUpdateOptions(it) }
-        }
+        is SearchServiceOptions.SearchMobOptions -> {}
     }
 }
 
@@ -1095,54 +1093,6 @@ internal fun CustomJsOptions(
                 )
             },
             textStyle = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-@Composable
-internal fun SearchMobOptions(
-    options: SearchServiceOptions.SearchMobOptions,
-    onUpdateOptions: (SearchServiceOptions.SearchMobOptions) -> Unit
-) {
-    FormItem(
-        label = {
-            Text(stringResource(R.string.search_detail_brave_api_key))
-        }
-    ) {
-        OutlinedTextField(
-            value = options.braveApiKey,
-            onValueChange = {
-                onUpdateOptions(options.copy(braveApiKey = it))
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-
-    FormItem(
-        label = {
-            Text(stringResource(R.string.search_detail_kagi_api_key))
-        }
-    ) {
-        OutlinedTextField(
-            value = options.kagiApiKey,
-            onValueChange = {
-                onUpdateOptions(options.copy(kagiApiKey = it))
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-
-    FormItem(
-        label = {
-            Text(stringResource(R.string.search_detail_mojeek_api_key))
-        }
-    ) {
-        OutlinedTextField(
-            value = options.mojeekApiKey,
-            onValueChange = {
-                onUpdateOptions(options.copy(mojeekApiKey = it))
-            },
-            modifier = Modifier.fillMaxWidth()
         )
     }
 }

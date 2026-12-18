@@ -83,23 +83,24 @@ The engine is IN the app: new Gradle module `rikkahub/searchmob` (namespace
 `engine/` (adapters, aggregate, bang, date, http, instant, query, rank, sort, summary,
 vertical, `MetaSearchResultProvider`, `EngineRegistry`, `Region`, `MediaIntent`) and
 `server/SearchResult.kt` + `server/SearchResultProvider.kt` (the provider contract and
-`SearchOutcome`). `SearchServiceOptions.SearchMobOptions` (optional Brave / Kagi /
-Mojeek API keys) and `SearchMobService` (in `:search`) wire it into the app's search
-path; the Settings search detail page gets the three key fields and SearchMob shows in
-the add-provider list. The only upstream divergence is the okhttp 5 adaptation:
-`Response.body` is non-null, so the three `response.body ?: …` sites drop the elvis.
+`SearchOutcome`). `SearchServiceOptions.SearchMobOptions` (id only — operator,
+2026-12-18: free engines only) and `SearchMobService` (in `:search`) wire it into the
+app's search path; SearchMob shows in the add-provider list with no config fields. The
+three keyed API adapters (Brave, Kagi, Mojeek API) are NOT vendored — only the engines
+SearchMob already runs free: DuckDuckGo, Mojeek, Wikipedia, Marginalia, Mwmbl. The only
+upstream divergence is the okhttp 5 adaptation: `Response.body` is non-null, so the
+three `response.body ?: …` sites drop the elvis.
 
 **Decisions taken for this first slice:** the served browser page, the Glance widget,
 the SQLCipher history and SearchMob's encrypted-preference store are NOT ported — the
 app's own settings/DataStore carry the config, and the app's own UI is the search UI.
-Default engines are the free ones (DuckDuckGo, Mojeek, Wikipedia, Marginalia, Mwmbl);
-a keyed adapter activates only when its key is set, and supersedes its free counterpart
-(Mojeek API over Mojeek). Sorting is `FRESH_RELEVANT`, vertical `WEB`, personalization
-off. Not wired in this slice: personalization/rules/goggles (code ported, no UI or
-storage yet), the AI-slop blocklist loader + its assets, the on-device spell corrector
-+ dictionary assets (the engine runs with `NoopSpellCorrector`), the Wikipedia summary
-provider (ported, `summaryFetcher` left null), instant answers/bangs, and per-engine
-enable toggles. The page-read side is `org.searchmob.engine.read.PageReader`, an
+Only the free engines are enabled (DuckDuckGo, Mojeek, Wikipedia, Marginalia, Mwmbl);
+no API-key engines, no engine toggles. Sorting is `FRESH_RELEVANT`, vertical `WEB`,
+personalization off. Not wired in this slice: personalization/rules/goggles (code
+ported, no UI or storage yet), the AI-slop blocklist loader + its assets, the on-device
+spell corrector + dictionary assets (the engine runs with `NoopSpellCorrector`), the
+Wikipedia summary provider (ported, `summaryFetcher` left null), instant
+answers/bangs. The page-read side is `org.searchmob.engine.read.PageReader`, an
 AIStack addition in the vendored module (private-address guard, bounded read, jsoup
 text extraction), exposed as `scrape_web` through `SearchMobService`.
 

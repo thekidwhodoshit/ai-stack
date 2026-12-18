@@ -372,9 +372,6 @@ sealed class SearchServiceOptions {
     @SerialName("searchmob")
     data class SearchMobOptions(
         override val id: Uuid = Uuid.random(),
-        val braveApiKey: String = "",
-        val kagiApiKey: String = "",
-        val mojeekApiKey: String = "",
     ) : SearchServiceOptions()
 
     @Serializable

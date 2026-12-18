@@ -11,15 +11,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import me.rerere.ai.core.InputSchema
 import me.rerere.common.android.Log
-import org.searchmob.engine.EngineConfig
 import org.searchmob.engine.EngineRegistry
 import org.searchmob.engine.MetaSearchResultProvider
-import org.searchmob.engine.adapters.BraveApiAdapter
 import org.searchmob.engine.adapters.DuckDuckGoAdapter
-import org.searchmob.engine.adapters.KagiApiAdapter
 import org.searchmob.engine.adapters.MarginaliaAdapter
 import org.searchmob.engine.adapters.MojeekAdapter
-import org.searchmob.engine.adapters.MojeekApiAdapter
 import org.searchmob.engine.adapters.MwmblAdapter
 import org.searchmob.engine.adapters.WikipediaAdapter
 import org.searchmob.engine.http.HttpClientFactory
@@ -35,9 +31,9 @@ private const val TAG = "SearchMobService"
  * SearchMob 的定位搜索：把 vendored 的 SearchMob 引擎（`:searchmob` 模块，org.searchmob.*）接到
  * RikkaHub 的 [SearchService] 上（rikkahub/SEARCHMOB-PLAN.md）。
  *
- * 免费引擎（DuckDuckGo / Mojeek / Wikipedia / Marginalia / Mwmbl）默认全开；带 API key 的
- * （Brave / Kagi / Mojeek API）填了 key 才启用，并顶替自己的免费抓取版。合并、去重、排序
- * （RRF + relevance + freshness）和 Google-fu 操作符都走引擎自己的实现。
+ * 只用 SearchMob 本来就自带的免费引擎（DuckDuckGo / Mojeek / Wikipedia / Marginalia / Mwmbl），
+ * 不需要任何 API key。合并、去重、排序（RRF + relevance + freshness）和 Google-fu 操作符都走
+ * 引擎自己的实现。
  */
 object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     override val name: String = "SearchMob"
@@ -52,9 +48,6 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
         WikipediaAdapter(),
         MarginaliaAdapter(),
         MwmblAdapter(),
-        BraveApiAdapter(),
-        KagiApiAdapter(),
-        MojeekApiAdapter(),
     )
 
     @Composable
@@ -99,7 +92,7 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
         runCatching {
             val query = params["query"]?.jsonPrimitive?.content ?: error("query is required")
             val provider = MetaSearchResultProvider(
-                registry = EngineRegistry(adapters = engines, configs = engineConfigs(serviceOptions)),
+                registry = EngineRegistry(adapters = engines),
                 httpClient = httpClient,
             )
             val outcome = provider.searchWithCorrection(
@@ -148,22 +141,6 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                         ),
                     )
                 )
-            )
-        }
-    }
-
-    private fun engineConfigs(options: SearchServiceOptions.SearchMobOptions): Map<String, EngineConfig> {
-        val keys = mapOf(
-            "brave-api" to options.braveApiKey,
-            "kagi-api" to options.kagiApiKey,
-            "mojeek-api" to options.mojeekApiKey,
-        )
-        return engines.associate { adapter ->
-            val apiKey = keys[adapter.id]?.trim()?.ifBlank { null }
-            adapter.id to EngineConfig(
-                engineId = adapter.id,
-                enabled = !adapter.requiresApiKey || apiKey != null,
-                apiKey = apiKey,
             )
         }
     }
