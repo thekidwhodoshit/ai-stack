@@ -5,4 +5,6 @@
   <string name="searxng_desc_1">settings.yml muss die Unterstützung des JSON-Formats aktivieren:</string>
   <string name="searxng_desc_2">search:\n  formats:\n    - html\n    - json</string>
   <string name="custom_js_desc">Benutzerdefinierter Suchanbieter auf Basis von QuickJS. Implementiere die Funktionen search(query, resultSize) und optional scrape(urls). Verwende fetch(url, options?) für HTTP-Anfragen.</string>
+  <string name="searchmob_desc_1">Die kostenlosen Suchmaschinen von SearchMob laufen in der App: DuckDuckGo, Mojeek, Wikipedia, Marginalia und Mwmbl — kein API-Schlüssel nötig.</string>
+  <string name="searchmob_desc_2">Ergebnisse werden auf dem Gerät zusammengeführt, dedupliziert und sortiert — keine zweite App und kein SearXNG-Server nötig.</string>
 </resources>

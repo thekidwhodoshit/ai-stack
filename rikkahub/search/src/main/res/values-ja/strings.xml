@@ -5,5 +5,7 @@
   <string name="searxng_desc_1">settings.yml内でjson formatサポートを有効にする必要があります:</string>
   <string name="searxng_desc_2">search:\n  formats:\n    - html\n    - json</string>
   <string name="custom_js_desc">QuickJSを利用したカスタム検索プロバイダー。search(query, resultSize)関数を実装し、オプションでscrape(urls)関数も実装できます。HTTPリクエストにはfetch(url, options?)を使用します。</string>
+  <string name="searchmob_desc_1">SearchMob の無料エンジンはアプリ内で実行されます: DuckDuckGo、Mojeek、Wikipedia、Marginalia、Mwmbl — API キーは不要です。</string>
+  <string name="searchmob_desc_2">結果は端末上で統合、重複排除、順位付けされます — 2 つ目のアプリや SearXNG サーバーは不要です。</string>
 </resources>
 
