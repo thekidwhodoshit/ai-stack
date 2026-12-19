@@ -316,3 +316,11 @@ top1−0.12, top-10 candidates one per file (two only when sparse), up to 2 sema
 file at score ≥ floor+0.08, same-file ±40 lines rule, range dedupe at ≥50% overlap, and the
 `semantic: …` Diagnostics stats (cache_hit, singleflight_hit, timeout_fallback, threshold_ok,
 sims, deduped, displaced). The wrapper passes the workspace's embedding model id.)*
+
+*(FIXED 2026-12-19 in source: the first live Diagnostics showed `semantic: stale=357` on every
+`c28ef11b` call — `buildIndex` only recorded files that produced chunks (and stopped at the
+3,000-chunk cap), so the pre-step's listing diff saw every skipped or post-cap listed file as
+changed (`old == null`), marked it stale and fired `requestBuild` on each call (c28ef11b: 945
+listed vs 588 indexed; a3d9b47b: 4,216 vs 580). `manifest.files` now gets a row for every listed
+file — `chunkCount = 0` for cap/unreadable/minified/no-chunk files — and `updateIndexFiles`
+re-adds skipped changed files with `chunkCount = 0` under the same minified check.)*

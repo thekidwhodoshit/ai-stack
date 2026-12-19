@@ -468,13 +468,25 @@ internal object WorkspaceVector {
             val textsToEmbed = ArrayList<String>()
             val indexedFiles = ArrayList<IndexedFile>()
             for (file in ordered) {
-                if (chunks.size >= MAX_CHUNKS) break
-                val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull() ?: continue
-                if (text.isEmpty() || text.contains('\u0000')) continue
+                // Every listed file gets a manifest row, with chunkCount = 0 when it produced no
+                // chunks (past the chunk cap, unreadable, minified, too short). Otherwise the
+                // pre-step's listing diff sees those files as "new" on every call (old == null),
+                // marks them stale and requests a background rebuild each time.
+                if (chunks.size >= MAX_CHUNKS) {
+                    indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
+                    continue
+                }
+                val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull()
+                if (text == null || text.isEmpty() || text.contains('\u0000')) {
+                    indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
+                    continue
+                }
                 val lineCount = text.count { it == '\n' } + 1
-                if (text.length / lineCount > 250) continue // minified
+                if (text.length / lineCount > 250) { // minified
+                    indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
+                    continue
+                }
                 val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
-                if (fileChunks.isEmpty()) continue
                 val start = chunks.size
                 var added = 0
                 for (chunk in fileChunks) {
@@ -483,7 +495,7 @@ internal object WorkspaceVector {
                     textsToEmbed.add(file.path + "\n" + chunk.text)
                     added++
                 }
-                if (added > 0) indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, added))
+                indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, added))
             }
             if (chunks.isEmpty()) {
                 Log.i(TAG, "build: no chunks in $workspaceId")
@@ -503,10 +515,11 @@ internal object WorkspaceVector {
                 chunks = chunks,
             )
             saveIndex(WorkspaceVectorSupport.appContext, workspaceId, manifest, flat)
+            val embeddedFiles = indexedFiles.count { it.chunkCount > 0 }
             Log.i(
                 TAG,
-                "build: indexed ${indexedFiles.size} files, ${chunks.size} chunks, dims=$dimensions " +
-                    "in ${System.currentTimeMillis() - startedAt} ms ($workspaceId)",
+                "build: indexed $embeddedFiles files (${indexedFiles.size - embeddedFiles} listed without chunks), " +
+                    "${chunks.size} chunks, dims=$dimensions in ${System.currentTimeMillis() - startedAt} ms ($workspaceId)",
             )
             true
         } catch (error: Exception) {
@@ -537,12 +550,24 @@ internal object WorkspaceVector {
             val dims = manifest.dimensions
             val removed = deleted + changed.map { it.path }
             val freshChunks = ArrayList<Pair<ListedFile, List<TextChunk>>>()
+            val skippedFresh = ArrayList<ListedFile>()
             var freshCount = 0
             for (file in changed) {
-                val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull() ?: continue
-                if (text.isEmpty() || text.contains('\u0000')) continue
+                val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull()
+                if (text == null || text.isEmpty() || text.contains('\u0000')) {
+                    skippedFresh.add(file)
+                    continue
+                }
+                val lineCount = text.count { it == '\n' } + 1
+                if (text.length / lineCount > 250) { // minified
+                    skippedFresh.add(file)
+                    continue
+                }
                 val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
-                if (fileChunks.isEmpty()) continue
+                if (fileChunks.isEmpty()) {
+                    skippedFresh.add(file)
+                    continue
+                }
                 freshChunks.add(file to fileChunks)
                 freshCount += fileChunks.size
             }
@@ -568,6 +593,9 @@ internal object WorkspaceVector {
                     texts.add(file.path + "\n" + chunk.text)
                 }
                 newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, chunks.size))
+            }
+            for (file in skippedFresh) {
+                newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, newChunks.size, 0))
             }
             if (newChunks.size > MAX_CHUNKS) return null
             val added = if (texts.isEmpty()) null else embedAll(modelId, texts)
