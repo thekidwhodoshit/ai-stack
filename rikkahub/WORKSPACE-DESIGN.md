@@ -366,3 +366,10 @@ ties).)*
 stopped the window, instead of always claiming start + 50 lines; a line longer than the cap on
 its own is skipped and the window after an over-long line skips it rather than re-reading the
 same lines; `SCHEMA_VERSION` 2→3 so indexes rebuild with the corrected ranges.)*
+
+*(FOLLOW 2026-12-19: calibration logging from the three answers — the pre-step remembers each
+injected file with its lane (kw / sem / both) and semantic score; `observeToolCall` (called from
+the tool wrapper for every wrapped workspace call) counts tool calls and logs
+`follow: lane=… score=… path=… age=…` when a later read/write/edit targets an injected file
+within 3 calls; older pointers are dropped. Use the follow rate per lane/score to set the
+floor.)*

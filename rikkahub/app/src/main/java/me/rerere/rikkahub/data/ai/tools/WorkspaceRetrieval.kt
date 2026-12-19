@@ -83,6 +83,7 @@ internal object WorkspaceRetrieval {
     private const val LISTING_TTL_MS = 20_000L
     private const val INLINE_MAX_FILES = 3
     private const val SAME_FILE_KEEP_FAR = 40
+    private const val FOLLOW_WINDOW_CALLS = 3
 
     /** Short high-signal terms allowed below [MIN_TERM_LENGTH] (also in WORKSPACE-DESIGN.md). */
     private val SHORT_TERMS = setOf("id", "ip", "db", "fs", "io", "os", "pr", "rg", "sh", "ts", "ui", "vm")
@@ -120,7 +121,13 @@ internal object WorkspaceRetrieval {
         val semanticSeen: MutableMap<String, MutableList<SeenRange>> = HashMap()
         var lastSemanticKey: String = ""
         var lastSemanticEmpty: Boolean = false
+        /** Count of workspace tool calls seen through [observeToolCall], for follow-through logging. */
+        var toolCalls: Int = 0
+        /** Pointers injected recently, checked against the next few tool calls' target paths. */
+        val injectedPointers: MutableList<InjectedPointer> = ArrayList()
     }
+
+    private class InjectedPointer(val path: String, val lane: String, val score: Float, val call: Int)
 
     private val states = ConcurrentHashMap<String, ConvState>()
 
@@ -444,6 +451,17 @@ internal object WorkspaceRetrieval {
             }
             if (dedupedSemantic > 0) semStats.append(" deduped=$dedupedSemantic")
             if (dualCount > 0) semStats.append(" dual=$dualCount")
+            val kwPaths = HashSet<String>()
+            val semScores = HashMap<String, Float>()
+            for (i in 0 until takeCount) {
+                val line = orderedLines[i]
+                line.kw?.let { kwPaths.add(it.path) }
+                line.sem?.let { semScores[it.path] = it.score }
+            }
+            for (path in kwPaths + semScores.keys) {
+                val lane = if (path in kwPaths && path in semScores) "both" else if (path in kwPaths) "kw" else "sem"
+                state.injectedPointers.add(InjectedPointer(path, lane, semScores[path] ?: 0f, state.toolCalls))
+            }
             Log.i(
                 TAG,
                 "inject: kw=$kwIncluded sem=$semIncluded/${semHits.size} files=${chosenPaths.size} " +
@@ -716,6 +734,36 @@ internal object WorkspaceRetrieval {
     }
 
     // ------------------------------------------------------------ keyword helpers
+
+    /**
+     * Records a workspace tool call for the pointer follow-through log: a pointer injected by
+     * the pre-step whose file is then read or edited within [FOLLOW_WINDOW_CALLS] workspace tool
+     * calls logs `follow: lane=… score=… path=… age=…`. Called from the tool wrapper for every
+     * wrapped tool call ([relativePath] null for a shell call).
+     */
+    fun observeToolCall(conversationId: String?, workspaceId: String, relativePath: String?) {
+        val state = states[conversationId ?: workspaceId] ?: return
+        val path = relativePath?.trim()?.trimStart('/')?.takeIf { it.isNotBlank() }
+        synchronized(state) {
+            state.toolCalls += 1
+            val current = state.toolCalls
+            val iterator = state.injectedPointers.iterator()
+            while (iterator.hasNext()) {
+                val pointer = iterator.next()
+                val age = current - pointer.call
+                if (path != null && pointer.path == path && age <= FOLLOW_WINDOW_CALLS) {
+                    Log.i(
+                        TAG,
+                        "follow: lane=${pointer.lane} score=${"%.2f".format(pointer.score)} " +
+                            "path=$path age=$age ($workspaceId)",
+                    )
+                    iterator.remove()
+                    continue
+                }
+                if (age > FOLLOW_WINDOW_CALLS) iterator.remove()
+            }
+        }
+    }
 
     /** Drops the dedupe entries for [relativePath] (a write/edit just changed that file's lines). */
     fun invalidateFile(conversationId: String?, workspaceId: String, relativePath: String) {

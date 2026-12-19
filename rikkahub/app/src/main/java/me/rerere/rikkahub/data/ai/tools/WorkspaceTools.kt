@@ -90,6 +90,10 @@ suspend fun createWorkspaceTools(
         val execute = tool.execute
         tool.copy(execute = { rawArgs ->
             val args = rawArgs.jsonObject
+            val relativeTarget = (args["path"] as? JsonPrimitive)?.contentOrNull
+                ?.let { layout.relativeToWorkspace(it) }
+                ?.takeIf { it.isNotBlank() }
+            WorkspaceRetrieval.observeToolCall(stateKey, workspaceId, relativeTarget)
             val block = if (retrieves) {
                 val message = runCatching { userMessageProvider() }.getOrNull()
                 val excludePath = if (tool.name == "workspace_read_file") {
