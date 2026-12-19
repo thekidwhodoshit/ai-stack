@@ -50,7 +50,7 @@ import kotlin.uuid.Uuid
 internal object WorkspaceVector {
     private const val TAG = "WorkspaceVector"
 
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
     const val CHUNK_LINES = 50
     const val CHUNK_OVERLAP = 10
     const val MAX_CHUNK_CHARS = 2_000
@@ -286,31 +286,53 @@ internal object WorkspaceVector {
     internal fun chunkFile(text: String): List<TextChunk> {
         val lines = text.split('\n')
         if (lines.isEmpty()) return emptyList()
-        val windows = ArrayList<IntArray>()
+        val out = ArrayList<TextChunk>()
         var start = 0
         while (start < lines.size) {
-            var end = minOf(start + CHUNK_LINES, lines.size)
+            val limit = minOf(start + CHUNK_LINES, lines.size)
+            // A window ends where the char cap actually stops it, not at start + CHUNK_LINES:
+            // the recorded line range must only claim the lines whose text was embedded. A line
+            // longer than the cap on its own is skipped (one line, un-splittable by lines).
+            val sb = StringBuilder()
+            var end = start
+            var blockedByLongLine = false
+            while (end < limit) {
+                val line = lines[end].trimEnd('\r')
+                if (line.length > MAX_CHUNK_CHARS) {
+                    blockedByLongLine = true
+                    break
+                }
+                val addition = if (sb.isEmpty()) line else "\n$line"
+                if (sb.length + addition.length > MAX_CHUNK_CHARS) break
+                sb.append(addition)
+                end++
+            }
+            if (end == start) {
+                start++
+                continue
+            }
             val remaining = lines.size - end
             // Fold a short trailing tail (< 15 lines) into this window when it still fits the cap.
-            if (remaining in 1 until 15 && windowText(lines, start, lines.size).length <= MAX_CHUNK_CHARS) {
+            if (end == limit && remaining in 1 until 15 &&
+                windowText(lines, start, lines.size).length <= MAX_CHUNK_CHARS
+            ) {
                 end = lines.size
             }
-            windows.add(intArrayOf(start, end))
-            if (end >= lines.size) break
-            start += CHUNK_LINES - CHUNK_OVERLAP
-        }
-        val out = ArrayList<TextChunk>()
-        for (window in windows) {
-            val body = windowText(lines, window[0], window[1])
-            if (body.count { !it.isWhitespace() } < MIN_CHUNK_CHARS) continue
-            out.add(
-                TextChunk(
-                    start = window[0] + 1,
-                    end = window[1],
-                    text = body,
-                    preview = previewOf(lines, window[0], window[1]),
+            val body = windowText(lines, start, end)
+            if (body.count { !it.isWhitespace() } >= MIN_CHUNK_CHARS) {
+                out.add(
+                    TextChunk(
+                        start = start + 1,
+                        end = end,
+                        text = body,
+                        preview = previewOf(lines, start, end),
+                    )
                 )
-            )
+            }
+            if (end >= lines.size) break
+            // A window cut short by the char cap continues with the usual overlap; one stopped
+            // by an over-long line skips that line instead of re-reading the same lines again.
+            start = if (blockedByLongLine) end + 1 else maxOf(end - CHUNK_OVERLAP, start + 1)
         }
         return out
     }

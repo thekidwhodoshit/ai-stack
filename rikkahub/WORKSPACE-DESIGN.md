@@ -361,3 +361,8 @@ Kotlin side weights matched terms by df bucket (≤3: 3.0, 4–10: 1.8, 11–20:
 declaration/config-key line, returns up to 12 matches per file (`rg`/`grep -m 12`) and greedily
 picks the 3 lines covering the most distinct terms (declaration lines first, earlier line on
 ties).)*
+
+*(CHUNKER 2026-12-19: a chunk's recorded line range now ends where the 2,000-char cap actually
+stopped the window, instead of always claiming start + 50 lines; a line longer than the cap on
+its own is skipped and the window after an over-long line skips it rather than re-reading the
+same lines; `SCHEMA_VERSION` 2→3 so indexes rebuild with the corrected ranges.)*
