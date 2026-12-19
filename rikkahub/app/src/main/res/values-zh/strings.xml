@@ -2037,4 +2037,7 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_provider_page_fallback_key">回退 API 密钥</string>
   <string name="setting_provider_page_fallback_enable">启用回退</string>
   <string name="setting_provider_page_fallback_enable_desc">当此服务商的主密钥被限流或额度用尽时使用回退密钥。</string>
+  <string name="workspace_detail_retrieval">工作区检索</string>
+  <string name="workspace_detail_retrieval_switch">每次工具调用前检索</string>
+  <string name="workspace_detail_retrieval_desc">每次调用工作区工具前，用用户的话在该工作区的文件里做关键词检索，并把匹配行附在工具结果前（关键词搜索，PRoot 与 SSH 均可用）</string>
 </resources>

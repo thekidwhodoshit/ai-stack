@@ -1250,6 +1250,9 @@
   <string name="workspace_detail_loading">Loading</string>
   <string name="workspace_detail_enable_shell">Enable Shell</string>
   <string name="workspace_detail_enable_shell_desc">Allow this workspace to run a terminal environment using local Rootfs</string>
+  <string name="workspace_detail_retrieval">Workspace Retrieval</string>
+  <string name="workspace_detail_retrieval_switch">Retrieve before tool calls</string>
+  <string name="workspace_detail_retrieval_desc">Before each workspace tool call, search this workspace\'s files for the user\'s words and add the matching lines to the tool result (keyword search, works over PRoot and SSH)</string>
   <string name="workspace_detail_tool_approval">Tool Approval</string>
   <string name="workspace_detail_tool_approval_desc">When enabled, user confirmation is required before AI calls this tool</string>
   <string name="workspace_detail_tool_list_files">List Files</string>

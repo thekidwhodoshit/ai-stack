@@ -2035,4 +2035,7 @@
   <string name="setting_provider_page_fallback_enable_desc">當此服務商的主金鑰被限流或額度用盡時使用回退金鑰。</string>
   <string name="assistant_page_local_tools_phone_use_service_stopped">系統已停止無障礙服務，儘管系統設定仍顯示為開啟（部分手機在應用程式從最近使用的應用程式中滑掉後會這樣做）。請將此開關關閉再開啟以開啟設定，然後在那裡將「RikkaHub Phone Use」關閉再開啟。將 RikkaHub 鎖定在最近使用的應用程式中並允許自動啟動，可避免再次發生。</string>
   <string name="assistant_page_local_tools_phone_use_restart_service">在無障礙設定中將「RikkaHub Phone Use」關閉再開啟</string>
+  <string name="workspace_detail_retrieval">工作區檢索</string>
+  <string name="workspace_detail_retrieval_switch">每次工具呼叫前檢索</string>
+  <string name="workspace_detail_retrieval_desc">每次呼叫工作區工具前，用使用者的話在該工作區的檔案裡做關鍵字檢索，並把相符的行附在工具結果前（關鍵字搜尋，PRoot 與 SSH 皆可用）</string>
 </resources>

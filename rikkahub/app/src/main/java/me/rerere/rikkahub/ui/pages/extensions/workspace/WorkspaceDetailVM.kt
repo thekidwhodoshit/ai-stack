@@ -291,6 +291,21 @@ class WorkspaceDetailVM(
         }
     }
 
+    /** 每个工作区的检索预步骤开关 (默认关闭); 只影响之后的工作区工具调用。 */
+    fun setRetrievalEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setRetrievalEnabled(id, enabled)
+                val workspace = repository.getById(id)
+                _state.update { it.copy(workspace = workspace) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _settingsError.value = error.message.orEmpty()
+            }
+        }
+    }
+
     fun setStorageMounts(mounts: List<WorkspaceStorageMount>) {
         viewModelScope.launch {
             try {

@@ -51,6 +51,10 @@ data class WorkspaceEntity(
     // 挂载进 Rootfs 的共享存储目录 (WorkspaceStorageMount 列表的 JSON), 只对本地工作区生效
     @ColumnInfo("storage_mounts", defaultValue = "[]")
     val storageMounts: String = "[]",
+    // 检索预步骤 (WORKSPACE-DESIGN.md 的 RAG 一节): 每次工作区工具调用前, 用最新用户消息与该调用的
+    // 参数在该工作区文件里做关键词检索, 把命中行附在工具结果前; 默认关闭
+    @ColumnInfo("retrieval_enabled", defaultValue = "0")
+    val retrievalEnabled: Boolean = false,
 ) {
     fun isSsh(): Boolean = type == WorkspaceType.SSH.name
 

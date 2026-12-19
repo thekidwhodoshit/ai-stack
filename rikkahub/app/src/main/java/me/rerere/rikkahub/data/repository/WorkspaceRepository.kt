@@ -166,6 +166,11 @@ class WorkspaceRepository(
         dao.setShellCompatibilityMode(id, enabled, System.currentTimeMillis())
     }
 
+    /** 检索预步骤的每个工作区开关 (默认关闭); 只影响之后的工作区工具调用。 */
+    suspend fun setRetrievalEnabled(id: String, enabled: Boolean) {
+        dao.setRetrievalEnabled(id, enabled, System.currentTimeMillis())
+    }
+
     /**
      * 保存共享存储挂载列表, 路径规范化后按路径去重; 只对下次执行的命令和新开的终端生效。
      * 新加入的路径必须是可访问的目录, 已保存的路径不再校验, 这样 SD 卡拔出后仍能删除或修改其他条目。

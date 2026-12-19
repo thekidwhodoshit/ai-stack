@@ -2037,4 +2037,7 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="setting_provider_page_fallback_enable_desc">このプロバイダーのメインキーがレート制限されたり割り当てを使い切ったときにフォールバックキーを使用します。</string>
   <string name="assistant_page_local_tools_phone_use_service_stopped">システム設定ではオンのままなのに、システムがユーザー補助サービスを停止しました（一部の端末では、アプリを最近使ったアプリからスワイプして消した後にこれが起きます）。このスイッチをオフにしてからオンにし直して設定を開き、そこで「RikkaHub Phone Use」をオフにしてからオンにしてください。RikkaHub を最近使ったアプリでロックし、自動起動を許可しておくと再発を防げます。</string>
   <string name="assistant_page_local_tools_phone_use_restart_service">ユーザー補助設定で「RikkaHub Phone Use」をオフにしてからオンにし直してください</string>
+  <string name="workspace_detail_retrieval">ワークスペース検索</string>
+  <string name="workspace_detail_retrieval_switch">ツール呼び出しごとに検索</string>
+  <string name="workspace_detail_retrieval_desc">ワークスペースのツールを呼び出すたびに、ユーザーの言葉でこのワークスペースのファイルをキーワード検索し、一致した行をツールの結果に添えます（キーワード検索。PRoot と SSH の両方で動作）</string>
 </resources>

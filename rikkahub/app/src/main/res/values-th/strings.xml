@@ -2035,4 +2035,7 @@
   <string name="setting_provider_page_fallback_key">คีย์ API สำรอง</string>
   <string name="setting_provider_page_fallback_enable">เปิดใช้คีย์สำรอง</string>
   <string name="setting_provider_page_fallback_enable_desc">ใช้คีย์สำรองเมื่อคีย์หลักของผู้ให้บริการนี้ถูกจำกัดอัตราหรือโควตาหมด</string>
+  <string name="workspace_detail_retrieval">ค้นหาในเวิร์กสเปซ</string>
+  <string name="workspace_detail_retrieval_switch">ค้นหาก่อนเรียกเครื่องมือ</string>
+  <string name="workspace_detail_retrieval_desc">ก่อนเรียกเครื่องมือของเวิร์กสเปซทุกครั้ง ให้ค้นหาไฟล์ในเวิร์กสเปซนี้ด้วยคำของผู้ใช้ แล้วแนบบรรทัดที่ตรงกันไว้ในผลลัพธ์ของเครื่องมือ (ค้นหาแบบคำสำคัญ ใช้ได้ทั้ง PRoot และ SSH)</string>
 </resources>

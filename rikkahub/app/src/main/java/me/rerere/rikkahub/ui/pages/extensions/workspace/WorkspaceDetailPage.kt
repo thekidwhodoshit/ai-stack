@@ -101,6 +101,7 @@ import me.rerere.hugeicons.stroke.FolderOpen
 import me.rerere.hugeicons.stroke.PencilEdit01
 import me.rerere.hugeicons.stroke.Refresh01
 import me.rerere.hugeicons.stroke.Route01
+import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Settings03
 import me.rerere.hugeicons.stroke.Share08
 import me.rerere.hugeicons.stroke.Tag01
@@ -257,6 +258,7 @@ fun WorkspaceDetailPage(id: String) {
                         onInstallRootfs = { showInstallDialog = true },
                         onToolApprovalChange = vm::setToolApproval,
                         onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
+                        onRetrievalEnabledChange = vm::setRetrievalEnabled,
                         onStorageMountsChange = vm::setStorageMounts,
                         onEditSsh = { navController.navigate(Screen.WorkspaceSshEditor(id)) },
                     )
@@ -418,6 +420,7 @@ private fun WorkspaceBasicPage(
     onInstallRootfs: () -> Unit,
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
+    onRetrievalEnabledChange: (Boolean) -> Unit,
     onStorageMountsChange: (List<WorkspaceStorageMount>) -> Unit,
     onEditSsh: () -> Unit,
 ) {
@@ -504,6 +507,23 @@ private fun WorkspaceBasicPage(
                 WorkspaceStorageMountCard(
                     workspace = workspace,
                     onMountsChange = onStorageMountsChange,
+                )
+            }
+        }
+
+        item {
+            CardGroup(
+                title = { Text(stringResource(R.string.workspace_detail_retrieval)) },
+            ) {
+                switchItem(
+                    checked = workspace?.retrievalEnabled ?: false,
+                    onCheckedChange = onRetrievalEnabledChange,
+                    enabled = workspace != null,
+                    supportingContent = {
+                        Text(stringResource(R.string.workspace_detail_retrieval_desc))
+                    },
+                    leadingContent = { CardGroupIcon(HugeIcons.Search01) },
+                    headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_switch)) },
                 )
             }
         }

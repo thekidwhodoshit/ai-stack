@@ -2035,4 +2035,7 @@
   <string name="setting_provider_page_fallback_enable_desc">Den Fallback-Schlüssel verwenden, wenn der Hauptschlüssel dieses Anbieters gedrosselt wird oder das Kontingent aufgebraucht ist.</string>
   <string name="assistant_page_local_tools_phone_use_service_stopped">Das System hat den Bedienungshilfen-Dienst beendet, obwohl die Systemeinstellungen ihn weiterhin als aktiv anzeigen (bei manchen Geräten passiert das, nachdem die App aus den zuletzt verwendeten Apps gewischt wurde). Schalte diesen Schalter aus und wieder ein, um die Einstellungen zu öffnen, und schalte dort „RikkaHub Phone Use“ aus und wieder ein. Wenn du RikkaHub in den zuletzt verwendeten Apps sperrst und den Autostart erlaubst, tritt das nicht erneut auf.</string>
   <string name="assistant_page_local_tools_phone_use_restart_service">Schalte „RikkaHub Phone Use“ in den Bedienungshilfen-Einstellungen aus und wieder ein</string>
+  <string name="workspace_detail_retrieval">Arbeitsbereichssuche</string>
+  <string name="workspace_detail_retrieval_switch">Vor Tool-Aufrufen suchen</string>
+  <string name="workspace_detail_retrieval_desc">Vor jedem Tool-Aufruf im Arbeitsbereich die Dateien dieses Arbeitsbereichs nach den Wörtern des Nutzers durchsuchen und die Trefferzeilen an das Tool-Ergebnis anhängen (Stichwortsuche, funktioniert über PRoot und SSH)</string>
 </resources>

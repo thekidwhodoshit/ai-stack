@@ -195,3 +195,9 @@ picked the recommendations above (latest user message + call args as the query; 
 acting tools, not shell_output/kill; prepend to the tool result; no explicit search tool
 in slice 1) and took Gemini's budget numbers as recorded in the RAG bullet. Two builds:
 the switch + plumbing first, the retrieval behavior second.)*
+
+*(BUILT-READY 2026-12-19, slice 1 in source: `WorkspaceEntity.retrieval_enabled` default 0 with
+AutoMigration 35→36, DAO/repository `setRetrievalEnabled`, VM method, and a Workspace Retrieval
+card with the "Retrieve before tool calls" switch on the workspace Basic tab — shown for PRoot
+and SSH workspaces alike. The three new strings have all eight translations. Slice 2 is the
+retrieval behavior itself.)*

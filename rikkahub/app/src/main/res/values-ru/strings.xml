@@ -2037,4 +2037,7 @@
   <string name="setting_provider_page_fallback_enable_desc">Использовать резервный ключ, когда основной ключ этого провайдера ограничен по частоте или исчерпал квоту.</string>
   <string name="assistant_page_local_tools_phone_use_service_stopped">Система остановила службу специальных возможностей, хотя в настройках она всё ещё показана включённой (на некоторых телефонах это происходит после смахивания приложения из недавних). Выключите и снова включите этот переключатель, чтобы открыть настройки, затем выключите и включите там «RikkaHub Phone Use». Закрепление RikkaHub в недавних приложениях и разрешение автозапуска предотвращает повторение.</string>
   <string name="assistant_page_local_tools_phone_use_restart_service">Выключите и снова включите «RikkaHub Phone Use» в настройках специальных возможностей</string>
+  <string name="workspace_detail_retrieval">Поиск по рабочему пространству</string>
+  <string name="workspace_detail_retrieval_switch">Поиск перед вызовом инструментов</string>
+  <string name="workspace_detail_retrieval_desc">Перед каждым вызовом инструмента рабочего пространства искать по его файлам слова пользователя и добавлять найденные строки к результату инструмента (поиск по ключевым словам, работает в PRoot и SSH)</string>
 </resources>

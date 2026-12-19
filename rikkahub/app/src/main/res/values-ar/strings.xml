@@ -2035,4 +2035,7 @@
   <string name="setting_provider_page_fallback_enable_desc">استخدام المفتاح الاحتياطي عندما يُقيَّد المفتاح الرئيسي لمزوّد الخدمة هذا أو تنفد حصته.</string>
   <string name="assistant_page_local_tools_phone_use_service_stopped">أوقفت النظام خدمة إمكانية الوصول رغم أن إعدادات النظام ما زالت تُظهرها مفعّلة (بعض الهواتف تفعل ذلك بعد سحب التطبيق من التطبيقات الأخيرة). أطفئ هذا المفتاح ثم أعد تشغيله لفتح الإعدادات، ثم أطفئ «RikkaHub Phone Use» وأعد تشغيله هناك. تثبيت RikkaHub في التطبيقات الأخيرة والسماح بالتشغيل التلقائي يمنع تكرار ذلك.</string>
   <string name="assistant_page_local_tools_phone_use_restart_service">أطفئ «RikkaHub Phone Use» وأعد تشغيله في إعدادات إمكانية الوصول</string>
+  <string name="workspace_detail_retrieval">البحث في مساحة العمل</string>
+  <string name="workspace_detail_retrieval_switch">البحث قبل استدعاءات الأدوات</string>
+  <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
 </resources>
