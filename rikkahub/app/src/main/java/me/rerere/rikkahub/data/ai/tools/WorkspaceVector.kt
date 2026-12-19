@@ -57,7 +57,7 @@ internal object WorkspaceVector {
     const val MIN_CHUNK_CHARS = 80
     const val MAX_FILE_BYTES = 128L * 1024L
     const val MAX_CHUNKS_PER_FILE = 30
-    const val MAX_CHUNKS = 3_000
+    const val MAX_CHUNKS = 6_000
     const val EMBED_BATCH = 32
     const val PREFERRED_DIMENSIONS = 1024
     const val INLINE_MAX_CHUNKS = 20

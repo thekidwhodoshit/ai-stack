@@ -54,8 +54,8 @@ internal object WorkspaceRetrieval {
     private const val MIN_SIMILARITY = 0.45f
     private const val RELATIVE_FLOOR = 0.12f
     private const val TOP_K_CHUNKS = 10
-    private const val SEMANTIC_SLOTS = 2
-    private const val DISPLACE_MARGIN = 0.08f
+    private const val SEMANTIC_SLOTS = 3
+    private const val DISPLACE_MARGIN = 0.04f
     private const val QUERY_USER_CHARS = 250
     private const val QUERY_TARGET_CHARS = 100
     private const val QUERY_MAX_CHARS = 400

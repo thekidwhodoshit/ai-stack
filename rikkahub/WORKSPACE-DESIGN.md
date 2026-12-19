@@ -228,7 +228,8 @@ block; anything unavailable falls back to keyword-only. The keyword budget is un
 - **Model & setting (operator):** per-workspace `retrieval_embedding_model` column on workspaces,
   picked in the Workspace Retrieval card from `ModelType.EMBEDDING` models (None = keyword-only);
   DB 36→37 via a manual `Migration_36_37` (`36.json` was only exported on the runner, not in the
-  repo). Calls go through `OpenAIProvider.generateEmbedding` (`POST {baseUrl}/embeddings`); NIM
+  repo; the build workflow now commits any new schema JSON back to main after a green build, so
+  later bumps can go back to AutoMigration — 36.json itself is gone, so Migration_35_36/36_37 stay). Calls go through `OpenAIProvider.generateEmbedding` (`POST {baseUrl}/embeddings`); NIM
   requires `input_type: "passage"|"query"` — sent via `EmbeddingGenerationParams.customBody`
   (provider host check, e.g. `integrate.api.nvidia.com`); `dimensions: 1024` for models that
   accept it (`nemotron-3.5-embed-8b`: 4096 native, Matryoshka 128–4096), retry once without on a
@@ -324,3 +325,8 @@ changed (`old == null`), marked it stale and fired `requestBuild` on each call (
 listed vs 588 indexed; a3d9b47b: 4,216 vs 580). `manifest.files` now gets a row for every listed
 file — `chunkCount = 0` for cap/unreadable/minified/no-chunk files — and `updateIndexFiles`
 re-adds skipped changed files with `chunkCount = 0` under the same minified check.)*
+
+*(TUNED 2026-12-19, operator: semantic finds the right files better than term match — `SEMANTIC_SLOTS`
+2→3, `DISPLACE_MARGIN` 0.08→0.04 (a semantic hit now pushes out a 1-term keyword file from 0.49
+up), `MAX_CHUNKS` 3,000→6,000 (a3d9b47b had only 580 of its 4,216 listed files inside the 3,000
+cap). Keyword budget, `MAX_LINES_PER_FILE` and the 0.45 / top1−0.12 floors unchanged.)*
