@@ -342,6 +342,10 @@ keyword files when the pool has two, ≤3 semantic-only files; all six from one 
 other is empty). A file in both lanes renders once: keyword lines first, its semantic range only
 if >40 lines from every keyword line. Lines are packed round-robin across the selected files.
 `dual=N` replaces `displaced=N` in the `inject:` stats. Seen in the three answers but not yet
-taken: user-message-only semantic query (embedding cache hits), adaptive semantic floor/noise
-baseline, keyword IDF/sub-token/definition ranking and `rg -m 12`, excluding the read target
-file, char-based chunk truncation, rerank (all three said skip rerank).)*
+taken: adaptive semantic floor/noise baseline, keyword IDF/sub-token/definition ranking and
+`rg -m 12`, char-based chunk truncation, rerank (all three said skip rerank).)*
+
+*(QUERY 2026-12-19: the semantic query is the user message alone; the tool target joins only
+when the message is under 25 chars (so the LRU/first-flight cache hits across the calls of one
+turn instead of embedding a different command every time), and the file a `workspace_read_file`
+call is about to return is excluded from both lanes (`excludePath`).)*

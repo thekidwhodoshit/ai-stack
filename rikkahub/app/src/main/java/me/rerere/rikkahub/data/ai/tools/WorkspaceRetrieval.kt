@@ -27,11 +27,13 @@ import java.util.concurrent.ConcurrentHashMap
  * expiring after 10 user turns). Search calls (rg/grep/find) skip the pre-step.
  *
  * When the workspace has an embedding model (WorkspaceVector), a semantic lane runs beside the
- * keyword one: the query is the latest user message + the tool target (≤ 400 chars), embedded
- * once per query (LRU 48 / 15 min cache, single-flight, 1.5 s timeout), scored by dot product
- * against the index's L2-normalized chunks (floor 0.45, relative floor top1 − 0.12, top-25
- * candidates, one chunk per file). The two lanes are fused at file level with weighted
- * reciprocal rank fusion (k = 12) over a 25-file keyword pool and the semantic pool; quotas keep
+ * keyword one: the query is the user message alone (the tool target joins only when the message
+ * is under 25 chars, so the per-turn embedding cache hits), embedded once per query (LRU 48 /
+ * 15 min cache, single-flight, 1.5 s timeout), scored by dot product against the index's
+ * L2-normalized chunks (floor 0.45, relative floor top1 − 0.12, top-25 candidates, one chunk per
+ * file; the file a read_file call is about to return is excluded from both lanes). The two lanes
+ * are fused at file level with weighted reciprocal rank fusion (k = 12) over a 25-file keyword
+ * pool and the semantic pool; quotas keep
  * at least one semantic file when the lane returned hits, at least two keyword files when the
  * pool has two, and at most 3 semantic-only files. A file in both lanes is rendered once —
  * keyword lines first, its `path:start-end [semantic]: preview` line only when that range is
@@ -68,6 +70,7 @@ internal object WorkspaceRetrieval {
     private const val MAX_SEMANTIC_ONLY = 3
     private const val QUERY_USER_CHARS = 250
     private const val QUERY_TARGET_CHARS = 100
+    private const val QUERY_TARGET_JOIN_MIN_USER_CHARS = 25
     private const val QUERY_MAX_CHARS = 400
     private const val QUERY_TIMEOUT_MS = 1_500L
     private const val QUERY_CACHE_MAX = 48
@@ -146,11 +149,14 @@ internal object WorkspaceRetrieval {
         args: JsonObject,
         latestUserMessage: String?,
         embeddingModelId: String?,
+        excludePath: String? = null,
     ): String? {
         val argText = when (toolName) {
             "workspace_shell" -> args.stringValue("command").orEmpty()
             else -> args.stringValue("path").orEmpty()
         }
+        // The file a read_file call is about to return is never worth pointing at again.
+        val exclude = excludePath?.trim()?.trimStart('/')?.takeIf { it.isNotBlank() }
         if (toolName == "workspace_shell" && SEARCH_COMMAND.containsMatchIn(argText)) {
             Log.i(TAG, "skip: the shell command is already a search ($workspaceId)")
             return null
@@ -194,12 +200,13 @@ internal object WorkspaceRetrieval {
             result.stdout.lineSequence()
                 .mapNotNull(::parseMatch)
                 .filterNot { excluded(it.path) }
+                .filterNot { exclude != null && it.path == exclude }
                 .toList()
         }
 
         val semantic: SemanticResult? = if (embeddingModelId != null && budgetLeft > SEMANTIC_TURN_RESERVE) {
             runCatching {
-                semanticHits(state, workspaceId, workspaceRepository, embeddingModelId, latestUserMessage, argText)
+                semanticHits(state, workspaceId, workspaceRepository, embeddingModelId, latestUserMessage, argText, exclude)
             }.onFailure { error ->
                 Log.i(TAG, "semantic: skipped (${error.message}) ($workspaceId)")
             }.getOrNull()
@@ -395,6 +402,10 @@ internal object WorkspaceRetrieval {
 
     private fun semanticQueryText(userMessage: String?, argText: String): String {
         val user = userMessage.orEmpty().trim().take(QUERY_USER_CHARS)
+        // Anchor the query to the user's message so the per-turn embedding cache hits across
+        // tool calls (a changing tool target made every call a miss). The tool target joins only
+        // when the message is too short to carry meaning on its own ("fix it", "run the tests").
+        if (user.length >= QUERY_TARGET_JOIN_MIN_USER_CHARS) return user
         val target = argText.trim().take(QUERY_TARGET_CHARS)
         return listOf(user, target).filter { it.isNotBlank() }.joinToString("\n").take(QUERY_MAX_CHARS)
     }
@@ -419,6 +430,7 @@ internal object WorkspaceRetrieval {
         modelId: String,
         latestUserMessage: String?,
         argText: String,
+        excludePath: String?,
     ): SemanticResult? {
         val queryText = semanticQueryText(latestUserMessage, argText)
         if (queryText.isBlank()) return null
@@ -514,6 +526,7 @@ internal object WorkspaceRetrieval {
         val scored = ArrayList<Pair<Int, Float>>()
         for (i in chunks.indices) {
             if (chunks[i].path in stale) continue
+            if (excludePath != null && chunks[i].path == excludePath) continue
             val score = dot(queryVector, vectors, i * dims, dims)
             if (score >= MIN_SIMILARITY) scored.add(i to score)
         }

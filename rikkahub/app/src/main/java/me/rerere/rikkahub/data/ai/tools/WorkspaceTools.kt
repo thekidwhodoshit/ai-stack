@@ -92,6 +92,13 @@ suspend fun createWorkspaceTools(
             val args = rawArgs.jsonObject
             val block = if (retrieves) {
                 val message = runCatching { userMessageProvider() }.getOrNull()
+                val excludePath = if (tool.name == "workspace_read_file") {
+                    (args["path"] as? JsonPrimitive)?.contentOrNull
+                        ?.let { layout.relativeToWorkspace(it) }
+                        ?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
                 runCatching {
                     WorkspaceRetrieval.retrieve(
                         conversationId = stateKey,
@@ -101,6 +108,7 @@ suspend fun createWorkspaceTools(
                         args = args,
                         latestUserMessage = message,
                         embeddingModelId = embeddingModelId,
+                        excludePath = excludePath,
                     )
                 }.getOrNull()
             } else {
