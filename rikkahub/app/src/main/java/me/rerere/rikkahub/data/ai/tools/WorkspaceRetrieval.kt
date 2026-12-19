@@ -26,14 +26,19 @@ import java.util.concurrent.ConcurrentHashMap
  * per-conversation seen set that stops re-injecting the same lines (invalidated on write/edit, and
  * expiring after 10 user turns). Search calls (rg/grep/find) skip the pre-step.
  *
- * When the workspace has an embedding model (WorkspaceVector), a narrow semantic layer is blended
- * in: the query is the latest user message + the tool target (≤ 400 chars), embedded once per
- * query (LRU 48 / 15 min cache, single-flight, 1.5 s timeout), scored by dot product against the
- * index's L2-normalized chunks (floor 0.45, relative floor top1 − 0.12, top-10 candidates, 1 per
- * file), and up to 2 semantic slots fill the 6-file budget (`path:start-end [semantic]: preview`),
- * displacing only a 1-term keyword file when the score clears the floor + 0.08. Chunks dedupe as
- * line ranges; keyword lines still pass through an earlier semantic range. No provider-limit
- * handling: any embedding failure logs and that pre-step is keyword-only.
+ * When the workspace has an embedding model (WorkspaceVector), a semantic lane runs beside the
+ * keyword one: the query is the latest user message + the tool target (≤ 400 chars), embedded
+ * once per query (LRU 48 / 15 min cache, single-flight, 1.5 s timeout), scored by dot product
+ * against the index's L2-normalized chunks (floor 0.45, relative floor top1 − 0.12, top-25
+ * candidates, one chunk per file). The two lanes are fused at file level with weighted
+ * reciprocal rank fusion (k = 12) over a 25-file keyword pool and the semantic pool; quotas keep
+ * at least one semantic file when the lane returned hits, at least two keyword files when the
+ * pool has two, and at most 3 semantic-only files. A file in both lanes is rendered once —
+ * keyword lines first, its `path:start-end [semantic]: preview` line only when that range is
+ * more than 40 lines from every keyword line. Lines are packed round-robin across the selected
+ * files (first line of each, then second, ...). Chunks dedupe as line ranges; keyword lines
+ * still pass through an earlier semantic range. No provider-limit handling: any embedding
+ * failure logs and that pre-step is keyword-only.
  */
 internal object WorkspaceRetrieval {
     private const val TAG = "WorkspaceRetrieval"
@@ -53,9 +58,14 @@ internal object WorkspaceRetrieval {
     // Semantic layer (Gemini's numbers, WORKSPACE-DESIGN.md).
     private const val MIN_SIMILARITY = 0.45f
     private const val RELATIVE_FLOOR = 0.12f
-    private const val TOP_K_CHUNKS = 10
-    private const val SEMANTIC_SLOTS = 3
-    private const val DISPLACE_MARGIN = 0.04f
+    private const val TOP_K_CHUNKS = 25
+    // File-level fusion of the two lanes (Claude/Gemini/DeepSeek answers recorded in
+    // WORKSPACE-DESIGN.md): weighted reciprocal rank fusion with a small k (the pools are
+    // shallow), keyword/semantic pools deep enough for ranks to mean something, quotas that
+    // keep both lanes in the 6-file block, and at most 3 semantic-only files.
+    private const val RRF_K = 12
+    private const val KEYWORD_POOL = 25
+    private const val MAX_SEMANTIC_ONLY = 3
     private const val QUERY_USER_CHARS = 250
     private const val QUERY_TARGET_CHARS = 100
     private const val QUERY_MAX_CHARS = 400
@@ -116,6 +126,9 @@ internal object WorkspaceRetrieval {
     private class Match(val path: String, val line: Int, val text: String)
 
     private class SemanticHit(val path: String, val start: Int, val end: Int, val preview: String, val score: Float)
+
+    /** One rendered block line and its provenance, for the seen-lines/ranges bookkeeping. */
+    private class BlockLine(val text: String, val kw: Match?, val sem: SemanticHit?)
 
     private class SemanticResult(val hits: List<SemanticHit>, val stats: String)
 
@@ -199,11 +212,10 @@ internal object WorkspaceRetrieval {
             val cap = minOf(MAX_BLOCK_CHARS, MAX_TURN_CHARS - state.turnChars)
             val queryLabel = terms.joinToString(" ").ifEmpty { latestUserMessage.orEmpty().trim().take(60) }
 
-            // ---- keyword candidates: up to MAX_FILES files ranked by distinct term hits, up to
-            // MAX_LINES_PER_FILE unseen lines each (dedupe at injection time only).
-            val kwCandidates = ArrayList<Match>()
-            val kwFileMeta = ArrayList<Pair<String, Int>>() // path -> distinct term hits
-            val kwLinesByPath = HashMap<String, List<Int>>()
+            // ---- keyword pool: every matched file ranked by distinct term hits (ties: first
+            // line, then path), up to MAX_LINES_PER_FILE unseen lines each; the top
+            // KEYWORD_POOL files keep their rank for the fusion below.
+            val kwPicked = LinkedHashMap<String, List<Match>>()
             if (matches.isNotEmpty() && terms.isNotEmpty()) {
                 val byFile = LinkedHashMap<String, MutableList<Match>>()
                 for (match in matches) byFile.getOrPut(match.path) { ArrayList() }.add(match)
@@ -216,114 +228,163 @@ internal object WorkspaceRetrieval {
                         .thenBy { entry -> entry.key }
                 )
                 for ((path, lines) in ranked) {
-                    if (kwFileMeta.size >= MAX_FILES) break
+                    if (kwPicked.size >= KEYWORD_POOL) break
                     val seenLines = state.seen[path]?.lines
-                    var taken = 0
+                    val taken = ArrayList<Match>()
                     for (match in lines.sortedBy { it.line }) {
-                        if (taken >= MAX_LINES_PER_FILE) break
+                        if (taken.size >= MAX_LINES_PER_FILE) break
                         if (seenLines?.contains(match.line) == true) continue
-                        kwCandidates.add(match)
-                        taken++
+                        taken.add(match)
                     }
-                    if (taken > 0) {
-                        kwFileMeta.add(path to distinctHits(lines))
-                        kwLinesByPath[path] = lines.map { it.line }
-                    }
+                    if (taken.isNotEmpty()) kwPicked[path] = taken
                 }
             }
+            val kwRank = HashMap<String, Int>()
+            kwPicked.keys.forEachIndexed { index, path -> kwRank[path] = index + 1 }
 
-            // ---- semantic blend into the 6 file slots: up to 2 hits, not in a keyword file (or in
-            // a keyword file only when > 40 lines away from its keyword lines); a full set
-            // displaces only a 1-term keyword file when the score clears floor + 0.08.
-            val chosenSem = ArrayList<SemanticHit>()
-            val slotFiles = kwFileMeta.toMutableList()
+            // ---- semantic pool: fresh hits (range not already shown), one best chunk per file,
+            // in cosine order.
             val semStats = StringBuilder(semantic?.stats.orEmpty())
-            var displaced = 0
             var dedupedSemantic = 0
+            val semByPath = LinkedHashMap<String, SemanticHit>()
             for (hit in semHits) {
-                if (chosenSem.size >= SEMANTIC_SLOTS) break
                 if (semanticRangeSeen(state, hit.path, hit.start, hit.end)) {
                     dedupedSemantic++
                     continue
                 }
-                val inKeywordFile = slotFiles.any { it.first == hit.path }
-                if (inKeywordFile) {
-                    val kwLines = kwLinesByPath[hit.path].orEmpty()
-                    if (kwLines.isNotEmpty() &&
-                        kwLines.minOf { line -> distanceToRange(line, hit.start, hit.end) } <= SAME_FILE_KEEP_FAR
-                    ) {
-                        continue
-                    }
-                } else if (slotFiles.size >= MAX_FILES) {
-                    if (hit.score < MIN_SIMILARITY + DISPLACE_MARGIN) continue
-                    val victimIndex = slotFiles.indexOfLast { it.second == 1 }
-                    if (victimIndex < 0) continue
-                    val victimPath = slotFiles.removeAt(victimIndex).first
-                    kwCandidates.removeAll { it.path == victimPath }
-                    displaced++
+                if (hit.path !in semByPath) semByPath[hit.path] = hit
+            }
+            val semRank = HashMap<String, Int>()
+            semByPath.keys.forEachIndexed { index, path -> semRank[path] = index + 1 }
+
+            // ---- fusion: weighted RRF over the file sets (k = 12) replaces the slot/displacement
+            // rules. Quotas: at least one semantic file when the lane returned anything, at least
+            // two keyword files when the keyword pool has two, and at most MAX_SEMANTIC_ONLY
+            // semantic-only files (all six when keyword found nothing). A file in both pools is
+            // rendered once: keyword lines first, plus its semantic range when that range is
+            // more than SAME_FILE_KEEP_FAR lines from every keyword line.
+            fun fusionScore(path: String): Double =
+                (kwRank[path]?.let { 1.0 / (RRF_K + it) } ?: 0.0) +
+                    (semRank[path]?.let { 1.0 / (RRF_K + it) } ?: 0.0)
+
+            val pathOrder = compareByDescending<String> { fusionScore(it) }
+                .thenBy { kwRank[it] ?: Int.MAX_VALUE }
+                .thenBy { semRank[it] ?: Int.MAX_VALUE }
+                .thenBy { it }
+            val rankedPaths = (kwPicked.keys + semByPath.keys).distinct().sortedWith(pathOrder)
+            val chosenPaths = ArrayList<String>()
+            var semOnlyCount = 0
+            val semOnlyCap = if (kwPicked.isEmpty()) MAX_FILES else MAX_SEMANTIC_ONLY
+            for (path in rankedPaths) {
+                if (chosenPaths.size >= MAX_FILES) break
+                val semOnly = path !in kwPicked
+                if (semOnly && semOnlyCount >= semOnlyCap) continue
+                chosenPaths.add(path)
+                if (semOnly) semOnlyCount++
+            }
+            if (semByPath.isNotEmpty() && chosenPaths.none { it in semByPath }) {
+                val replacement = rankedPaths.firstOrNull { it in semByPath }
+                if (replacement != null) {
+                    if (chosenPaths.size >= MAX_FILES) chosenPaths.removeAt(chosenPaths.lastIndex)
+                    chosenPaths.add(replacement)
                 }
-                chosenSem.add(hit)
-                if (!inKeywordFile) slotFiles.add(hit.path to 0)
+            }
+            if (kwPicked.size >= 2) {
+                var kwCount = chosenPaths.count { it in kwPicked }
+                for (path in kwPicked.keys) {
+                    if (kwCount >= 2) break
+                    if (path in chosenPaths) continue
+                    val victim = chosenPaths.indexOfLast { it !in kwPicked }
+                    if (victim < 0) break
+                    chosenPaths.removeAt(victim)
+                    chosenPaths.add(path)
+                    kwCount++
+                }
+            }
+            chosenPaths.sortWith(pathOrder)
+
+            // ---- per-file lines, then round-robin packing (first line of every file, then the
+            // second of every file, ...) so the trailing files are not clipped by the leading
+            // ones; the header and the clipped-tail fit inside the cap.
+            var dualCount = 0
+            val fileLines = ArrayList<List<BlockLine>>()
+            for (path in chosenPaths) {
+                val lines = ArrayList<BlockLine>()
+                val kw = kwPicked[path]
+                val sem = semByPath[path]
+                if (kw != null) {
+                    for (match in kw) lines.add(BlockLine(lineText(match), match, null))
+                    if (sem != null &&
+                        kw.all { distanceToRange(it.line, sem.start, sem.end) > SAME_FILE_KEEP_FAR }
+                    ) {
+                        lines.add(BlockLine(semanticLine(sem), null, sem))
+                        dualCount++
+                    }
+                } else if (sem != null) {
+                    lines.add(BlockLine(semanticLine(sem), null, sem))
+                }
+                if (lines.isNotEmpty()) fileLines.add(lines)
+            }
+            val orderedLines = ArrayList<BlockLine>()
+            var round = 0
+            while (true) {
+                var added = false
+                for (lines in fileLines) {
+                    if (round < lines.size) {
+                        orderedLines.add(lines[round])
+                        added = true
+                    }
+                }
+                if (!added) break
+                round++
             }
 
-            val semLines = chosenSem.map(::semanticLine)
-            val semReserve = semLines.sumOf { it.length + 1 }
-            val kwCap = cap - semReserve
             val headerPrefix = "[workspace retrieval: "
-            val headerReserve = headerPrefix.length + 3 + " matches for \"$queryLabel\"]".length + 1
-
-            val picked = ArrayList<Match>()
-            var used = 0
-            for (match in kwCandidates) {
-                val line = lineText(match)
-                val left = kwCandidates.size - picked.size - 1
-                val tail = if (left > 0) "\n[+$left more; use rg/read_file]" else ""
-                val projected = headerReserve + used + line.length + 1 + tail.length
-                if (projected > kwCap) break
-                picked.add(match)
-                used += line.length + 1
-            }
-
-            // Semantic lines fit last; drop them from the end if the block still overruns the cap.
-            var semIncluded = semLines.size
+            val headerSuffix = " matches for \"$queryLabel\"]"
+            var takeCount = orderedLines.size
             var block: String
             do {
-                val clipped = kwCandidates.size - picked.size
-                val total = picked.size + semIncluded
-                block = buildString {
-                    append(headerPrefix).append(total).append(" matches for \"").append(queryLabel).append("\"]")
-                    for (match in picked) append('\n').append(lineText(match))
-                    if (clipped > 0) append("\n[+").append(clipped).append(" more; use rg/read_file]")
-                    for (i in 0 until semIncluded) append('\n').append(semLines[i])
-                }
-                if (block.length <= cap) break
-                if (semIncluded > 0) semIncluded-- else break
+                val clipped = orderedLines.size - takeCount
+                val builder = StringBuilder()
+                builder.append(headerPrefix).append(takeCount).append(headerSuffix)
+                for (i in 0 until takeCount) builder.append('\n').append(orderedLines[i].text)
+                if (clipped > 0) builder.append("\n[+").append(clipped).append(" more; use rg/read_file]")
+                block = builder.toString()
+                if (block.length <= cap || takeCount == 0) break
+                takeCount--
             } while (true)
-            if (picked.isEmpty() && semIncluded == 0) {
+            if (takeCount == 0) {
                 Log.i(TAG, "no new hits for \"$queryLabel\"$semStats ($workspaceId)")
                 return@synchronized null
             }
 
             state.turnChars += block.length
-            for (match in picked) {
-                val entry = state.seen[match.path]
-                if (entry == null) {
-                    state.seen[match.path] = Seen(state.turn, mutableSetOf(match.line))
-                } else {
-                    entry.lines.add(match.line)
-                    if (entry.turn < state.turn) state.seen[match.path] = Seen(state.turn, entry.lines)
+            var kwIncluded = 0
+            var semIncluded = 0
+            for (i in 0 until takeCount) {
+                val line = orderedLines[i]
+                val match = line.kw
+                val hit = line.sem
+                if (match != null) {
+                    kwIncluded++
+                    val entry = state.seen[match.path]
+                    if (entry == null) {
+                        state.seen[match.path] = Seen(state.turn, mutableSetOf(match.line))
+                    } else {
+                        entry.lines.add(match.line)
+                        if (entry.turn < state.turn) state.seen[match.path] = Seen(state.turn, entry.lines)
+                    }
+                } else if (hit != null) {
+                    semIncluded++
+                    state.semanticSeen.getOrPut(hit.path) { ArrayList() }
+                        .add(SeenRange(hit.start, hit.end, state.turn))
                 }
             }
-            for (i in 0 until semIncluded) {
-                val hit = chosenSem[i]
-                state.semanticSeen.getOrPut(hit.path) { ArrayList() }
-                    .add(SeenRange(hit.start, hit.end, state.turn))
-            }
             if (dedupedSemantic > 0) semStats.append(" deduped=$dedupedSemantic")
-            if (displaced > 0) semStats.append(" displaced=$displaced")
+            if (dualCount > 0) semStats.append(" dual=$dualCount")
             Log.i(
                 TAG,
-                "inject: kw=${picked.size} sem=$semIncluded/${semHits.size} files=${slotFiles.size} " +
+                "inject: kw=$kwIncluded sem=$semIncluded/${semHits.size} files=${chosenPaths.size} " +
                     "chars=${block.length} (turn ${state.turnChars}/$MAX_TURN_CHARS)$semStats for \"$queryLabel\" ($workspaceId)"
             )
             block

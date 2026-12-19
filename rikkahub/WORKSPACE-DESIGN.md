@@ -334,3 +334,14 @@ cap). Keyword budget, `MAX_LINES_PER_FILE` and the 0.45 / top1−0.12 floors unc
 *(2026-12-19: the pre-step now runs only for `workspace_read_file` and `workspace_shell` —
 `workspace_write_file`/`workspace_edit_file`'s block was computed before the edit and arrived
 after it; they keep their wrapper for `invalidateFile` only.)*
+
+*(FUSED 2026-12-19, after Claude/Gemini/DeepSeek answers: the slot/displacement heuristic is
+replaced by file-level weighted RRF — k=12 over a 25-file keyword pool and the top-25 semantic
+candidates (one chunk/file) — plus quotas (≥1 semantic file when the lane returned hits, ≥2
+keyword files when the pool has two, ≤3 semantic-only files; all six from one lane when the
+other is empty). A file in both lanes renders once: keyword lines first, its semantic range only
+if >40 lines from every keyword line. Lines are packed round-robin across the selected files.
+`dual=N` replaces `displaced=N` in the `inject:` stats. Seen in the three answers but not yet
+taken: user-message-only semantic query (embedding cache hits), adaptive semantic floor/noise
+baseline, keyword IDF/sub-token/definition ranking and `rg -m 12`, excluding the read target
+file, char-based chunk truncation, rerank (all three said skip rerank).)*
