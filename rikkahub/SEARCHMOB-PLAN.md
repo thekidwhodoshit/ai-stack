@@ -210,3 +210,12 @@ and result size 10):
 - Length caps at 0 = no limit: the Wikipedia SQLite scrape came back complete through
   the footer (>20k chars), snippets uncapped. The non-zero cap path is untested on
   device (same take() code as the old 20 000 constant).
+
+## STATUS 2026-12-19 — Wikipedia summary wired (in source, not built)
+
+The first of the unbuilt SearchMob features (operator: go ahead with them): the `summaryFetcher`
+hook `MetaSearchResultProvider` took as null is now `WikiSummaryProvider(httpClient).fetch` —
+SearchMob's own two-step OpenSearch + REST summary fetch, entity-like queries only, fail-soft,
+running concurrently with the engine fan-out. The outcome's `summary` becomes the app
+`SearchResult.answer` as markdown (`**title** — description`, the extract, the URL), which the
+search tool UI already renders as an answer card and the model sees in the tool JSON.

@@ -28,6 +28,8 @@ import org.searchmob.engine.aggregate.EngineStatus
 import org.searchmob.engine.http.HttpClientFactory
 import org.searchmob.engine.read.PageReader
 import org.searchmob.engine.sort.SortMode
+import org.searchmob.engine.summary.WikiSummary
+import org.searchmob.engine.summary.WikiSummaryProvider
 import org.searchmob.engine.vertical.Vertical
 import org.searchmob.server.SearchResult as MobSearchResult
 import java.time.Instant
@@ -72,6 +74,10 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     /** The engines the SearchMob settings page offers a toggle per engine for. */
     val engineChoices: List<SearchMobEngineChoice> =
         engines.map { SearchMobEngineChoice(it.id, it.displayName) }
+
+    // Contextual Wikipedia summary for entity-like queries: runs concurrently with the engine
+    // fan-out (adds no latency), fails soft to null.
+    private val summaryProvider by lazy { WikiSummaryProvider(httpClient) }
 
     @Composable
     override fun Description() {
@@ -126,6 +132,7 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                     },
                 ),
                 httpClient = httpClient,
+                summaryFetcher = { summaryQuery -> summaryProvider.fetch(summaryQuery) },
             )
             val outcome = provider.searchWithCorrection(
                 query = query,
@@ -158,7 +165,10 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                     (if (floored > 0) " floored=$floored" else "") +
                     " (" + outcome.engineStatus.joinToString { "${it.name}=${it.status}" } + ")"
             )
-            SearchResult(items = items)
+            SearchResult(
+                answer = outcome.summary?.let { summary -> wikiAnswer(summary) },
+                items = items,
+            )
         }
     }
 
@@ -248,6 +258,15 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     private fun isGoogleNewsRedirect(url: String): Boolean =
         url.startsWith("https://news.google.com/rss/articles") ||
             url.startsWith("http://news.google.com/rss/articles")
+
+    /** The Wikipedia summary as the result's answer text: title + description, extract, link. */
+    private fun wikiAnswer(summary: WikiSummary): String =
+        buildString {
+            append("**").append(summary.title).append("**")
+            if (summary.description.isNotBlank()) append(" — ").append(summary.description)
+            append("\n\n").append(summary.extract)
+            if (summary.url.isNotBlank()) append("\n\n").append(summary.url)
+        }
 
     /**
      * Makes sure every engine that contributed a result is represented in the visible [resultSize]
