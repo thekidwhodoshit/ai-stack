@@ -58,8 +58,10 @@ internal object WorkspaceRetrieval {
     private const val MAX_OUTPUT_LINES = 600
 
     // Semantic layer (Gemini's numbers, WORKSPACE-DESIGN.md).
-    private const val MIN_SIMILARITY = 0.45f
-    private const val RELATIVE_FLOOR = 0.12f
+    private const val MIN_SIMILARITY = 0.40f
+    private const val RELATIVE_FLOOR = 0.10f
+    private const val NOISE_GAP = 0.08f
+    private const val BASELINE_RANK = 49 // 0-based: the 50th-highest chunk score is the noise baseline
     private const val TOP_K_CHUNKS = 25
     // File-level fusion of the two lanes (Claude/Gemini/DeepSeek answers recorded in
     // WORKSPACE-DESIGN.md): weighted reciprocal rank fusion with a small k (the pools are
@@ -523,14 +525,13 @@ internal object WorkspaceRetrieval {
 
         val chunks = manifest.chunks
         val vectors = loaded.vectors
-        val scored = ArrayList<Pair<Int, Float>>()
+        val allScores = ArrayList<Pair<Int, Float>>(chunks.size)
         for (i in chunks.indices) {
             if (chunks[i].path in stale) continue
             if (excludePath != null && chunks[i].path == excludePath) continue
-            val score = dot(queryVector, vectors, i * dims, dims)
-            if (score >= MIN_SIMILARITY) scored.add(i to score)
+            allScores.add(i to dot(queryVector, vectors, i * dims, dims))
         }
-        if (scored.isEmpty()) {
+        if (allScores.isEmpty()) {
             stats.append(" below_threshold=${chunks.size}")
             synchronized(state) {
                 state.lastSemanticKey = queryKey
@@ -538,10 +539,22 @@ internal object WorkspaceRetrieval {
             }
             return SemanticResult(emptyList(), "semantic:$stats")
         }
-        scored.sortByDescending { it.second }
-        val top1 = scored.first().second
-        val floor = maxOf(MIN_SIMILARITY, top1 - RELATIVE_FLOOR)
-        val filtered = scored.filter { it.second >= floor }
+        allScores.sortByDescending { it.second }
+        val top1 = allScores.first().second
+        // Adaptive floor: the absolute floor, a relative drop from top1, and a gap above the
+        // 50th-highest chunk score of this query (the noise baseline) - a strong query admits
+        // several chunks, a flat query admits none.
+        val bg = allScores.getOrNull(minOf(BASELINE_RANK, allScores.lastIndex))?.second ?: 0f
+        val floor = maxOf(MIN_SIMILARITY, top1 - RELATIVE_FLOOR, bg + NOISE_GAP)
+        val filtered = allScores.filter { it.second >= floor }
+        if (filtered.isEmpty()) {
+            stats.append(" below_threshold=${chunks.size}")
+            synchronized(state) {
+                state.lastSemanticKey = queryKey
+                state.lastSemanticEmpty = true
+            }
+            return SemanticResult(emptyList(), "semantic:$stats")
+        }
 
         // Top-K candidates: one chunk per file, allowing a second only when the pool is sparse.
         val pickedPairs = ArrayList<Pair<Int, Float>>()
@@ -574,7 +587,7 @@ internal object WorkspaceRetrieval {
                 if (value == null) "-" else "%.2f".format(value)
             })
         }
-        stats.append(" threshold_ok=${filtered.size}")
+        stats.append(" threshold_ok=${filtered.size} floor=${"%.2f".format(floor)} bg=${"%.2f".format(bg)}")
         stats.append(sims)
         synchronized(state) {
             state.lastSemanticKey = queryKey

@@ -349,3 +349,7 @@ taken: adaptive semantic floor/noise baseline, keyword IDF/sub-token/definition 
 when the message is under 25 chars (so the LRU/first-flight cache hits across the calls of one
 turn instead of embedding a different command every time), and the file a `workspace_read_file`
 call is about to return is excluded from both lanes (`excludePath`).)*
+
+*(FLOOR 2026-12-19: the semantic floor is adaptive — `max(0.40, top1 − 0.10, bg + 0.08)` where
+`bg` is the 50th-highest chunk score of the query (or the lowest when fewer than 50 chunks); the
+`threshold_ok` stat now logs `floor=` and `bg=` too. Replaces the fixed 0.45 / top1 − 0.12.)*
