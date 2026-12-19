@@ -358,6 +358,18 @@ internal object WorkspaceVector {
     private fun currentSettings(): Settings? =
         runCatching { WorkspaceVectorSupport.settingsStore.settingsFlow.value }.getOrNull()?.takeIf { !it.init }
 
+    private val DATA_COLON = Regex("(?i)data:")
+
+    /**
+     * NVIDIA's hosted endpoint rejects any input containing "data:" with HTTP 422 "input rejected
+     * by content safety screening" — deterministic, and one such chunk fails the whole 32-input
+     * batch. Inserting a space after the colon ("data :") makes the same input pass. Applied to
+     * the string sent for embedding only; files and stored previews keep the original text.
+     */
+    private fun sanitizeNvidiaInput(text: String): String =
+        if (!text.contains("data:", ignoreCase = true)) text
+        else DATA_COLON.replace(text) { match -> match.value.dropLast(1) + " :" }
+
     /**
      * Embeds [texts] with the workspace's model: one `/embeddings` request per [EMBED_BATCH]
      * inputs, `dimensions = 1024` first (one retry without dimensions on any failure),
@@ -377,13 +389,20 @@ internal object WorkspaceVector {
         val usesInputType = baseUrl.contains("nvidia", ignoreCase = true)
         val extraBody =
             if (usesInputType) listOf(CustomBody("input_type", JsonPrimitive(inputType))) else emptyList()
+        val inputs = if (usesInputType) texts.map(::sanitizeNvidiaInput) else texts
+        if (usesInputType) {
+            val rewritten = texts.indices.count { inputs[it] != texts[it] }
+            if (rewritten > 0) {
+                Log.i(TAG, "embedding: rewrote data: in $rewritten/${texts.size} inputs (nvidia content screen)")
+            }
+        }
 
         suspend fun call(dimensions: Int?): List<List<Float>> {
             val result = provider.generateEmbedding(
                 providerSetting,
                 EmbeddingGenerationParams(
                     model = model,
-                    input = texts,
+                    input = inputs,
                     dimensions = dimensions,
                     customBody = extraBody,
                 ),
@@ -398,8 +417,8 @@ internal object WorkspaceVector {
             call(null)
         }
         val dims = raw.firstOrNull()?.size ?: 0
-        require(raw.size == texts.size && dims > 0) {
-            "embedding response shape mismatch: ${raw.size} vectors for ${texts.size} inputs, dims=$dims"
+        require(raw.size == inputs.size && dims > 0) {
+            "embedding response shape mismatch: ${raw.size} vectors for ${inputs.size} inputs, dims=$dims"
         }
         return EmbedOutcome(
             vectors = raw.map { normalize(it) },

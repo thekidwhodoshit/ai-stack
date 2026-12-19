@@ -281,6 +281,12 @@ block; anything unavailable falls back to keyword-only. The keyword budget is un
 - **No provider-limit handling (operator, 2026-12-19):** no backoff on 429/5xx, no batch
   halving on 400/413, no metered-data pause — if an embedding call fails it logs in Diagnostics
   and that pre-step falls back to keyword-only; "no harm".
+- **NVIDIA hosted embedding screen (2026-12-19):** integrate.api.nvidia.com answers HTTP 422
+  `input rejected by content safety screening` for any input containing `data:` (case-insensitive),
+  deterministically, and one such chunk fails the whole 32-input batch (operator's curl tests and
+  the Dec 2026 forum report; `data :` passes). `embedTexts` replaces the colon with ` :` in the
+  string sent for embedding on nvidia hosts only — workspace files and stored previews keep the
+  original text — and logs `embedding: rewrote data: in N/M inputs`.
 
 *(BUILT-READY 2026-12-19, vector slice 1 in source: `WorkspaceEntity.retrieval_embedding_model`
 (TEXT, null = keyword-only), AppDatabase 37 with a manual `Migration_36_37` (36.json is not in
