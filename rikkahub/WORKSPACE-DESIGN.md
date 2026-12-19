@@ -217,3 +217,64 @@ to the first text part of the tool result; `createWorkspaceTools` wraps the four
 when the workspace switch is on, `ChatToolFactory`/`SubAgentTools` pass the latest-user-message
 provider, write/edit invalidate the dedupe entry for the touched file. mtime tracking is not
 implemented — the write/edit invalidation covers the app's own edits.)*
+
+## Vector layer over the keyword pre-step (planned 2026-12-19, Gemini's numbers, operator)
+
+A narrow gap-filler on top of the keyword pre-step, never a second pipeline: with a per-workspace
+embedding model selected and a usable index, a pre-step may add up to 2 semantic hits to the same
+block; anything unavailable falls back to keyword-only. The keyword budget is unchanged (6 files /
+3 lines / 3,200 chars per call / 10,000 per turn).
+
+- **Model & setting (operator):** per-workspace `retrieval_embedding_model` column on workspaces,
+  picked in the Workspace Retrieval card from `ModelType.EMBEDDING` models (None = keyword-only);
+  DB 36→37 via a manual `Migration_36_37` (`36.json` was only exported on the runner, not in the
+  repo). Calls go through `OpenAIProvider.generateEmbedding` (`POST {baseUrl}/embeddings`); NIM
+  requires `input_type: "passage"|"query"` — sent via `EmbeddingGenerationParams.customBody`
+  (provider host check, e.g. `integrate.api.nvidia.com`); `dimensions: 1024` for models that
+  accept it (`nemotron-3.5-embed-8b`: 4096 native, Matryoshka 128–4096), retry once without on a
+  400; vectors L2-normalized client-side (guard norm 0).
+- **Storage (operator): app-side, unreachable by the workspace** —
+  `filesDir/vector/<workspaceId>/`: `vectors.bin` (packed little-endian float32, scanned as one
+  flat FloatArray) + `manifest.json` ({schemaVersion, modelId, dimensions, inputTypeMode,
+  chunkLines, chunkOverlap, maxChunkChars}; per file relPath → size, mtimeMs, optional sha256,
+  chunkRange). PRoot binds only `filesDir/workspaces/<root>/files` as `/workspace`. Not backed
+  up; deleted with the workspace; builds go to a staging dir then atomic rename.
+- **What gets embedded:** workspace file area only; listing via
+  `git ls-files --cached --others --exclude-standard` in a git repo, else pruned find; hard
+  exclude `.git`, `node_modules`, `dist`, `build`, `*.lock`, `.ssh`, `.env*`, `*.pem`, `*.key`,
+  `hosts.yml` (credentials are never POSTed). Skip files > 128 KB, > 30 chunks/file, binaries
+  (NUL byte in first 4–8 KB), avg line length > 250. Chunks 50 lines / 10 overlap, hard cap
+  2,000 chars split on newlines, fold a trailing tail < 15 lines into the previous chunk if
+  under the cap; skip chunks < 80 non-whitespace chars; prepend `path/to/file.ext\n` (no line
+  numbers). Max 3,000 chunks/workspace; batch 32 inputs (≤ ~24k tokens), concurrency 1–2; halve
+  the batch on 400/413, backoff on 429/5xx.
+- **Staleness:** manifest diff against a listing (cached 15–30 s); ≤ 3 files & ≤ 20 chunks →
+  re-embed inline, bigger/missing/model-or-params-changed → keyword-only (or stale index for the
+  rest) while a background build runs, staging then rename; deleted/changed paths filtered in
+  memory; optional pause on metered data.
+- **Query:** latest user message (~250 chars) + minimal tool target (~100 chars), ≤ 400 chars
+  total — not the keyword term bag; `input_type: "query"` on NIM; LRU 48 entries / 15 min cache;
+  single-flight map by normalized query (parallel tool calls → 1 request); 1.5 s timeout → fall
+  back; don't skip just because keyword found nothing; skip when < 300 chars of the turn budget
+  remain, when the call is rg/grep/find, or when the cached vector already returned only seen
+  chunks.
+- **Scoring & blend:** dot product on normalized vectors; threshold 0.45 (0.35–0.55), optional
+  relative floor top1 − 0.12; top-K 10 chunks (1/file; 2/file only if sparse). Of the 6 file
+  slots: up to 2 semantic, elastic (keyword keeps 4–6); semantic displaces a 1-term keyword hit
+  only above minScore + 0.08. Same-file check: drop a semantic hit within ±5 lines of a keyword
+  line, keep if > 40 lines away. Render:
+  `path:start-end [semantic]: <best preview line>` (1–2 lines, ≤ 250 chars; preview = the line
+  in the chunk with highest lexical overlap, else first non-comment heading/signature); score
+  logged internally only.
+- **Dedupe:** semantic hits tracked as start..end ranges (≥ 50% overlap suppresses), same
+  10-turn / write-edit invalidation; an exact keyword line still passes through a previously
+  injected semantic range.
+- **Diagnostics & cost:** log top1/rank3/rank6 similarity, per-source follow-through counts and
+  outcome counters (below_threshold, deduped, displaced_keyword, cache_hit, singleflight_hit,
+  timeout_fallback, stale_filtered), stat time / embedding RTT / dot-product time separately.
+  Ingest ~1k–2k chunks × ~400 tok ≈ 400–800k tokens (≈ $0.006–0.016 at $0.015–0.02/M, $0 on a
+  free tier); a query is 40–120 tokens; a per-turn cache + single-flight keeps an 8-call turn
+  at 1–3 embedding requests.
+- **Slices:** (1) per-workspace embedding-model column + Migration_36_37 + picker in the
+  Workspace Retrieval card; (2) chunker + manifest + embed/store + background build; (3) query
+  embed (cache/single-flight/timeout) + scoring + blend/render + range dedupe + Diagnostics.
