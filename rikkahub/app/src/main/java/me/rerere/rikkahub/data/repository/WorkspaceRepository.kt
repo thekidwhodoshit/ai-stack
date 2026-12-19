@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.repository
 
 import me.rerere.common.android.Log
 import kotlinx.coroutines.CancellationException
+import me.rerere.rikkahub.data.ai.tools.WorkspaceVector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -173,7 +174,10 @@ class WorkspaceRepository(
 
     /** 每个工作区的向量检索嵌入模型 (Model.id 字符串); null = 只有关键词预步骤。 */
     suspend fun setRetrievalEmbeddingModel(id: String, modelId: String?) {
+        val previous = dao.getById(id)?.retrievalEmbeddingModel
         dao.setRetrievalEmbeddingModel(id, modelId, System.currentTimeMillis())
+        // 换模型后旧的向量维度/语义都对不上，直接丢掉，下次预步骤会按新模型重建。
+        if (previous != modelId) WorkspaceVector.deleteIndex(id)
     }
 
     /**
@@ -403,6 +407,7 @@ class WorkspaceRepository(
             sshPool.close(id)
             manager.deleteWorkspace(workspace.root)
         }
+        WorkspaceVector.deleteIndex(id)
         cleanupAssistantReferences(id)
         return true
     }

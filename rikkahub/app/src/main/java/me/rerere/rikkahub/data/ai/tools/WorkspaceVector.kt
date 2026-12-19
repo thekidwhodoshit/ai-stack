@@ -1,0 +1,465 @@
+package me.rerere.rikkahub.data.ai.tools
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
+import me.rerere.ai.provider.CustomBody
+import me.rerere.ai.provider.EmbeddingGenerationParams
+import me.rerere.ai.provider.ProviderManager
+import me.rerere.ai.provider.ProviderSetting
+import me.rerere.common.android.Log
+import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.data.datastore.findModelById
+import me.rerere.rikkahub.data.datastore.findProvider
+import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.rikkahub.utils.JsonInstant
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.sqrt
+import kotlin.uuid.Uuid
+
+/**
+ * The vector layer of the RAG pre-step (WORKSPACE-DESIGN.md, "Vector layer over the keyword
+ * pre-step"): chunk the workspace's text files, embed the chunks with the workspace's chosen
+ * embedding model, and keep the vectors app-side under `filesDir/vector/<workspaceId>/` — outside
+ * the PRoot bind (`filesDir/workspaces/<root>/files` is what the workspace sees as `/workspace`),
+ * so the workspace can never read or touch the index. Not in backups; deleted with the workspace;
+ * rebuilt from the workspace when needed.
+ *
+ * Numbers are Gemini's defaults recorded in the design doc: 50-line chunks with 10-line overlap,
+ * 2,000-char cap, 80 non-ws-char minimum, 128 KB file cap, 30 chunks/file, 3,000 chunks/workspace,
+ * 32-input embedding batches, dimensions 1024 tried first with a one-shot fallback without
+ * dimensions, `input_type` passage/query only for NVIDIA NIM hosts, vectors L2-normalized
+ * client-side. No provider-limit handling: a failed embedding call is logged and the build/pre-step
+ * just falls back to keyword-only.
+ */
+internal object WorkspaceVector {
+    private const val TAG = "WorkspaceVector"
+
+    const val SCHEMA_VERSION = 1
+    const val CHUNK_LINES = 50
+    const val CHUNK_OVERLAP = 10
+    const val MAX_CHUNK_CHARS = 2_000
+    const val MIN_CHUNK_CHARS = 80
+    const val MAX_FILE_BYTES = 128L * 1024L
+    const val MAX_CHUNKS_PER_FILE = 30
+    const val MAX_CHUNKS = 3_000
+    const val EMBED_BATCH = 32
+    const val PREFERRED_DIMENSIONS = 1024
+    private const val LIST_TIMEOUT_MS = 20_000L
+
+    @Serializable
+    data class IndexedFile(
+        val path: String,
+        val size: Long,
+        val mtimeMs: Long,
+        val chunkStart: Int,
+        val chunkCount: Int,
+    )
+
+    @Serializable
+    data class IndexedChunk(
+        val path: String,
+        val start: Int,
+        val end: Int,
+        val preview: String,
+    )
+
+    @Serializable
+    data class VectorManifest(
+        val schemaVersion: Int = SCHEMA_VERSION,
+        val modelId: String,
+        val dimensions: Int,
+        /** The `input_type` used for the passage embeddings ("passage", or "" when the host takes none). */
+        val inputType: String = "",
+        val chunkLines: Int = CHUNK_LINES,
+        val chunkOverlap: Int = CHUNK_OVERLAP,
+        val maxChunkChars: Int = MAX_CHUNK_CHARS,
+        val builtAt: Long = 0L,
+        val files: List<IndexedFile> = emptyList(),
+        val chunks: List<IndexedChunk> = emptyList(),
+    )
+
+    class LoadedIndex(
+        val manifest: VectorManifest,
+        /** Chunk-major, little-endian float32 vectors flattened; chunk i is [i*dims, (i+1)*dims). */
+        val vectors: FloatArray,
+    )
+
+    internal data class ListedFile(val path: String, val size: Long, val mtimeMs: Long)
+
+    internal data class TextChunk(val start: Int, val end: Int, val text: String, val preview: String)
+
+    internal data class EmbedOutcome(
+        val vectors: List<FloatArray>,
+        val dimensions: Int,
+        val inputType: String,
+    )
+
+    // ---------------------------------------------------------------- storage
+
+    private fun vectorRoot(context: Context): File = File(context.filesDir, "vector")
+
+    fun indexDir(context: Context, workspaceId: String): File = File(vectorRoot(context), workspaceId)
+
+    fun loadIndex(context: Context, workspaceId: String): LoadedIndex? {
+        val dir = indexDir(context, workspaceId)
+        val manifestFile = File(dir, "manifest.json")
+        val vectorsFile = File(dir, "vectors.bin")
+        if (!manifestFile.exists() || !vectorsFile.exists()) return null
+        return runCatching {
+            val manifest = JsonInstant.decodeFromString<VectorManifest>(manifestFile.readText())
+            val bytes = vectorsFile.readBytes()
+            if (bytes.size % 4 != 0) return null
+            val floats = FloatArray(bytes.size / 4)
+            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(floats)
+            if (manifest.dimensions <= 0 || manifest.chunks.size * manifest.dimensions != floats.size) return null
+            LoadedIndex(manifest, floats)
+        }.getOrNull()
+    }
+
+    private fun saveIndex(context: Context, workspaceId: String, manifest: VectorManifest, vectors: FloatArray) {
+        val root = vectorRoot(context)
+        root.mkdirs()
+        val target = File(root, workspaceId)
+        val staging = File(root, "$workspaceId.tmp")
+        staging.deleteRecursively()
+        staging.mkdirs()
+        if (!staging.isDirectory) error("cannot create ${staging.absolutePath}")
+        File(staging, "manifest.json").writeText(JsonInstant.encodeToString(manifest))
+        val buffer = ByteBuffer.allocate(vectors.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.asFloatBuffer().put(vectors)
+        File(staging, "vectors.bin").writeBytes(buffer.array())
+        val old = File(root, "$workspaceId.old")
+        old.deleteRecursively()
+        if (target.exists() && !target.renameTo(old)) target.deleteRecursively()
+        if (!staging.renameTo(target)) {
+            staging.copyRecursively(target, overwrite = true)
+            staging.deleteRecursively()
+        }
+        old.deleteRecursively()
+    }
+
+    /** Drops the workspace's index (workspace deleted or its embedding model changed). */
+    fun deleteIndex(workspaceId: String) {
+        val context = runCatching { WorkspaceVectorSupport.appContext }.getOrNull() ?: return
+        val root = vectorRoot(context)
+        File(root, workspaceId).deleteRecursively()
+        File(root, "$workspaceId.tmp").deleteRecursively()
+        File(root, "$workspaceId.old").deleteRecursively()
+        jobs[workspaceId]?.cancel()
+        jobs.remove(workspaceId)
+    }
+
+    // ----------------------------------------------------------- file listing
+
+    private val LIST_SCRIPT = """
+        if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        git ls-files -z --cached --others --exclude-standard | xargs -0 stat -c '%s %Y %n' 2>/dev/null
+        else
+        find . -type f -exec stat -c '%s %Y %n' {} + 2>/dev/null
+        fi
+    """.trimIndent()
+
+    /**
+     * Lists the workspace file area's candidate files (relative path, size, mtime): `git ls-files`
+     * inside a git repo (honors .gitignore), a bare `find` otherwise; exclusions and size caps are
+     * applied here too.
+     */
+    internal suspend fun listFiles(workspaceRepository: WorkspaceRepository, workspaceId: String): List<ListedFile> {
+        val result = workspaceRepository.executeCommand(
+            id = workspaceId,
+            command = LIST_SCRIPT,
+            cwd = "",
+            timeoutMillis = LIST_TIMEOUT_MS,
+        )
+        val files = LinkedHashMap<String, ListedFile>()
+        for (line in result.stdout.lineSequence()) {
+            val first = line.indexOf(' ')
+            if (first <= 0) continue
+            val second = line.indexOf(' ', first + 1)
+            if (second <= first + 1) continue
+            val size = line.substring(0, first).toLongOrNull() ?: continue
+            val mtimeSec = line.substring(first + 1, second).toLongOrNull() ?: continue
+            val path = line.substring(second + 1).trim().removePrefix("./")
+            if (path.isEmpty() || excludedPath(path)) continue
+            if (size <= 0 || size > MAX_FILE_BYTES) continue
+            files[path] = ListedFile(path, size, mtimeSec * 1000L)
+        }
+        return files.values.toList()
+    }
+
+    /** Paths never embedded (credentials, vendored trees, build output, lockfiles). */
+    internal fun excludedPath(path: String): Boolean {
+        val segments = path.lowercase().split('/')
+        if (".git" in segments || "node_modules" in segments || "dist" in segments ||
+            "build" in segments || ".ssh" in segments
+        ) {
+            return true
+        }
+        val name = segments.lastOrNull().orEmpty()
+        if (name.startsWith(".env")) return true
+        if (name == "hosts.yml" || name.endsWith(".lock") || name.endsWith(".pem") || name.endsWith(".key")) return true
+        return false
+    }
+
+    /** Docs/src before everything else, tests last (Gemini: prioritize docs/src over tests). */
+    private fun filePriority(path: String): Int {
+        val lower = path.lowercase()
+        if (lower.contains("/test/") || lower.contains("/tests/") || lower.contains("test_") ||
+            lower.endsWith("_test.kt") || lower.endsWith(".test.ts") || lower.endsWith(".test.js")
+        ) {
+            return 2
+        }
+        if (lower.endsWith(".md") || lower.startsWith("docs/") || lower.contains("/docs/") || lower.contains("/src/")) {
+            return 0
+        }
+        return 1
+    }
+
+    // --------------------------------------------------------------- chunking
+
+    internal fun chunkFile(text: String): List<TextChunk> {
+        val lines = text.split('\n')
+        if (lines.isEmpty()) return emptyList()
+        val windows = ArrayList<IntArray>()
+        var start = 0
+        while (start < lines.size) {
+            var end = minOf(start + CHUNK_LINES, lines.size)
+            val remaining = lines.size - end
+            // Fold a short trailing tail (< 15 lines) into this window when it still fits the cap.
+            if (remaining in 1 until 15 && windowText(lines, start, lines.size).length <= MAX_CHUNK_CHARS) {
+                end = lines.size
+            }
+            windows.add(intArrayOf(start, end))
+            if (end >= lines.size) break
+            start += CHUNK_LINES - CHUNK_OVERLAP
+        }
+        val out = ArrayList<TextChunk>()
+        for (window in windows) {
+            val body = windowText(lines, window[0], window[1])
+            if (body.count { !it.isWhitespace() } < MIN_CHUNK_CHARS) continue
+            out.add(
+                TextChunk(
+                    start = window[0] + 1,
+                    end = window[1],
+                    text = body,
+                    preview = previewOf(lines, window[0], window[1]),
+                )
+            )
+        }
+        return out
+    }
+
+    private fun windowText(lines: List<String>, startIdx: Int, endIdx: Int): String {
+        val sb = StringBuilder()
+        for (i in startIdx until endIdx) {
+            val line = lines[i].trimEnd('\r')
+            val addition = if (sb.isEmpty()) line else "\n$line"
+            if (sb.length + addition.length > MAX_CHUNK_CHARS) {
+                if (sb.isEmpty()) sb.append(line.take(MAX_CHUNK_CHARS))
+                break
+            }
+            sb.append(addition)
+        }
+        return sb.toString()
+    }
+
+    private fun previewOf(lines: List<String>, startIdx: Int, endIdx: Int): String {
+        var fallback: String? = null
+        for (i in startIdx until endIdx) {
+            val trimmed = lines[i].trim()
+            if (trimmed.isEmpty()) continue
+            if (fallback == null) fallback = trimmed
+            val comment = trimmed.startsWith("//") || trimmed.startsWith("#") || trimmed.startsWith("/*") ||
+                trimmed.startsWith("*") || trimmed.startsWith("--") || trimmed.startsWith("<!--")
+            if (!comment) return trimmed.take(200)
+        }
+        return (fallback ?: "").take(200)
+    }
+
+    // -------------------------------------------------------------- embedding
+
+    private fun normalize(vector: List<Float>): FloatArray {
+        var sum = 0.0
+        for (value in vector) sum += value.toDouble() * value.toDouble()
+        val norm = sqrt(sum)
+        val out = FloatArray(vector.size)
+        if (norm > 0.0) {
+            for (i in vector.indices) out[i] = (vector[i] / norm).toFloat()
+        }
+        return out
+    }
+
+    private fun currentSettings(): Settings? =
+        runCatching { WorkspaceVectorSupport.settingsStore.settingsFlow.value }.getOrNull()?.takeIf { !it.init }
+
+    /**
+     * Embeds [texts] with the workspace's model: one `/embeddings` request per [EMBED_BATCH]
+     * inputs, `dimensions = 1024` first (one retry without dimensions on any failure),
+     * `input_type` via custom body only for NVIDIA NIM hosts.
+     */
+    internal suspend fun embedTexts(
+        modelId: String,
+        texts: List<String>,
+        inputType: String,
+    ): EmbedOutcome {
+        val settings = currentSettings() ?: error("settings not ready")
+        val uuid = runCatching { Uuid.parse(modelId) }.getOrNull() ?: error("bad embedding model id: $modelId")
+        val model = settings.findModelById(uuid) ?: error("embedding model not found: $modelId")
+        val providerSetting = model.findProvider(settings.providers) ?: error("embedding provider not found")
+        val provider = WorkspaceVectorSupport.providerManager.getProviderByType(providerSetting)
+        val baseUrl = (providerSetting as? ProviderSetting.OpenAI)?.baseUrl.orEmpty()
+        val usesInputType = baseUrl.contains("nvidia", ignoreCase = true)
+        val extraBody =
+            if (usesInputType) listOf(CustomBody("input_type", JsonPrimitive(inputType))) else emptyList()
+
+        suspend fun call(dimensions: Int?): List<List<Float>> {
+            val result = provider.generateEmbedding(
+                providerSetting,
+                EmbeddingGenerationParams(
+                    model = model,
+                    input = texts,
+                    dimensions = dimensions,
+                    customBody = extraBody,
+                ),
+            )
+            return result.embeddings
+        }
+
+        val raw = try {
+            call(PREFERRED_DIMENSIONS)
+        } catch (error: Exception) {
+            Log.i(TAG, "embedding with dimensions=$PREFERRED_DIMENSIONS failed (${error.message}); retrying without")
+            call(null)
+        }
+        val dims = raw.firstOrNull()?.size ?: 0
+        require(raw.size == texts.size && dims > 0) {
+            "embedding response shape mismatch: ${raw.size} vectors for ${texts.size} inputs, dims=$dims"
+        }
+        return EmbedOutcome(
+            vectors = raw.map { normalize(it) },
+            dimensions = dims,
+            inputType = if (usesInputType) inputType else "",
+        )
+    }
+
+    // ------------------------------------------------------------------ build
+
+    /** Chunks and embeds the whole workspace, then swaps the index in atomically. Fail-soft. */
+    suspend fun buildIndex(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        modelId: String,
+    ): Boolean {
+        val startedAt = System.currentTimeMillis()
+        return try {
+            val listed = listFiles(workspaceRepository, workspaceId)
+            if (listed.isEmpty()) {
+                Log.i(TAG, "build: no files in $workspaceId")
+                return false
+            }
+            val ordered = listed.sortedWith(compareBy<ListedFile> { filePriority(it.path) }.thenBy { it.path })
+            val chunks = ArrayList<IndexedChunk>()
+            val textsToEmbed = ArrayList<String>()
+            val indexedFiles = ArrayList<IndexedFile>()
+            for (file in ordered) {
+                if (chunks.size >= MAX_CHUNKS) break
+                val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull() ?: continue
+                if (text.isEmpty() || text.contains('\u0000')) continue
+                val lineCount = text.count { it == '\n' } + 1
+                if (text.length / lineCount > 250) continue // minified
+                val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
+                if (fileChunks.isEmpty()) continue
+                val start = chunks.size
+                var added = 0
+                for (chunk in fileChunks) {
+                    if (chunks.size >= MAX_CHUNKS) break
+                    chunks.add(IndexedChunk(path = file.path, start = chunk.start, end = chunk.end, preview = chunk.preview))
+                    textsToEmbed.add(file.path + "\n" + chunk.text)
+                    added++
+                }
+                if (added > 0) indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, added))
+            }
+            if (chunks.isEmpty()) {
+                Log.i(TAG, "build: no chunks in $workspaceId")
+                return false
+            }
+            val vectors = ArrayList<FloatArray>(chunks.size)
+            var dimensions = 0
+            var inputTypeUsed = ""
+            var offset = 0
+            while (offset < textsToEmbed.size) {
+                val batch = textsToEmbed.subList(offset, minOf(offset + EMBED_BATCH, textsToEmbed.size))
+                val outcome = embedTexts(modelId, batch, inputType = "passage")
+                if (dimensions == 0) {
+                    dimensions = outcome.dimensions
+                    inputTypeUsed = outcome.inputType
+                } else if (outcome.dimensions != dimensions) {
+                    error("embedding dimensions changed mid-build: $dimensions -> ${outcome.dimensions}")
+                }
+                vectors.addAll(outcome.vectors)
+                offset += batch.size
+            }
+            val flat = FloatArray(vectors.size * dimensions)
+            for (i in vectors.indices) System.arraycopy(vectors[i], 0, flat, i * dimensions, dimensions)
+            val manifest = VectorManifest(
+                modelId = modelId,
+                dimensions = dimensions,
+                inputType = inputTypeUsed,
+                builtAt = System.currentTimeMillis(),
+                files = indexedFiles,
+                chunks = chunks,
+            )
+            saveIndex(WorkspaceVectorSupport.appContext, workspaceId, manifest, flat)
+            Log.i(
+                TAG,
+                "build: indexed ${indexedFiles.size} files, ${chunks.size} chunks, dims=$dimensions " +
+                    "in ${System.currentTimeMillis() - startedAt} ms ($workspaceId)",
+            )
+            true
+        } catch (error: Exception) {
+            Log.w(TAG, "build failed ($workspaceId): ${error.message}")
+            false
+        }
+    }
+
+    // -------------------------------------------------------------- scheduling
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val jobs = ConcurrentHashMap<String, Job>()
+    private val locks = ConcurrentHashMap<String, Mutex>()
+
+    /** Starts a background build for the workspace unless one is already running. */
+    fun requestBuild(workspaceRepository: WorkspaceRepository, workspaceId: String, modelId: String) {
+        if (jobs[workspaceId]?.isActive == true) return
+        val job = scope.launch {
+            val lock = locks.computeIfAbsent(workspaceId) { Mutex() }
+            lock.withLock {
+                buildIndex(workspaceRepository, workspaceId, modelId)
+            }
+        }
+        jobs[workspaceId] = job
+        job.invokeOnCompletion { jobs.remove(workspaceId, job) }
+    }
+
+    fun isBuilding(workspaceId: String): Boolean = jobs[workspaceId]?.isActive == true
+}
+
+private object WorkspaceVectorSupport : KoinComponent {
+    val appContext: Context get() = get()
+    val providerManager: ProviderManager get() = get()
+    val settingsStore: SettingsStore get() = get()
+}

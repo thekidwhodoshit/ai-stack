@@ -288,3 +288,13 @@ the repo), DAO/repository/VM setters, and an "Embedding model" row in the Worksp
 card using the existing `ModelSelector` filtered to `ModelType.EMBEDDING` with clear = None.
 The two new strings have all eight translations. Nothing reads the column yet — slice 2 is
 the chunker/store/build.)*
+
+*(BUILT-READY 2026-12-19, vector slice 2 in source: `WorkspaceVector` in `data/ai/tools` — file
+listing via `git ls-files --cached --others --exclude-standard | xargs stat` (bare `find` outside a
+repo) with the credential/vendor exclusions and 128 KB cap; the 50-lines/10-overlap chunker
+(2,000-char cap, 80 non-ws min, <15-line tail fold, comment-skipping preview); `embedTexts` via
+`OpenAIProvider.generateEmbedding` (batches of 32, dimensions 1024 with one retry without, NIM
+`input_type` through `customBody`, L2-normalize); `buildIndex` with the 3,000-chunk / 30-per-file
+caps, docs/src-before-tests ordering, atomic staging rename into `filesDir/vector/<workspaceId>/`;
+`requestBuild` background job per workspace; workspace delete and embedding-model change drop the
+index. No caller yet — slice 3 wires the pre-step to it.)*
