@@ -281,3 +281,21 @@ Wiring: `SearchService.init` now keeps the application context (`appContext`) so
 `aiSlopMode = { serviceOptions.aiSlopMode }`. `SearchMobOptions.aiSlopMode` defaults to
 "downrank" like upstream, with "hide" and "off"; the provider page gets a segmented row
 (AI slop filter: Downrank / Hide / Off). `off` never loads the asset.
+
+## STATUS 2026-12-19 — on-device spell corrector wired (in source, not built)
+
+From the same upstream clone: the dictionary asset `assets/dict/words.txt.gz` (282 KB gz,
+~61.5k weighted words, NOTICE: CC BY-SA 4.0 frequency data from hermitdave/FrequencyWords
+plus public-domain name lists) and the implementation the vendored module lacked —
+`correct/Dictionary.kt`, `Phonetics.kt`, `StringMetrics.kt`, `OnDeviceSpellCorrector.kt`,
+`AssetDictionaryLoader.kt` (SpellCorrector.kt was already identical). Phonetics wraps
+Apache Commons Codec's DoubleMetaphone, so `commons-codec = 1.23.0` (the same version the
+upstream app pins) joins the version catalog and the `:searchmob` module dependencies.
+
+Wiring: `SearchMobService` builds an `AssetDictionaryLoader` from the application context
+and an `OnDeviceSpellCorrector(dictionary = { loader?.current() })`, passed to
+`MetaSearchResultProvider`'s `corrector`; the first search after process start loads the
+dictionary on Dispatchers.IO and caches it (later searches reuse it; no suggestion until
+then). The outcome's `didYouMean` and `showingResultsFor` — previously dropped — now go
+into `SearchResult.answer` next to the Wikipedia summary ("Showing results for **X**" /
+"Did you mean **X**?") and into the SearchMobService Diagnostics line when present.

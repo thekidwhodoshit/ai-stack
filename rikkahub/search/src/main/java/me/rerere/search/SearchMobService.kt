@@ -27,6 +27,9 @@ import org.searchmob.engine.adapters.WikipediaAdapter
 import org.searchmob.engine.adapters.YouComAdapter
 import org.searchmob.engine.aggregate.EngineStatus
 import org.searchmob.engine.bang.Bangs
+import org.searchmob.engine.correct.AssetDictionaryLoader
+import org.searchmob.engine.correct.OnDeviceSpellCorrector
+import org.searchmob.engine.correct.SpellCorrector
 import org.searchmob.engine.http.HttpClientFactory
 import org.searchmob.engine.instant.InstantAnswer
 import org.searchmob.engine.instant.InstantAnswers
@@ -91,6 +94,15 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
         SearchService.appContext?.let { context -> AiSlopBlocklistLoader(context = context) }
     }
 
+    // Offline spell corrector: the bundled dictionary (gzip asset, ~60k weighted words + phonetic
+    // index) is built once off the main thread and cached; no suggestion comes until it's loaded.
+    private val dictionaryLoader by lazy {
+        SearchService.appContext?.let { context -> AssetDictionaryLoader(context = context) }
+    }
+    private val spellCorrector: SpellCorrector by lazy {
+        OnDeviceSpellCorrector(dictionary = { dictionaryLoader?.current() })
+    }
+
     @Composable
     override fun Description() {
         Text(stringResource(R.string.searchmob_desc_1))
@@ -151,6 +163,12 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
             require(engines.any { it.id !in disabled }) {
                 "All SearchMob engines are switched off; enable at least one in the SearchMob settings"
             }
+            // First search after process start builds the correction dictionary (~60k words) on this
+            // IO dispatcher and caches it; the corrector yields no suggestion until then.
+            val loader = dictionaryLoader
+            if (loader != null && loader.current() == null) {
+                runCatching { loader.load() }
+            }
             val provider = MetaSearchResultProvider(
                 registry = EngineRegistry(
                     adapters = engines,
@@ -159,6 +177,7 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                     },
                 ),
                 httpClient = httpClient,
+                corrector = spellCorrector,
                 summaryFetcher = { summaryQuery -> summaryProvider.fetch(summaryQuery) },
                 slopDomains = { slopLoader?.load() ?: emptySet() },
                 aiSlopMode = { serviceOptions.aiSlopMode },
@@ -192,10 +211,19 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                 "search: ${shaped.size}/${outcome.results.size} results for \"$query\"" +
                     (if (collapsed > 0) " collapsed=$collapsed" else "") +
                     (if (floored > 0) " floored=$floored" else "") +
+                    (if (outcome.didYouMean != null) " didYouMean=\"${outcome.didYouMean}\"" else "") +
+                    (if (outcome.showingResultsFor != null) " showingResultsFor=\"${outcome.showingResultsFor}\"" else "") +
                     " (" + outcome.engineStatus.joinToString { "${it.name}=${it.status}" } + ")"
             )
+            val answer = buildList {
+                outcome.showingResultsFor?.let { add("Showing results for **$it**") }
+                outcome.summary?.let { add(wikiAnswer(it)) }
+                if (outcome.showingResultsFor == null) {
+                    outcome.didYouMean?.let { add("Did you mean **$it**?") }
+                }
+            }.joinToString("\n\n").ifBlank { null }
             SearchResult(
-                answer = outcome.summary?.let { summary -> wikiAnswer(summary) },
+                answer = answer,
                 items = items,
             )
         }
