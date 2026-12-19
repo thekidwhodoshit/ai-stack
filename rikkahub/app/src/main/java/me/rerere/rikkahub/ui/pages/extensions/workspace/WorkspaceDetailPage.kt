@@ -537,24 +537,23 @@ private fun WorkspaceBasicPage(
                     leadingContent = { CardGroupIcon(HugeIcons.Search01) },
                     headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_switch)) },
                 )
-                item(
+                formItem(
                     headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_embedding)) },
                     supportingContent = { Text(stringResource(R.string.workspace_detail_retrieval_embedding_desc)) },
                     leadingContent = { CardGroupIcon(HugeIcons.Brain02) },
-                    trailingContent = {
-                        ModelSelector(
-                            modelId = workspace?.retrievalEmbeddingModel?.let { raw ->
-                                runCatching { Uuid.parse(raw) }.getOrNull()
-                            },
-                            providers = embeddingProviders,
-                            type = ModelType.EMBEDDING,
-                            allowClear = true,
-                            onSelect = { model ->
-                                onEmbeddingModelChange(if (model.modelId.isBlank()) null else model.id.toString())
-                            },
-                        )
-                    },
-                )
+                ) {
+                    ModelSelector(
+                        modelId = workspace?.retrievalEmbeddingModel?.let { raw ->
+                            runCatching { Uuid.parse(raw) }.getOrNull()
+                        },
+                        providers = embeddingProviders,
+                        type = ModelType.EMBEDDING,
+                        allowClear = true,
+                        onSelect = { model ->
+                            onEmbeddingModelChange(if (model.modelId.isBlank()) null else model.id.toString())
+                        },
+                    )
+                }
             }
         }
 
