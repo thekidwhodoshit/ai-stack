@@ -145,7 +145,7 @@ zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" 
 leakcanary-android = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 commons-text = { module = "org.apache.commons:commons-text", version.ref = "commons-text" }
-commons-codec = { module = "org.apache.commons:commons-codec", version.ref = "commons-codec" }
+commons-codec = { module = "commons-codec:commons-codec", version.ref = "commons-codec" }
 modelcontextprotocol-kotlin-sdk = { module = "com.github.rikkahub.mcp-kotlin-sdk:kotlin-sdk-client", version.ref = "mcp" }
 pebble = { module = "io.pebbletemplates:pebble", version.ref = "pebble" }
 diffutils = { module = "io.github.java-diff-utils:java-diff-utils", version.ref = "diffutils" }
