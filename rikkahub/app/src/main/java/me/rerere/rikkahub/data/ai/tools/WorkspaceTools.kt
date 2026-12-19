@@ -80,6 +80,7 @@ suspend fun createWorkspaceTools(
     val userMessageProvider = latestUserMessage ?: return tools
     if (!workspace.retrievalEnabled) return tools
     val stateKey = conversationId?.toString()
+    val embeddingModelId = workspace.retrievalEmbeddingModel
     return tools.map { tool ->
         if (tool.name !in RETRIEVAL_TOOL_NAMES) return@map tool
         val execute = tool.execute
@@ -95,6 +96,7 @@ suspend fun createWorkspaceTools(
                     toolName = tool.name,
                     args = args,
                     latestUserMessage = message,
+                    embeddingModelId = embeddingModelId,
                 )
             }.getOrNull()
             val output = execute(rawArgs)

@@ -58,6 +58,7 @@ internal object WorkspaceVector {
     const val MAX_CHUNKS = 3_000
     const val EMBED_BATCH = 32
     const val PREFERRED_DIMENSIONS = 1024
+    const val INLINE_MAX_CHUNKS = 20
     private const val LIST_TIMEOUT_MS = 20_000L
 
     @Serializable
@@ -129,6 +130,10 @@ internal object WorkspaceVector {
             LoadedIndex(manifest, floats)
         }.getOrNull()
     }
+
+    /** Loads the workspace's current index (app-side), or null when there is none / it is unreadable. */
+    fun loadedIndex(workspaceId: String): LoadedIndex? =
+        runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
 
     private fun saveIndex(context: Context, workspaceId: String, manifest: VectorManifest, vectors: FloatArray) {
         val root = vectorRoot(context)
@@ -356,6 +361,27 @@ internal object WorkspaceVector {
         )
     }
 
+    /** Embeds [texts] in [EMBED_BATCH] batches; every batch must agree on the dimensions. */
+    private suspend fun embedAll(modelId: String, texts: List<String>): EmbedOutcome {
+        val vectors = ArrayList<FloatArray>(texts.size)
+        var dims = 0
+        var inputTypeUsed = ""
+        var offset = 0
+        while (offset < texts.size) {
+            val batch = texts.subList(offset, minOf(offset + EMBED_BATCH, texts.size))
+            val outcome = embedTexts(modelId, batch, inputType = "passage")
+            if (dims == 0) {
+                dims = outcome.dimensions
+                inputTypeUsed = outcome.inputType
+            } else if (outcome.dimensions != dims) {
+                error("embedding dimensions changed mid-call: $dims -> ${outcome.dimensions}")
+            }
+            vectors.addAll(outcome.vectors)
+            offset += batch.size
+        }
+        return EmbedOutcome(vectors, dims, inputTypeUsed)
+    }
+
     // ------------------------------------------------------------------ build
 
     /** Chunks and embeds the whole workspace, then swaps the index in atomically. Fail-soft. */
@@ -397,28 +423,15 @@ internal object WorkspaceVector {
                 Log.i(TAG, "build: no chunks in $workspaceId")
                 return false
             }
-            val vectors = ArrayList<FloatArray>(chunks.size)
-            var dimensions = 0
-            var inputTypeUsed = ""
-            var offset = 0
-            while (offset < textsToEmbed.size) {
-                val batch = textsToEmbed.subList(offset, minOf(offset + EMBED_BATCH, textsToEmbed.size))
-                val outcome = embedTexts(modelId, batch, inputType = "passage")
-                if (dimensions == 0) {
-                    dimensions = outcome.dimensions
-                    inputTypeUsed = outcome.inputType
-                } else if (outcome.dimensions != dimensions) {
-                    error("embedding dimensions changed mid-build: $dimensions -> ${outcome.dimensions}")
-                }
-                vectors.addAll(outcome.vectors)
-                offset += batch.size
-            }
+            val outcome = embedAll(modelId, textsToEmbed)
+            val dimensions = outcome.dimensions
+            val vectors = outcome.vectors
             val flat = FloatArray(vectors.size * dimensions)
             for (i in vectors.indices) System.arraycopy(vectors[i], 0, flat, i * dimensions, dimensions)
             val manifest = VectorManifest(
                 modelId = modelId,
                 dimensions = dimensions,
-                inputType = inputTypeUsed,
+                inputType = outcome.inputType,
                 builtAt = System.currentTimeMillis(),
                 files = indexedFiles,
                 chunks = chunks,
@@ -433,6 +446,95 @@ internal object WorkspaceVector {
         } catch (error: Exception) {
             Log.w(TAG, "build failed ($workspaceId): ${error.message}")
             false
+        }
+    }
+
+    // -------------------------------------------------------------- incremental
+
+    /**
+     * The small-diff path of the pre-step: re-embeds the changed files (≤ [INLINE_MAX_CHUNKS] new
+     * chunks) and drops the deleted ones, rewriting the index atomically. Returns null when the
+     * change does not fit the inline budget (the caller falls back to a background rebuild) or the
+     * update fails.
+     */
+    suspend fun updateIndexFiles(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        modelId: String,
+        index: LoadedIndex,
+        changed: List<ListedFile>,
+        deleted: Set<String>,
+    ): LoadedIndex? {
+        return try {
+            val manifest = index.manifest
+            if (manifest.modelId != modelId) return null
+            val dims = manifest.dimensions
+            val removed = deleted + changed.map { it.path }
+            val freshChunks = ArrayList<Pair<ListedFile, List<TextChunk>>>()
+            var freshCount = 0
+            for (file in changed) {
+                val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull() ?: continue
+                if (text.isEmpty() || text.contains('\u0000')) continue
+                val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
+                if (fileChunks.isEmpty()) continue
+                freshChunks.add(file to fileChunks)
+                freshCount += fileChunks.size
+            }
+            if (freshCount > INLINE_MAX_CHUNKS) return null
+            val newChunks = ArrayList<IndexedChunk>()
+            val newFiles = ArrayList<IndexedFile>()
+            val keptRows = ArrayList<Int>()
+            for (oldFile in manifest.files) {
+                if (oldFile.path in removed) continue
+                val start = newChunks.size
+                for (j in 0 until oldFile.chunkCount) {
+                    val oldIndex = oldFile.chunkStart + j
+                    newChunks.add(manifest.chunks[oldIndex])
+                    keptRows.add(oldIndex)
+                }
+                newFiles.add(oldFile.copy(chunkStart = start))
+            }
+            val texts = ArrayList<String>()
+            for ((file, chunks) in freshChunks) {
+                val start = newChunks.size
+                for (chunk in chunks) {
+                    newChunks.add(IndexedChunk(file.path, chunk.start, chunk.end, chunk.preview))
+                    texts.add(file.path + "\n" + chunk.text)
+                }
+                newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, chunks.size))
+            }
+            if (newChunks.size > MAX_CHUNKS) return null
+            val added = if (texts.isEmpty()) null else embedAll(modelId, texts)
+            if (added != null) {
+                if (added.dimensions != dims) return null
+                if (added.inputType != manifest.inputType) return null
+            }
+            val flat = FloatArray(newChunks.size * dims)
+            var row = 0
+            for (oldIndex in keptRows) {
+                System.arraycopy(index.vectors, oldIndex * dims, flat, row * dims, dims)
+                row++
+            }
+            for (vector in added?.vectors.orEmpty()) {
+                System.arraycopy(vector, 0, flat, row * dims, dims)
+                row++
+            }
+            if (row != newChunks.size) return null
+            val newManifest = manifest.copy(
+                files = newFiles,
+                chunks = newChunks,
+                builtAt = System.currentTimeMillis(),
+            )
+            saveIndex(WorkspaceVectorSupport.appContext, workspaceId, newManifest, flat)
+            Log.i(
+                TAG,
+                "inline: $workspaceId kept=${keptRows.size} new=${texts.size} " +
+                    "(${changed.size} changed, ${deleted.size} deleted)",
+            )
+            LoadedIndex(newManifest, flat)
+        } catch (error: Exception) {
+            Log.w(TAG, "inline update failed ($workspaceId): ${error.message}")
+            null
         }
     }
 

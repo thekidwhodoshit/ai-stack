@@ -298,3 +298,15 @@ repo) with the credential/vendor exclusions and 128 KB cap; the 50-lines/10-over
 caps, docs/src-before-tests ordering, atomic staging rename into `filesDir/vector/<workspaceId>/`;
 `requestBuild` background job per workspace; workspace delete and embedding-model change drop the
 index. No caller yet — slice 3 wires the pre-step to it.)*
+
+*(BUILT-READY 2026-12-19, vector slice 3 in source: the pre-step's semantic layer —
+`WorkspaceRetrieval.semanticHits`: index compatibility check (schema/model/chunk params),
+cached listing diff (≤3 files inline via `WorkspaceVector.updateIndexFiles`, else stale-filtered
+index + background `requestBuild`), query = latest user message (250 chars) + tool target
+(100 chars) ≤ 400, `embedTexts(inputType="query")` through an LRU-48/15-min cache with a
+single-flight map and a 1.5 s timeout (timeout → keyword-only), dot product with floor 0.45 +
+top1−0.12, top-10 candidates one per file (two only when sparse), up to 2 semantic slots of the
+6-file budget rendering `path:start-end [semantic]: preview`, displacing only a 1-term keyword
+file at score ≥ floor+0.08, same-file ±40 lines rule, range dedupe at ≥50% overlap, and the
+`semantic: …` Diagnostics stats (cache_hit, singleflight_hit, timeout_fallback, threshold_ok,
+sims, deduped, displaced). The wrapper passes the workspace's embedding model id.)*
