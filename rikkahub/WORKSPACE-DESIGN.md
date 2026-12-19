@@ -113,6 +113,14 @@ no collection store, no collection list on the assistant, no separate grant, no 
   retrieval, not semantic recall: the model searches, judges what is relevant, and cites
   what it reads. Semantic recall needs an embeddings client the app does not have, and
   that is unchanged.
+  *(CORRECTED 2026-12-19, checked against the tree: the ai module does carry an embedding
+  API — `Provider.generateEmbedding` with a default "not supported" error and
+  `EmbeddingGenerationParams(input: List<String>, dimensions)` /
+  `EmbeddingGenerationResult(embeddings)` — and `OpenAIProvider` implements it as a POST
+  to `{baseUrl}/embeddings` (only provider that does; `ModelType.EMBEDDING` exists for
+  the model list). Nothing calls it: no index, no store, nothing embedded. The pre-step
+  built in 982cded/8da9162 stays keyword-only; vector recall would need a caller, a place
+  to keep vectors, and one of those providers configured — a separate decision.)*
 - **Exclusions.** `.env`-style files and everything under the approval roots stay out of
   the results — the search must not be a way to read files that the approval model would
   otherwise gate. A match line is already content, so the roots are excluded outright
