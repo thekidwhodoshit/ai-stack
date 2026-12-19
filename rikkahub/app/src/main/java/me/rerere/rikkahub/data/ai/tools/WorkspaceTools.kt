@@ -12,6 +12,7 @@ import me.rerere.ai.core.Tool
 import me.rerere.ai.ui.DiffMetadata
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.toMetadata
+import me.rerere.common.android.Log
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
@@ -25,6 +26,7 @@ import org.koin.java.KoinJavaComponent.getKoin
 import java.io.ByteArrayOutputStream
 import kotlin.uuid.Uuid
 
+private const val TAG = "WorkspaceTools"
 private const val SHELL_TIMEOUT_MAX_SECONDS = 600L
 private const val MAX_READ_FILE_BYTES = 8L * 1024 * 1024
 
@@ -105,6 +107,8 @@ suspend fun createWorkspaceTools(
                             workspaceId = workspaceId,
                             relativePath = layout.relativeToWorkspace(rawPath),
                         )
+                    }.onFailure { error ->
+                        Log.w(TAG, "retrieval invalidate failed: ${error.message}")
                     }
                 }
             }
