@@ -666,6 +666,34 @@ internal fun SearchMobOptions(
 
     FormItem(
         label = {
+            Text(stringResource(R.string.search_detail_ai_slop))
+        },
+        description = {
+            Text(stringResource(R.string.search_detail_ai_slop_desc))
+        }
+    ) {
+        val slopOptions = listOf(
+            "downrank" to R.string.search_detail_ai_slop_downrank,
+            "hide" to R.string.search_detail_ai_slop_hide,
+            "off" to R.string.search_detail_ai_slop_off,
+        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            slopOptions.forEachIndexed { index, (value, label) ->
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = slopOptions.size),
+                    onClick = { onUpdateOptions(options.copy(aiSlopMode = value)) },
+                    selected = options.aiSlopMode == value
+                ) {
+                    Text(stringResource(label))
+                }
+            }
+        }
+    }
+
+    FormItem(
+        label = {
             Text(stringResource(R.string.search_detail_engines))
         },
         description = {

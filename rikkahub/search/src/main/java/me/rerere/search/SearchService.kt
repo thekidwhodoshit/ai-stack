@@ -88,9 +88,14 @@ interface SearchService<T : SearchServiceOptions> {
         @Volatile
         internal var keyRoulette: KeyRoulette = KeyRoulette.default()
 
+        /** Application context for services that read bundled assets (e.g. SearchMob's blocklist). */
+        @Volatile
+        internal var appContext: Context? = null
+
         fun init(client: OkHttpClient, context: Context? = null) {
             httpClient = client
             keyRoulette = if (context != null) KeyRoulette.lru(context) else KeyRoulette.default()
+            if (context != null) appContext = context.applicationContext
         }
 
         internal val json by lazy {
@@ -382,6 +387,8 @@ sealed class SearchServiceOptions {
         val sortMode: String = "fresh",
         /** Search vertical: "web" (default), "news", "forums" or "academic" — SearchMob Vertical values. */
         val vertical: String = "web",
+        /** AI-slop domain filter: "downrank" (default), "hide" or "off" — the bundled blocklist. */
+        val aiSlopMode: String = "downrank",
     ) : SearchServiceOptions()
 
     @Serializable

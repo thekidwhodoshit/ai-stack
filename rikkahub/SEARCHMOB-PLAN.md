@@ -265,3 +265,19 @@ the JSON or SSE reply, reads `results.web` + `results.news`, snippet from joined
 on `isError`/JSON-RPC error so a rate limit shows as `FAILED` in the engine status.
 Registered in SearchMobService's engines list; the settings toggles pick it up from
 `engineChoices` automatically.
+
+## STATUS 2026-12-19 — AI-slop blocklist wired (in source, not built)
+
+The data was already on disk: the upstream clone at `/workspace/searchmob-upstream` (e9ee5a4)
+carries `app/src/main/assets/blocklist/ai-slop-domains.txt.gz` (~1150 bare domains, 6.4 KB),
+`allowlist.txt` (official AI-lab / dev-hub domains subtracted from the list) and `NOTICE`
+(both sources CC0-1.0; built by `tools/build-slop-list.py`), plus
+`engine/rank/AiSlopBlocklistLoader.kt`. All copied into the `:searchmob` module — no
+network.
+
+Wiring: `SearchService.init` now keeps the application context (`appContext`) so
+`SearchMobService` can build `AiSlopBlocklistLoader`; `MetaSearchResultProvider` gets
+`slopDomains = { slopLoader?.load() ?: emptySet() }` (lazy, the loader caches the set) and
+`aiSlopMode = { serviceOptions.aiSlopMode }`. `SearchMobOptions.aiSlopMode` defaults to
+"downrank" like upstream, with "hide" and "off"; the provider page gets a segmented row
+(AI slop filter: Downrank / Hide / Off). `off` never loads the asset.

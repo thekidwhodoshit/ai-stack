@@ -30,6 +30,7 @@ import org.searchmob.engine.bang.Bangs
 import org.searchmob.engine.http.HttpClientFactory
 import org.searchmob.engine.instant.InstantAnswer
 import org.searchmob.engine.instant.InstantAnswers
+import org.searchmob.engine.rank.AiSlopBlocklistLoader
 import org.searchmob.engine.read.PageReader
 import org.searchmob.engine.sort.SortMode
 import org.searchmob.engine.summary.WikiSummary
@@ -83,6 +84,12 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     // Contextual Wikipedia summary for entity-like queries: runs concurrently with the engine
     // fan-out (adds no latency), fails soft to null.
     private val summaryProvider by lazy { WikiSummaryProvider(httpClient) }
+
+    // Bundled AI-slop / low-quality domain blocklist (gzip asset in the :searchmob module). The
+    // loader reads the asset on the first search whose mode is not "off" and caches the set.
+    private val slopLoader by lazy {
+        SearchService.appContext?.let { context -> AiSlopBlocklistLoader(context = context) }
+    }
 
     @Composable
     override fun Description() {
@@ -153,6 +160,8 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                 ),
                 httpClient = httpClient,
                 summaryFetcher = { summaryQuery -> summaryProvider.fetch(summaryQuery) },
+                slopDomains = { slopLoader?.load() ?: emptySet() },
+                aiSlopMode = { serviceOptions.aiSlopMode },
             )
             val outcome = provider.searchWithCorrection(
                 query = query,

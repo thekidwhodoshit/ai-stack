@@ -575,6 +575,11 @@
   <string name="safe_mode_title">Safe Mode</string>
   <string name="search_ability_scrape">Scrape</string>
   <string name="search_ability_search">Search</string>
+  <string name="search_detail_ai_slop">AI slop filter</string>
+  <string name="search_detail_ai_slop_desc">Downrank or hide low-quality AI content-farm domains from the bundled on-device blocklist</string>
+  <string name="search_detail_ai_slop_downrank">Downrank</string>
+  <string name="search_detail_ai_slop_hide">Hide</string>
+  <string name="search_detail_ai_slop_off">Off</string>
   <string name="search_detail_api_key">API Key</string>
   <string name="search_detail_api_url">API URL</string>
   <string name="search_detail_custom_search_placeholder">My Custom Search</string>
