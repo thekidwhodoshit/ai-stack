@@ -318,22 +318,8 @@ jobs:
               assets+=( app/build/outputs/mapping/githubRelease/mapping.txt )
             fi
             assets+=( "../dist/aistack-${VERSION_NAME}-source.tar.gz" )
-            # 发布说明带改动清单：从上一个 release 到这次的提交标题。
-            # 上一个 release 用 gh 查（tag 名里 sha 和计数混着，按版本号排不准）。
-            previous_tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 \
-              --json tagName --jq '.[0].tagName' 2>/dev/null || true)
-            if [ -n "$previous_tag" ] && git rev-parse -q --verify "$previous_tag" >/dev/null; then
-              changelog=$(git log --pretty=format:'- %s' "$previous_tag"..HEAD)
-            else
-              changelog=$(git log --pretty=format:'- %s' | head -n 50)
-            fi
-            {
-              echo "Built from this repository at commit $(git rev-parse HEAD) (AIStack - rikkahub ${{ env.UPSTREAM_BASE_TAG }} base, vendored 2026-12-14, compat layer as source). Package: dev.aistack - installs alongside the official RikkaHub app, no uninstall needed. Signed with this repository's key. versionCode ${{ steps.version.outputs.version_code }}, versionName $VERSION_NAME. The google-services.json inside is a placeholder pointing Firebase at a project that does not exist; analytics and crash reports go nowhere. The -source.tar.gz asset is the complete tree the APK was built from (AGPL corresponding source)."
-              echo
-              echo "### What's new"
-              echo
-              echo "$changelog"
-            } > "$RUNNER_TEMP/notes.md"
+            # No release body: the release page is the title and the assets only.
+            : > "$RUNNER_TEMP/notes.md"
             gh release create "$RELEASE" "${assets[@]}" \
               --repo "$GITHUB_REPOSITORY" \
               --title "AIStack $VERSION_NAME" \
