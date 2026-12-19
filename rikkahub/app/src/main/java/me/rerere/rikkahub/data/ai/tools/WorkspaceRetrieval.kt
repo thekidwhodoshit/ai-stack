@@ -139,12 +139,12 @@ internal object WorkspaceRetrieval {
             else -> args.stringValue("path").orEmpty()
         }
         if (toolName == "workspace_shell" && SEARCH_COMMAND.containsMatchIn(argText)) {
-            Log.i(TAG, "skip: the shell command is already a search")
+            Log.i(TAG, "skip: the shell command is already a search ($workspaceId)")
             return null
         }
         val terms = buildTerms(argText, latestUserMessage)
         if (terms.isEmpty() && embeddingModelId == null) {
-            Log.i(TAG, "skip: no query terms")
+            Log.i(TAG, "skip: no query terms ($workspaceId)")
             return null
         }
 
@@ -165,7 +165,7 @@ internal object WorkspaceRetrieval {
             MAX_TURN_CHARS - state.turnChars
         }
         if (budgetLeft <= 0) {
-            Log.i(TAG, "skip: turn budget spent, terms=${terms.joinToString(",")}")
+            Log.i(TAG, "skip: turn budget spent, terms=${terms.joinToString(",")} ($workspaceId)")
             return null
         }
 
@@ -188,7 +188,7 @@ internal object WorkspaceRetrieval {
             runCatching {
                 semanticHits(state, workspaceId, workspaceRepository, embeddingModelId, latestUserMessage, argText)
             }.onFailure { error ->
-                Log.i(TAG, "semantic: skipped (${error.message})")
+                Log.i(TAG, "semantic: skipped (${error.message}) ($workspaceId)")
             }.getOrNull()
         } else {
             null
@@ -300,7 +300,7 @@ internal object WorkspaceRetrieval {
                 if (semIncluded > 0) semIncluded-- else break
             } while (true)
             if (picked.isEmpty() && semIncluded == 0) {
-                Log.i(TAG, "no new hits for \"$queryLabel\"")
+                Log.i(TAG, "no new hits for \"$queryLabel\"$semStats ($workspaceId)")
                 return@synchronized null
             }
 
@@ -324,7 +324,7 @@ internal object WorkspaceRetrieval {
             Log.i(
                 TAG,
                 "inject: kw=${picked.size} sem=$semIncluded/${semHits.size} files=${slotFiles.size} " +
-                    "chars=${block.length} (turn ${state.turnChars}/$MAX_TURN_CHARS)$semStats for \"$queryLabel\""
+                    "chars=${block.length} (turn ${state.turnChars}/$MAX_TURN_CHARS)$semStats for \"$queryLabel\" ($workspaceId)"
             )
             block
         }
@@ -364,7 +364,7 @@ internal object WorkspaceRetrieval {
         val queryKey = "$modelId|$queryText"
         val skipSame = synchronized(state) { state.lastSemanticKey == queryKey && state.lastSemanticEmpty }
         if (skipSame) {
-            Log.i(TAG, "semantic: same query already had no fresh hits this turn")
+            Log.i(TAG, "semantic: same query already had no fresh hits this turn ($workspaceId)")
             return null
         }
         val stats = StringBuilder()
@@ -433,7 +433,7 @@ internal object WorkspaceRetrieval {
             return SemanticResult(emptyList(), stats.insert(0, "semantic:").toString())
         }
 
-        val embedding = embedQuery(modelId, queryText)
+        val embedding = embedQuery(modelId, queryText, workspaceId)
         if (embedding.cacheHit) stats.append(" cache_hit")
         if (embedding.waited) stats.append(" singleflight_hit")
         val queryVector = embedding.vector
@@ -509,7 +509,7 @@ internal object WorkspaceRetrieval {
         return SemanticResult(hits, "semantic:$stats")
     }
 
-    private suspend fun embedQuery(modelId: String, text: String): QueryEmbedding {
+    private suspend fun embedQuery(modelId: String, text: String, workspaceId: String): QueryEmbedding {
         val key = "$modelId|$text"
         val now = System.currentTimeMillis()
         synchronized(queryCache) {
@@ -535,7 +535,7 @@ internal object WorkspaceRetrieval {
             inFlight.remove(key, mine)
             throw error
         } catch (error: Exception) {
-            Log.i(TAG, "semantic: query embedding failed: ${error.message}")
+            Log.i(TAG, "semantic: query embedding failed: ${error.message} ($workspaceId)")
         }
         val storedVector = vector
         if (storedVector != null) {
