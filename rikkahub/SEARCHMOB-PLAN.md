@@ -219,3 +219,15 @@ SearchMob's own two-step OpenSearch + REST summary fetch, entity-like queries on
 running concurrently with the engine fan-out. The outcome's `summary` becomes the app
 `SearchResult.answer` as markdown (`**title** — description`, the extract, the URL), which the
 search tool UI already renders as an answer card and the model sees in the tool JSON.
+
+## STATUS 2026-12-19 — instant answers and !bangs wired (in source, not built)
+
+Second batch of the unbuilt search features: `SearchMobService.search` now resolves
+`InstantAnswers.answer(query)` (calculator, unit conversion, base conversion, percentage —
+pure on-device, from the vendored `instant/` package) and `Bangs.resolve(query)` (the
+curated `!tag` table from `bang/`, first or last token, exact tag only) before the engine
+fan-out. An instant answer short-circuits to `SearchResult(answer = "**expr** = result",
+items = [])`; a bang short-circuits to one item whose url is the destination's own search
+URL (or its home page with no terms) and whose text names the bang. Both log a
+SearchMobService line so Diagnostics shows they fired. All engines off no longer blocks
+these two (they run before the check).

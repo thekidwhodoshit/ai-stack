@@ -25,7 +25,10 @@ import org.searchmob.engine.adapters.ParallelAdapter
 import org.searchmob.engine.adapters.WibyAdapter
 import org.searchmob.engine.adapters.WikipediaAdapter
 import org.searchmob.engine.aggregate.EngineStatus
+import org.searchmob.engine.bang.Bangs
 import org.searchmob.engine.http.HttpClientFactory
+import org.searchmob.engine.instant.InstantAnswer
+import org.searchmob.engine.instant.InstantAnswers
 import org.searchmob.engine.read.PageReader
 import org.searchmob.engine.sort.SortMode
 import org.searchmob.engine.summary.WikiSummary
@@ -120,6 +123,21 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
     ): Result<SearchResult> = withContext(Dispatchers.IO) {
         runCatching {
             val query = params["query"]?.jsonPrimitive?.content ?: error("query is required")
+            // On-device instant answers (calculator, unit/base conversion, percentage) and
+            // DuckDuckGo-style !bangs are pure string work and resolve before any engine is hit.
+            val instant = InstantAnswers.answer(query)
+            if (instant != null) {
+                Log.i(
+                    TAG,
+                    "search: instant answer for \"$query\": ${instant.expression} = ${instant.result}"
+                )
+                return@runCatching SearchResult(answer = instantAnswerText(instant), items = emptyList())
+            }
+            val bang = Bangs.resolve(query)
+            if (bang != null) {
+                Log.i(TAG, "search: bang !${bang.bang.tag} for \"$query\" -> ${bang.url}")
+                return@runCatching SearchResult(items = listOf(bangItem(bang)))
+            }
             val disabled = serviceOptions.disabledEngines
             require(engines.any { it.id !in disabled }) {
                 "All SearchMob engines are switched off; enable at least one in the SearchMob settings"
@@ -267,6 +285,21 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
             append("\n\n").append(summary.extract)
             if (summary.url.isNotBlank()) append("\n\n").append(summary.url)
         }
+
+    /** An on-device instant answer as the result's answer text: expression = value. */
+    private fun instantAnswerText(answer: InstantAnswer): String =
+        "**${answer.expression}** = ${answer.result}"
+
+    /** A resolved !bang as a single result item pointing at the destination's own search. */
+    private fun bangItem(redirect: Bangs.Redirect): SearchResult.SearchResultItem =
+        SearchResult.SearchResultItem(
+            title = buildString {
+                append(redirect.bang.label)
+                if (redirect.terms.isNotBlank()) append(": ").append(redirect.terms)
+            },
+            url = redirect.url,
+            text = "!${redirect.bang.tag} -> ${redirect.bang.label}",
+        )
 
     /**
      * Makes sure every engine that contributed a result is represented in the visible [resultSize]
