@@ -37,11 +37,10 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        ndk {
-            // AIStack: arm64-v8a only, matching the splits include below (AGP rejects
-            // ndk abiFilters that name an ABI the splits do not include).
-            abiFilters += listOf("arm64-v8a")
-        }
+        // AIStack: no ndk abiFilters here. AGP 9.4.1 refuses ndk abiFilters while splits abi
+        // filters are set (449 and 450 both failed configuring :app on that conflict, even with
+        // the two lists identical), and the splits include below is what restricts the release
+        // APK's native libs to arm64-v8a anyway.
     }
 
     splits {
