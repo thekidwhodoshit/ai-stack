@@ -135,26 +135,27 @@ no collection store, no collection list on the assistant, no separate grant, no 
   (snake_case, camelCase, UPPER_CONST, filenames, flags, 3+ digit codes) fill the first
   slots, then content words from the user message; lowercase alnum tokens, min 3 chars
   (short allowlist: id, ip, db, fs, io, os, pr, rg, sh, ts, ui, vm), a compact English +
-  prompt-boilerplate stopword list, at most 4 terms, OR-matched fixed-string (`-F -e`),
-  ranked by how many distinct terms a file hits. A term that hits more than 25 files is
+  prompt-boilerplate stopword list, at most 5 terms, OR-matched fixed-string (`-F -e`),
+  ranked by how many distinct terms a file hits. A term that hits more than 30 files is
   dropped as too broad (DF guard). A tool call that is itself a search (rg/grep/find)
   skips the pre-step.
-- **Budget (decided 2026-12-19 — Gemini's numbers, operator):** per call — up to 5 files
-  (ranked by distinct-term hits; excess dropped whole), 3 matching lines per file
-  (`-m 3`), no context lines, lines clipped at 160 chars, files over 256 KB skipped, hard
-  cap 2,400 chars on a line boundary with a `[+N more; use rg/read_file]` tail when
-  clipped; per user turn — 7,200 chars across all calls, then no more injection until the
-  next turn; a block with zero new hits is omitted. Fixed ceiling (no scaling with the
-  context window). Session dedupe — per-conversation seen set (path -> line numbers, plus
-  each file's mtime), invalidated when write_file/edit_file touches the file, expiring
-  after 10 user turns or on history compaction; dedupe at injection time only, past tool
-  results are never rewritten (KV-cache safety). Search flags: `rg -n -H --no-heading -S -F
-  -m 3 -M 160 --max-columns-preview --max-filesize 256K -g '!.git' -g '!node_modules'
-  -g '!*.lock' -g '!.ssh' -g '!.env*'` (plus `--max-depth 6 -j 2` for PRoot), `grep -rIn`
-  fallback. Block format: a `[workspace retrieval: N matches for "..."]` header then
+- **Budget (decided 2026-12-19 — Gemini's numbers nudged up a notch, operator: not too
+  conservative, not too much):** per call — up to 6 files (ranked by distinct-term hits;
+  excess dropped whole), 3 matching lines per file (`-m 3`), no context lines, lines
+  clipped at 200 chars, files over 512 KB skipped, hard cap 3,200 chars on a line
+  boundary with a `[+N more; use rg/read_file]` tail when clipped; per user turn — 10,000
+  chars across all calls, then no more injection until the next turn; a block with zero
+  new hits is omitted. Fixed ceiling (no scaling with the context window). Session dedupe
+  — per-conversation seen set (path -> line numbers, plus each file's mtime), invalidated
+  when write_file/edit_file touches the file, expiring after 10 user turns or on history
+  compaction; dedupe at injection time only, past tool results are never rewritten
+  (KV-cache safety). Search flags: `rg -n -H --no-heading -S -F -m 3 -M 200
+  --max-columns-preview --max-filesize 512K -g '!.git' -g '!node_modules' -g '!*.lock'
+  -g '!.ssh' -g '!.env*'` (plus `--max-depth 6 -j 2` for PRoot), `grep -rIn` fallback.
+  Block format: a `[workspace retrieval: N matches for "..."]` header then
   `path:line: text` lines. If it feels noisy, tune in this order: query filtering and the
-  DF guard (25 -> 15 files), then require 2 distinct query terms per file when the query
-  has 3+ terms, then trim the caps.
+  DF guard (30 -> 20 files), then require 2 distinct query terms per file when the query
+  has 3+ terms, then trim the caps (files 6 -> 4, per-call 3,200 -> 2,400).
 - **Slices (decided 2026-12-19):** (1) the per-workspace switch + plumbing — column,
   migration, domain field, repository setter, WorkspaceDetailPage toggle; (2) the
   retrieval behavior — query building, search, dedupe, budget, delivery, log.
