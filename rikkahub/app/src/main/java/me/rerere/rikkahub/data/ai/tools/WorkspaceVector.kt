@@ -191,7 +191,10 @@ internal object WorkspaceVector {
             timeoutMillis = LIST_TIMEOUT_MS,
         )
         val files = LinkedHashMap<String, ListedFile>()
+        var lines = 0
         for (line in result.stdout.lineSequence()) {
+            if (line.isBlank()) continue
+            lines++
             val first = line.indexOf(' ')
             if (first <= 0) continue
             val second = line.indexOf(' ', first + 1)
@@ -203,6 +206,12 @@ internal object WorkspaceVector {
             if (size <= 0 || size > MAX_FILE_BYTES) continue
             files[path] = ListedFile(path, size, mtimeSec * 1000L)
         }
+        Log.i(
+            TAG,
+            "list: exit=${result.exitCode} timedOut=${result.timedOut} truncated=${result.truncated} " +
+                "stdout=${result.stdout.length}ch lines=$lines parsed=${files.size} " +
+                "stderr=\"${result.stderr.take(200).replace('\n', ' ').trim()}\" ($workspaceId)",
+        )
         return files.values.toList()
     }
 
