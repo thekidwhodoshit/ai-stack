@@ -24,6 +24,7 @@ import org.searchmob.engine.adapters.MwmblAdapter
 import org.searchmob.engine.adapters.ParallelAdapter
 import org.searchmob.engine.adapters.WibyAdapter
 import org.searchmob.engine.adapters.WikipediaAdapter
+import org.searchmob.engine.adapters.YouComAdapter
 import org.searchmob.engine.aggregate.EngineStatus
 import org.searchmob.engine.bang.Bangs
 import org.searchmob.engine.http.HttpClientFactory
@@ -72,6 +73,7 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
         GoogleNewsAdapter(),
         HackerNewsAdapter(),
         WibyAdapter(),
+        YouComAdapter(),
     )
 
     /** The engines the SearchMob settings page offers a toggle per engine for. */

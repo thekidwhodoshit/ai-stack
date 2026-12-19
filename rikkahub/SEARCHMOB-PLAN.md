@@ -244,3 +244,24 @@ AIStack adapters that declare `supportsSiteOperators = false` (HackerNews, Wiby)
 `query.unscopedTerms` as that contract says, so a vertical's site: clause doesn't reach
 them as literal text. Keenable/Parallel/Google News keep the scoped terms (they claim
 site: support).
+
+## STATUS 2026-12-19 — You.com keyless MCP added as the eleventh engine (in source, not built)
+
+Operator-supplied details (Gemini): the ongoing keyless allowance lives only on
+`https://api.you.com/mcp/free` (100 queries/day, shared with you-extract); it is stateless
+Streamable HTTP (no handshake needed), reply is `application/json` or `text/event-stream`,
+payload in `result.structuredContent` with the `result.content[0].text` JSON string as
+fallback. Probed from the workspace: `initialize` and `tools/list` answered 200 (SSE;
+server You.com 4.3.0), `you-search` input `{query, count(1-100, default 30), freshness,
+highlights}`, output `{metadata, results:{web[], news[], knowledge[]}}` — web rows carry
+`url, title, description, snippets[], page_age, ...`. Both `you-search` calls then came
+back `isError: true` "Rate limited by You.com API" from this egress IP, so the success
+path is written from the schema, not a live sample; the device network has to verify.
+
+`YouComAdapter` in the vendored module (marked AIStack addition, id `youcom`, display
+"You.com"): one JSON-RPC `tools/call` for `you-search` (count 10, `query.terms`), parses
+the JSON or SSE reply, reads `results.web` + `results.news`, snippet from joined
+`snippets` or `description`, `page_age` parsed as ISO instant or YYYY-MM-DD, and throws
+on `isError`/JSON-RPC error so a rate limit shows as `FAILED` in the engine status.
+Registered in SearchMobService's engines list; the settings toggles pick it up from
+`engineChoices` automatically.
