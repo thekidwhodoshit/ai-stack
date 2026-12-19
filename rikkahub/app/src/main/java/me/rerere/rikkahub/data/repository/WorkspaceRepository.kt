@@ -171,6 +171,11 @@ class WorkspaceRepository(
         dao.setRetrievalEnabled(id, enabled, System.currentTimeMillis())
     }
 
+    /** 每个工作区的向量检索嵌入模型 (Model.id 字符串); null = 只有关键词预步骤。 */
+    suspend fun setRetrievalEmbeddingModel(id: String, modelId: String?) {
+        dao.setRetrievalEmbeddingModel(id, modelId, System.currentTimeMillis())
+    }
+
     /**
      * 保存共享存储挂载列表, 路径规范化后按路径去重; 只对下次执行的命令和新开的终端生效。
      * 新加入的路径必须是可访问的目录, 已保存的路径不再校验, 这样 SD 卡拔出后仍能删除或修改其他条目。

@@ -278,3 +278,13 @@ block; anything unavailable falls back to keyword-only. The keyword budget is un
 - **Slices:** (1) per-workspace embedding-model column + Migration_36_37 + picker in the
   Workspace Retrieval card; (2) chunker + manifest + embed/store + background build; (3) query
   embed (cache/single-flight/timeout) + scoring + blend/render + range dedupe + Diagnostics.
+- **No provider-limit handling (operator, 2026-12-19):** no backoff on 429/5xx, no batch
+  halving on 400/413, no metered-data pause — if an embedding call fails it logs in Diagnostics
+  and that pre-step falls back to keyword-only; "no harm".
+
+*(BUILT-READY 2026-12-19, vector slice 1 in source: `WorkspaceEntity.retrieval_embedding_model`
+(TEXT, null = keyword-only), AppDatabase 37 with a manual `Migration_36_37` (36.json is not in
+the repo), DAO/repository/VM setters, and an "Embedding model" row in the Workspace Retrieval
+card using the existing `ModelSelector` filtered to `ModelType.EMBEDDING` with clear = None.
+The two new strings have all eight translations. Nothing reads the column yet — slice 2 is
+the chunker/store/build.)*

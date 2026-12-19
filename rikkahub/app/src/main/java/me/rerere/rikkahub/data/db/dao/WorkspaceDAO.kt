@@ -30,6 +30,9 @@ interface WorkspaceDAO {
     @Query("UPDATE workspaces SET retrieval_enabled = :enabled, updated_at = :updatedAt WHERE id = :id")
     suspend fun setRetrievalEnabled(id: String, enabled: Boolean, updatedAt: Long): Int
 
+    @Query("UPDATE workspaces SET retrieval_embedding_model = :modelId, updated_at = :updatedAt WHERE id = :id")
+    suspend fun setRetrievalEmbeddingModel(id: String, modelId: String?, updatedAt: Long): Int
+
     @Query("DELETE FROM workspaces WHERE id = :id")
     suspend fun deleteById(id: String): Int
 }

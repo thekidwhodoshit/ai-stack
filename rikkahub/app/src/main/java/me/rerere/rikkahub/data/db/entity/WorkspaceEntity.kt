@@ -55,6 +55,9 @@ data class WorkspaceEntity(
     // 参数在该工作区文件里做关键词检索, 把命中行附在工具结果前; 默认关闭
     @ColumnInfo("retrieval_enabled", defaultValue = "0")
     val retrievalEnabled: Boolean = false,
+    // 向量检索用的嵌入模型 (Model.id 的字符串, 在该工作区的 Retrieval 卡片里选择); null = 只有关键词
+    @ColumnInfo("retrieval_embedding_model")
+    val retrievalEmbeddingModel: String? = null,
 ) {
     fun isSsh(): Boolean = type == WorkspaceType.SSH.name
 

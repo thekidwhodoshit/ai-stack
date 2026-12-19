@@ -1253,6 +1253,8 @@
   <string name="workspace_detail_retrieval">Workspace Retrieval</string>
   <string name="workspace_detail_retrieval_switch">Retrieve before tool calls</string>
   <string name="workspace_detail_retrieval_desc">Before each workspace tool call, search this workspace\'s files for the user\'s words and add the matching lines to the tool result (keyword search, works over PRoot and SSH)</string>
+  <string name="workspace_detail_retrieval_embedding">Embedding model</string>
+  <string name="workspace_detail_retrieval_embedding_desc">Semantic recall for this workspace; none = keyword search only</string>
   <string name="workspace_detail_tool_approval">Tool Approval</string>
   <string name="workspace_detail_tool_approval_desc">When enabled, user confirmation is required before AI calls this tool</string>
   <string name="workspace_detail_tool_list_files">List Files</string>

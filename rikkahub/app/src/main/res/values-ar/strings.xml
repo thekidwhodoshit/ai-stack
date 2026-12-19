@@ -2038,4 +2038,6 @@
   <string name="workspace_detail_retrieval">البحث في مساحة العمل</string>
   <string name="workspace_detail_retrieval_switch">البحث قبل استدعاءات الأدوات</string>
   <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
+  <string name="workspace_detail_retrieval_embedding">نموذج التضمين</string>
+  <string name="workspace_detail_retrieval_embedding_desc">بحث دلالي لمساحة العمل هذه؛ بدون اختيار يبقى البحث بالكلمات المفتاحية فقط</string>
 </resources>

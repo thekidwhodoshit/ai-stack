@@ -2040,4 +2040,6 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="workspace_detail_retrieval">工作区检索</string>
   <string name="workspace_detail_retrieval_switch">每次工具调用前检索</string>
   <string name="workspace_detail_retrieval_desc">每次调用工作区工具前，用用户的话在该工作区的文件里做关键词检索，并把匹配行附在工具结果前（关键词搜索，PRoot 与 SSH 均可用）</string>
+  <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
+  <string name="workspace_detail_retrieval_embedding_desc">该工作区的语义召回；不选则只用关键词检索</string>
 </resources>

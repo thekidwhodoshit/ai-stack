@@ -2040,4 +2040,6 @@
   <string name="workspace_detail_retrieval">Поиск по рабочему пространству</string>
   <string name="workspace_detail_retrieval_switch">Поиск перед вызовом инструментов</string>
   <string name="workspace_detail_retrieval_desc">Перед каждым вызовом инструмента рабочего пространства искать по его файлам слова пользователя и добавлять найденные строки к результату инструмента (поиск по ключевым словам, работает в PRoot и SSH)</string>
+  <string name="workspace_detail_retrieval_embedding">Модель эмбеддингов</string>
+  <string name="workspace_detail_retrieval_embedding_desc">Семантический поиск по этому рабочему пространству; без выбора — только поиск по ключевым словам</string>
 </resources>

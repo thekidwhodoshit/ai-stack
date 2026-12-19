@@ -2038,4 +2038,6 @@
   <string name="workspace_detail_retrieval">ค้นหาในเวิร์กสเปซ</string>
   <string name="workspace_detail_retrieval_switch">ค้นหาก่อนเรียกเครื่องมือ</string>
   <string name="workspace_detail_retrieval_desc">ก่อนเรียกเครื่องมือของเวิร์กสเปซทุกครั้ง ให้ค้นหาไฟล์ในเวิร์กสเปซนี้ด้วยคำของผู้ใช้ แล้วแนบบรรทัดที่ตรงกันไว้ในผลลัพธ์ของเครื่องมือ (ค้นหาแบบคำสำคัญ ใช้ได้ทั้ง PRoot และ SSH)</string>
+  <string name="workspace_detail_retrieval_embedding">โมเดล embedding</string>
+  <string name="workspace_detail_retrieval_embedding_desc">การค้นหาเชิงความหมายสำหรับเวิร์กสเปซนี้ หากไม่เลือกจะใช้การค้นหาแบบคำสำคัญเท่านั้น</string>
 </resources>
