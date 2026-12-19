@@ -1,18 +1,18 @@
 # aistack
 
-- run: 50426677207, attempt 1
-- at: 2026-12-19T01:51:28Z
-- commit: f39e06ebfcf26d0ac1511eccb3197c5a7cf200c9
-- result: success
+- run: 50432774488, attempt 1
+- at: 2026-12-19T02:40:13Z
+- commit: e074accb20fd9c775ee4be0013e580b5dec5f909
+- result: failure
 
 ## resolve
 
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 457
-version name: 3.4.0-457
-release tag:  aistack/457
+version code: 461
+version name: 3.4.0-461
+release tag:  aistack/461
 ```
 
 ## signing
@@ -30,406 +30,347 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
-> Task :oauth:mapReleaseSourceSetPaths
-> Task :mediagen:compileReleaseLibraryResources FROM-CACHE
-> Task :oauth:compileReleaseLibraryResources FROM-CACHE
-> Task :search:mapReleaseSourceSetPaths
-> Task :searchmob:mapReleaseSourceSetPaths
-> Task :searchmob:compileReleaseLibraryResources FROM-CACHE
-> Task :search:compileReleaseLibraryResources FROM-CACHE
-> Task :speech:mapReleaseSourceSetPaths
-> Task :terminal:mapReleaseSourceSetPaths
-> Task :speech:compileReleaseLibraryResources FROM-CACHE
-> Task :terminal:compileReleaseLibraryResources FROM-CACHE
-> Task :ui:mapReleaseSourceSetPaths
-> Task :workspace:mapReleaseSourceSetPaths
-> Task :ui:compileReleaseLibraryResources FROM-CACHE
-> Task :workspace:compileReleaseLibraryResources FROM-CACHE
-> Task :document:bundleLibRuntimeToJarRelease
-> Task :common:bundleLibRuntimeToJarRelease
-> Task :material3:bundleLibRuntimeToJarRelease
-> Task :oauth:bundleLibRuntimeToJarRelease
-> Task :mediagen:bundleLibRuntimeToJarRelease
-> Task :terminal:bundleLibRuntimeToJarRelease
-> Task :speech:bundleLibRuntimeToJarRelease
-> Task :workspace:bundleLibRuntimeToJarRelease
-> Task :ui:bundleLibRuntimeToJarRelease
-> Task :app:extractProguardFiles
-> Task :common:processReleaseJavaRes
-> Task :ai:processReleaseJavaRes
-> Task :material3:processReleaseJavaRes
-> Task :document:processReleaseJavaRes
-> Task :oauth:processReleaseJavaRes
-> Task :mediagen:processReleaseJavaRes
-> Task :terminal:processReleaseJavaRes NO-SOURCE
-> Task :speech:processReleaseJavaRes
-> Task :workspace:processReleaseJavaRes
-> Task :ui:processReleaseJavaRes
-> Task :ai:generateReleaseAssets UP-TO-DATE
 
-> Task :web:buildWebUi
-[33mapp/components/ui/select.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+Welcome to Gradle 9.6.0!
 
-> Task :ai:mergeReleaseAssets
-> Task :app:generateGithubReleaseAssets UP-TO-DATE
-> Task :common:generateReleaseAssets UP-TO-DATE
-> Task :common:mergeReleaseAssets
-> Task :document:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
-> Task :material3:generateReleaseAssets UP-TO-DATE
-> Task :material3:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
-> Task :mediagen:mergeReleaseAssets
-> Task :app:mergeGithubReleaseStartupProfile
-> Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :search:generateReleaseAssets UP-TO-DATE
-> Task :search:mergeReleaseAssets
-> Task :searchmob:generateReleaseAssets UP-TO-DATE
-> Task :oauth:mergeReleaseAssets
-> Task :speech:generateReleaseAssets UP-TO-DATE
-> Task :searchmob:mergeReleaseAssets
-> Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :speech:mergeReleaseAssets
-> Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
-> Task :web:generateReleaseAssets UP-TO-DATE
-> Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :workspace:mergeReleaseAssets
-> Task :ui:mergeReleaseAssets
-> Task :ai:extractProguardFiles
-> Task :common:extractProguardFiles
-> Task :common:createFullJarRelease
-> Task :common:prepareLintJarForPublish
-> Task :common:checkReleaseAarMetadata
-> Task :common:extractDeepLinksForAarRelease FROM-CACHE
-> Task :common:extractReleaseAnnotations FROM-CACHE
-> Task :common:mergeReleaseConsumerProguardFiles
-> Task :common:generateReleaseLintModel
-> Task :common:mergeReleaseJavaResource
-> Task :common:syncReleaseLibJars FROM-CACHE
-> Task :common:bundleReleaseLocalLintAar
-> Task :common:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease FROM-CACHE
-> Task :ai:generateReleaseLintVitalModel
-> Task :ai:prepareLintJarForPublish
-> Task :ai:generateReleaseLintModel
-> Task :document:createFullJarRelease
-> Task :document:extractProguardFiles
-> Task :ai:createFullJarRelease
-> Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :document:generateReleaseLintModel
-> Task :material3:prepareLintJarForPublish
-> Task :mediagen:createFullJarRelease
-> Task :mediagen:extractProguardFiles
-> Task :material3:generateReleaseLintModel
-> Task :mediagen:prepareLintJarForPublish
-> Task :mediagen:generateReleaseLintModel
-> Task :oauth:createFullJarRelease
-> Task :oauth:extractProguardFiles
-> Task :oauth:prepareLintJarForPublish
-> Task :search:extractProguardFiles
-> Task :searchmob:extractProguardFiles
-> Task :searchmob:prepareLintJarForPublish
-> Task :search:prepareLintJarForPublish
-> Task :speech:createFullJarRelease
-> Task :speech:extractProguardFiles
-> Task :oauth:generateReleaseLintModel
-> Task :speech:prepareLintJarForPublish
-> Task :terminal:createFullJarRelease
-> Task :terminal:extractProguardFiles
-> Task :terminal:generateReleaseLintModel
-> Task :terminal:prepareLintJarForPublish
-> Task :ui:createFullJarRelease
-> Task :ui:extractProguardFiles
-> Task :speech:generateReleaseLintModel
-> Task :ui:prepareLintJarForPublish
-> Task :web:prepareLintJarForPublish
-> Task :workspace:createFullJarRelease
-> Task :workspace:extractProguardFiles
-> Task :workspace:generateReleaseLintModel
-> Task :workspace:prepareLintJarForPublish
-> Task :search:checkReleaseAarMetadata
-> Task :search:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ai:checkReleaseAarMetadata
-> Task :ai:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ai:extractReleaseAnnotations FROM-CACHE
-> Task :ai:mergeReleaseConsumerProguardFiles
-> Task :ai:mergeReleaseJavaResource
-> Task :ai:syncReleaseLibJars FROM-CACHE
-> Task :ai:bundleReleaseLocalLintAar
-> Task :ui:generateReleaseLintModel
-> Task :document:checkReleaseAarMetadata
-> Task :document:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:extractReleaseAnnotations FROM-CACHE
-> Task :document:mergeReleaseConsumerProguardFiles
-> Task :speech:checkReleaseAarMetadata
-> Task :speech:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:mergeReleaseJavaResource
-> Task :speech:extractReleaseAnnotations FROM-CACHE
-> Task :speech:mergeReleaseConsumerProguardFiles
-> Task :document:syncReleaseLibJars FROM-CACHE
-> Task :speech:mergeReleaseJavaResource
-> Task :document:bundleReleaseLocalLintAar
-> Task :speech:syncReleaseLibJars FROM-CACHE
-> Task :speech:bundleReleaseLocalLintAar
-> Task :mediagen:checkReleaseAarMetadata
-> Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
-> Task :mediagen:extractReleaseAnnotations FROM-CACHE
-> Task :mediagen:mergeReleaseConsumerProguardFiles
-> Task :mediagen:mergeReleaseJavaResource
-> Task :material3:checkReleaseAarMetadata
-> Task :material3:extractDeepLinksForAarRelease FROM-CACHE
-> Task :mediagen:syncReleaseLibJars FROM-CACHE
-> Task :material3:extractReleaseAnnotations FROM-CACHE
-> Task :material3:mergeReleaseConsumerProguardFiles
-> Task :mediagen:bundleReleaseLocalLintAar
-> Task :material3:mergeReleaseJavaResource
-> Task :material3:syncReleaseLibJars FROM-CACHE
-> Task :material3:bundleReleaseLocalLintAar
-> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:extractReleaseAnnotations FROM-CACHE
-> Task :ui:mergeReleaseConsumerProguardFiles
-> Task :ui:mergeReleaseJavaResource
-> Task :ui:checkReleaseAarMetadata
-> Task :ui:syncReleaseLibJars FROM-CACHE
-> Task :workspace:checkReleaseAarMetadata
-> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:bundleReleaseLocalLintAar
-> Task :workspace:extractReleaseAnnotations FROM-CACHE
-> Task :workspace:mergeReleaseConsumerProguardFiles
-> Task :workspace:mergeReleaseJavaResource
-> Task :terminal:checkReleaseAarMetadata
-> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
-> Task :workspace:syncReleaseLibJars FROM-CACHE
-> Task :terminal:extractReleaseAnnotations FROM-CACHE
-> Task :workspace:bundleReleaseLocalLintAar
-> Task :terminal:mergeReleaseConsumerProguardFiles
-> Task :terminal:mergeReleaseJavaResource
-> Task :oauth:checkReleaseAarMetadata
-> Task :terminal:syncReleaseLibJars FROM-CACHE
-> Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
-> Task :terminal:bundleReleaseLocalLintAar
-> Task :oauth:extractReleaseAnnotations FROM-CACHE
-> Task :oauth:mergeReleaseConsumerProguardFiles
-> Task :oauth:mergeReleaseJavaResource
-> Task :searchmob:checkReleaseAarMetadata
-> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:syncReleaseLibJars FROM-CACHE
-> Task :oauth:bundleReleaseLocalLintAar
-> Task :searchmob:extractReleaseAnnotations
-> Task :ai:writeReleaseLintModelMetadata
-> Task :common:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:writeReleaseLintModelMetadata
-> Task :material3:writeReleaseLintModelMetadata
-> Task :material3:lintVitalAnalyzeRelease FROM-CACHE
-> Task :mediagen:writeReleaseLintModelMetadata
-> Task :oauth:lintVitalAnalyzeRelease FROM-CACHE
-> Task :oauth:writeReleaseLintModelMetadata
-> Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
-> Task :searchmob:writeReleaseLintModelMetadata
-> Task :search:writeReleaseLintModelMetadata
-> Task :speech:writeReleaseLintModelMetadata
-> Task :terminal:lintVitalAnalyzeRelease FROM-CACHE
-> Task :speech:lintVitalAnalyzeRelease FROM-CACHE
-> Task :terminal:writeReleaseLintModelMetadata
-> Task :ui:writeReleaseLintModelMetadata
-> Task :ui:lintVitalAnalyzeRelease FROM-CACHE
-> Task :workspace:writeReleaseLintModelMetadata
-> Task :workspace:lintVitalAnalyzeRelease FROM-CACHE
-> Task :common:generateReleaseLintVitalModel
-> Task :document:generateReleaseLintVitalModel
-> Task :material3:generateReleaseLintVitalModel
-> Task :oauth:generateReleaseLintVitalModel
-> Task :mediagen:generateReleaseLintVitalModel
-> Task :terminal:generateReleaseLintVitalModel
-> Task :speech:generateReleaseLintVitalModel
-> Task :workspace:generateReleaseLintVitalModel
-> Task :ui:generateReleaseLintVitalModel
-> Task :app:validateSigningGithubRelease
-> Task :app:writeGithubReleaseAppMetadata
-> Task :app:writeGithubReleaseSigningConfigVersions
-> Task :app:collectGithubReleaseDependencies
-> Task :app:sdkGithubReleaseDependencyData
+Here are the highlights of this release:
+ - Improved Configuration Cache hit rates
+ - Additional CLI rendering options
+ - Important project hierarchy lookup deprecations
 
-> Task :web:buildWebUi
-[32m✓[39m 2468 modules transformed.
-rendering chunks...
-computing gzip size...
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size4-Regular-Dl5lxZxV.woff2        [39m[1m[2m    4.93 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size2-Regular-Dy4dx90m.woff2        [39m[1m[2m    5.21 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size1-Regular-mCD8mA8B.woff2        [39m[1m[2m    5.47 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Regular-Di6jR-x-.woff2  [39m[1m[2m    6.91 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Bold-Dq_IR9rO.woff2     [39m[1m[2m    6.91 kB[22m[1m[22m
-[2mbuild/client/[22m[32m.vite/manifest.json                              [39m[1m[2m    8.95 kB[22m[1m[22m[2m │ gzip:   1.17 kB[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Regular-CTYiF6lA.woff2      [39m[1m[2m   11.32 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-BoldItalic-CZnvNsCZ.woff2      [39m[1m[2m   16.40 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-Italic-t53AETM-.woff2          [39m[1m[2m   16.44 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-BoldItalic-DxDJ3AOS.woff2      [39m[1m[2m   16.78 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Italic-NWA7e6Wa.woff2          [39m[1m[2m   16.99 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Bold-Cx986IdX.woff2            [39m[1m[2m   25.32 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Regular-B22Nviop.woff2         [39m[1m[2m   26.27 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_AMS-Regular-BQhdFMY1.woff2          [39m[1m[2m   28.08 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[35mmermaid-GHXKKRXX-oxd61a_B.css             [39m[1m[2m   44.67 kB[22m[1m[22m[2m │ gzip:  10.51 kB[22m
-[2mbuild/client/[22m[2massets/[22m[35mroot-C6ST7jYf.css                         [39m[1m[2m  116.59 kB[22m[1m[22m[2m │ gzip:  18.38 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mhome-DqnL44kG.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mc._id-DqnL44kG.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-CazFneXM.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mroot-DA0kPhXp.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36minput-91se3s8T.js                         [39m[1m[2m  174.80 kB[22m[1m[22m[2m │ gzip:  56.00 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-euOzniLJ.js              [39m[1m[33m1,354.06 kB[39m[22m[2m │ gzip: 413.62 kB[22m
-[32m✓ built in 17.72s[39m
-[33m
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
-transforming...
-[33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
-[32m✓[39m 32 modules transformed.
-rendering chunks...
-[2mbuild/server/[22m[32m.vite/manifest.json               [39m[1m[2m  0.23 kB[22m[1m[22m
-[2mbuild/server/[22m[2massets/[22m[35mserver-build-C6ST7jYf.css  [39m[1m[2m116.59 kB[22m[1m[22m
-[2mbuild/server/[22m[36mindex.js                          [39m[1m[2m 60.43 kB[22m[1m[22m
+For more details see https://docs.gradle.org/9.6.0/release-notes.html
 
-[32m✓[39m 1 asset cleaned from React Router server build.
-[2mbuild/server/assets/server-build-C6ST7jYf.css[22m
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: :app:assembleGithubRelease
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:compileKotlin
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:classes
+> Task :build-logic:jar
 
-SPA Mode: Generated [1mbuild/client/index.html[22m
-Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 1.37s[39m
-📦 Starting build output copy...
-   Source: ./build/client
-   Target: ../web/src/main/resources/static
-🧹 Cleaned target directory
-✅ Build output copied successfully!
+> Configure project :app
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:124:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
 
-> Task :web:preBuild
-> Task :web:preReleaseBuild
-> Task :web:generateReleaseResources FROM-CACHE
-> Task :web:processReleaseNavigationResources FROM-CACHE
-> Task :web:mergeReleaseJniLibFolders
-> Task :web:javaPreCompileRelease FROM-CACHE
-> Task :web:packageReleaseResources FROM-CACHE
-> Task :web:extractReleaseSupportedLocales FROM-CACHE
-> Task :web:parseReleaseLocalResources FROM-CACHE
-> Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
-> Task :web:copyReleaseJniLibsProjectOnly
-> Task :web:generateReleaseRFile FROM-CACHE
-> Task :web:compileReleaseKotlin FROM-CACHE
-> Task :web:compileReleaseJavaWithJavac NO-SOURCE
-> Task :web:mergeReleaseGeneratedProguardFiles
-> Task :web:exportReleaseConsumerProguardFiles
-> Task :app:processGithubReleaseNavigationResources
-> Task :web:bundleLibCompileToJarRelease
-> Task :web:prepareReleaseArtProfile
-> Task :app:mergeGithubReleaseNativeLibs
-> Task :app:mergeGithubReleaseArtProfile
-> Task :web:writeReleaseAarMetadata
-> Task :app:packageGithubReleaseResources
-> Task :app:stripGithubReleaseDebugSymbols
-> Task :app:extractGithubReleaseNativeSymbolTables FROM-CACHE
-> Task :app:checkGithubReleaseAarMetadata
-> Task :app:compileGithubReleaseNavigationResources FROM-CACHE
-> Task :app:parseGithubReleaseLocalResources
-> Task :app:generateGithubReleaseRFile
-> Task :web:extractDeepLinksRelease FROM-CACHE
-> Task :web:processReleaseManifest FROM-CACHE
-> Task :app:mergeGithubReleaseNativeDebugMetadata
-> Task :web:mapReleaseSourceSetPaths
-> Task :web:compileReleaseLibraryResources FROM-CACHE
-> Task :web:bundleLibRuntimeToJarRelease
-> Task :web:processReleaseJavaRes
-> Task :web:mergeReleaseAssets
-> Task :app:mergeGithubReleaseAssets
-> Task :app:compressGithubReleaseAssets FROM-CACHE
-> Task :web:createFullJarRelease
-> Task :web:extractProguardFiles
-> Task :web:generateReleaseLintModel
-> Task :web:checkReleaseAarMetadata
-> Task :web:extractDeepLinksForAarRelease FROM-CACHE
-> Task :web:extractReleaseAnnotations FROM-CACHE
-> Task :web:mergeReleaseConsumerProguardFiles
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
-> Task :app:processGithubReleaseManifestForPackage
-> Task :web:mergeReleaseJavaResource
-> Task :web:lintVitalAnalyzeRelease FROM-CACHE
-> Task :web:writeReleaseLintModelMetadata
-> Task :web:syncReleaseLibJars FROM-CACHE
-> Task :web:generateReleaseLintVitalModel
-> Task :web:bundleReleaseLocalLintAar
-> Task :searchmob:compileReleaseKotlin
-> Task :app:mergeGithubReleaseResources
-> Task :app:processGithubReleaseResources
-> Task :searchmob:compileReleaseJavaWithJavac NO-SOURCE
-> Task :searchmob:mergeReleaseGeneratedProguardFiles
-> Task :searchmob:exportReleaseConsumerProguardFiles
-> Task :searchmob:processReleaseJavaRes
-> Task :searchmob:bundleLibCompileToJarRelease
-> Task :searchmob:mergeReleaseConsumerProguardFiles
-> Task :searchmob:bundleLibRuntimeToJarRelease
-> Task :searchmob:generateReleaseLintModel
-> Task :searchmob:createFullJarRelease
-> Task :searchmob:mergeReleaseJavaResource
-> Task :search:extractReleaseAnnotations
-> Task :searchmob:syncReleaseLibJars
-> Task :searchmob:bundleReleaseLocalLintAar
-> Task :searchmob:generateReleaseLintVitalModel
-> Task :search:compileReleaseKotlin
-> Task :search:compileReleaseJavaWithJavac NO-SOURCE
-> Task :search:mergeReleaseGeneratedProguardFiles
-> Task :search:processReleaseJavaRes
-> Task :search:exportReleaseConsumerProguardFiles
-> Task :search:bundleLibCompileToJarRelease
-> Task :search:bundleLibRuntimeToJarRelease
-> Task :search:createFullJarRelease
-> Task :search:mergeReleaseConsumerProguardFiles
-> Task :search:generateReleaseLintModel
-> Task :search:mergeReleaseJavaResource
-> Task :search:syncReleaseLibJars
-> Task :search:bundleReleaseLocalLintAar
-> Task :search:generateReleaseLintVitalModel
-> Task :searchmob:lintVitalAnalyzeRelease
-> Task :search:lintVitalAnalyzeRelease
-> Task :app:kspGithubReleaseKotlin
-> Task :app:compileGithubReleaseKotlin
-> Task :app:processGithubReleaseJavaRes
-> Task :app:mergeGithubReleaseJavaResource
-> Task :app:compileGithubReleaseJavaWithJavac
-> Task :app:mergeGithubReleaseGeneratedProguardFiles
-> Task :app:generateGithubReleaseLintVitalReportModel
-> Task :app:expandGithubReleaseArtProfileWildcards
-> Task :app:produceGithubReleaseComposeMapping
-> Task :app:reportGithubReleaseComposeMappingErrors
-> Task :app:lintVitalAnalyzeGithubRelease
-> Task :app:minifyGithubReleaseWithR8
-> Task :app:lintVitalReportGithubRelease
-> Task :app:lintVitalGithubRelease
-> Task :app:convertShrunkResourcesToBinaryGithubRelease
-> Task :app:optimizeGithubReleaseResources
-> Task :app:mergeGithubReleaseComposeMapping
-> Task :app:compileGithubReleaseArtProfile
-> Task :app:packageGithubRelease
-> Task :app:assembleGithubRelease
-> Task :app:createGithubReleaseApkListingFileRedirect
-> Task :app:uploadCrashlyticsMappingFileGithubRelease
+> Configure project :material3
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/build.gradle.kts:9:20: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
 
-BUILD SUCCESSFUL in 10m 29s
-552 actionable tasks: 354 executed, 198 from cache
-Configuration cache entry stored.
+> Configure project :terminal
+Checking the license for package NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/licenses
+License for package NDK (Side by side) 28.2.13676358 accepted.
+Preparing "Install NDK (Side by side) 28.2.13676358 v.28.2.13676358".
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" ready.
+Installing NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/ndk/28.2.13676358
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" complete.
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" finished.
+
+1 problem was found storing the configuration cache.
+- Task `:app:mergeGithubReleaseNativeLibs` of type `com.android.build.gradle.internal.tasks.MergeNativeLibsTask`: error writing value of type 'org.gradle.api.internal.artifacts.configurations.ResolutionBackedFileCollection'
+
+See the complete report at file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/configuration-cache/3tx07ioewzp4kcrnbrozkcyw7/4w60pmgedyid5g1yysmjf8yky/configuration-cache-report.html
+
+[Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Configuration cache state could not be cached: field `collection` of `org.gradle.internal.serialize.codecs.core.FilteredFileCollectionSpec` bean found in field `__externalLibNativeLibs__` of task `:app:mergeGithubReleaseNativeLibs` of type `com.android.build.gradle.internal.tasks.MergeNativeLibsTask`: error writing value of type 'org.gradle.api.internal.artifacts.configurations.ResolutionBackedFileCollection'
+> Could not resolve all files for configuration ':app:githubReleaseRuntimeClasspath'.
+   > Could not find org.apache.commons:commons-codec:1.23.0.
+     Searched in the following locations:
+       - https://dl.google.com/dl/android/maven2/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+       - https://repo.maven.apache.org/maven2/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+       - https://jitpack.io/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+       - file:/home/runner/.m2/repository/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+     Required by:
+         project ':app' > project ':search' > project ':searchmob'
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+* Exception is:
+org.gradle.internal.cc.base.exceptions.ConfigurationCacheError: Configuration cache state could not be cached: field `collection` of `org.gradle.internal.serialize.codecs.core.FilteredFileCollectionSpec` bean found in field `__externalLibNativeLibs__` of task `:app:mergeGithubReleaseNativeLibs` of type `com.android.build.gradle.internal.tasks.MergeNativeLibsTask`: error writing value of type 'org.gradle.api.internal.artifacts.configurations.ResolutionBackedFileCollection'
+	at org.gradle.internal.cc.impl.problems.ConfigurationCacheProblems.onError(ConfigurationCacheProblems.kt:176)
+	at org.gradle.internal.serialize.graph.AbstractIsolateContext.onError(Contexts.kt:397)
+	at org.gradle.internal.serialize.graph.BeanPropertyExtensionsKt.writePropertyValue(BeanPropertyExtensions.kt:36)
+	at org.gradle.internal.serialize.beans.services.BeanPropertyWriter.writeStateOf(BeanPropertyWriter.kt:54)
+	at org.gradle.internal.serialize.graph.CodecKt.encodeBean(Codec.kt:462)
+	at org.gradle.internal.serialize.graph.codecs.ValueObjectCodec.encode(ValueObjectCodec.kt:30)
+	at org.gradle.internal.serialize.graph.codecs.ValueObjectCodec.encode(ValueObjectCodec.kt:27)
+	at org.gradle.internal.serialize.graph.codecs.BindingsBackedCodec.encode(BindingsBackedCodec.kt:66)
+	at org.gradle.internal.serialize.graph.DefaultWriteContext.write(Contexts.kt:111)
+	at org.gradle.internal.serialize.graph.CombinatorsKt.writeCollection(Combinators.kt:184)
+	at org.gradle.internal.serialize.codecs.core.FileCollectionCodec.encodeViaCollectingVisitor(FileCollectionCodec.kt:81)
+	at org.gradle.internal.serialize.codecs.core.FileCollectionCodec.encodeContents(FileCollectionCodec.kt:73)
+	at org.gradle.internal.serialize.codecs.core.ConfigurableFileCollectionCodec.encode(ConfigurableFileCollectionCodec.kt:40)
+	at org.gradle.internal.serialize.codecs.core.ConfigurableFileCollectionCodec.encode(ConfigurableFileCollectionCodec.kt:31)
+	at org.gradle.internal.serialize.graph.codecs.BindingsBackedCodec.encode(BindingsBackedCodec.kt:66)
+	at org.gradle.internal.serialize.graph.DefaultWriteContext.write(Contexts.kt:111)
+	at org.gradle.internal.serialize.graph.BeanPropertyExtensionsKt.writePropertyValue(BeanPropertyExtensions.kt:34)
+	at org.gradle.internal.serialize.beans.services.BeanPropertyWriter.writeStateOf(BeanPropertyWriter.kt:54)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodec$writeTask$3$2$1.invokeSuspend(TaskNodeCodec.kt:112)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodec$writeTask$3$2$1.invoke(TaskNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodec$writeTask$3$2$1.invoke(TaskNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodecKt.withTaskOf(TaskNodeCodec.kt:313)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodecKt.access$withTaskOf(TaskNodeCodec.kt:1)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodec.writeTask(TaskNodeCodec.kt:106)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodec.encode(TaskNodeCodec.kt:78)
+	at org.gradle.internal.serialize.codecs.core.TaskNodeCodec.encode(TaskNodeCodec.kt:72)
+	at org.gradle.internal.serialize.graph.codecs.BindingsBackedCodec.encode(BindingsBackedCodec.kt:66)
+	at org.gradle.internal.serialize.graph.DefaultWriteContext.write(Contexts.kt:111)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$writeGroupedNodes$1$1$1.invokeSuspend(WorkNodeCodec.kt:332)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$writeGroupedNodes$1$1$1.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$writeGroupedNodes$1$1$1.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2$1$1.invokeSuspend(WorkNodeCodec.kt:400)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2$1$1.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2$1$1.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.graph.RunningKt$runWriteOperation$1.invokeSuspend(Running.kt:43)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlin.coroutines.ContinuationKt.startCoroutine(Continuation.kt:115)
+	at org.gradle.internal.serialize.graph.RunningKt.runToCompletion(Running.kt:58)
+	at org.gradle.internal.serialize.graph.RunningKt.runWriteOperation(Running.kt:42)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2$1.accept(WorkNodeCodec.kt:399)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2$1.accept(WorkNodeCodec.kt:398)
+	at org.gradle.api.internal.project.DefaultProjectState.lambda$applyToMutableState$0(DefaultProjectState.java:226)
+	at org.gradle.api.internal.project.DefaultProjectState.lambda$fromMutableState$1(DefaultProjectState.java:233)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withReplacedLocks$4(DefaultWorkerLeaseService.java:450)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocks(DefaultWorkerLeaseService.java:372)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withReplacedLocks(DefaultWorkerLeaseService.java:449)
+	at org.gradle.api.internal.project.DefaultProjectState.runWithModelLock(DefaultProjectState.java:254)
+	at org.gradle.api.internal.project.DefaultProjectState.fromMutableState(DefaultProjectState.java:233)
+	at org.gradle.api.internal.project.DefaultProjectState.applyToMutableState(DefaultProjectState.java:225)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2.invokeSuspend(WorkNodeCodec.kt:398)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$safeRunnerFor$2.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$writeGroupedNodes$1.invokeSuspend(WorkNodeCodec.kt:331)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$writeGroupedNodes$1.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$writeGroupedNodes$1.invoke(WorkNodeCodec.kt)
+	at org.gradle.internal.serialize.graph.RunningKt$runWriteOperation$1.invokeSuspend(Running.kt:43)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlin.coroutines.ContinuationKt.startCoroutine(Continuation.kt:115)
+	at org.gradle.internal.serialize.graph.RunningKt.runToCompletion(Running.kt:58)
+	at org.gradle.internal.serialize.graph.RunningKt.runWriteOperation(Running.kt:42)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.writeGroupedNodes(WorkNodeCodec.kt:327)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.writeNodeBatchesInParallel$lambda$1$0$0(WorkNodeCodec.kt:248)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec$runBuildOperations$1$1.execute$lambda$1(WorkNodeCodec.kt:597)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodecKt$asBuildOperation$1.run(WorkNodeCodec.kt:640)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationExecutor.lambda$executeInParallel$0(DefaultBuildOperationExecutor.java:106)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.runOperation(DefaultBuildOperationQueue.java:405)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.doRunBatch(DefaultBuildOperationQueue.java:396)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue.withProjectLockChangePolicy(DefaultBuildOperationQueue.java:209)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue.access$800(DefaultBuildOperationQueue.java:38)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.executePendingWork(DefaultBuildOperationQueue.java:365)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.tryRunAsWorkerThread(DefaultWorkerLeaseService.java:143)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.lambda$runBatchWithLeaseRetry$1(DefaultBuildOperationQueue.java:340)
+	at org.gradle.internal.time.ExponentialBackoff.retryUntil(ExponentialBackoff.java:69)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.runBatchWithLeaseRetry(DefaultBuildOperationQueue.java:339)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.runBatch(DefaultBuildOperationQueue.java:325)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.lambda$runOperations$0(DefaultBuildOperationQueue.java:269)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.runOperations(DefaultBuildOperationQueue.java:266)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue$WorkerRunnable.access$000(DefaultBuildOperationQueue.java:245)
+	at org.gradle.internal.operations.DefaultBuildOperationQueue.waitForCompletion(DefaultBuildOperationQueue.java:146)
+	at org.gradle.internal.operations.DefaultBuildOperationExecutor.executeInParallel(DefaultBuildOperationExecutor.java:119)
+	at org.gradle.internal.operations.DefaultBuildOperationExecutor.runAllWithAccessToProjectState(DefaultBuildOperationExecutor.java:83)
+	at org.gradle.internal.operations.DefaultBuildOperationExecutor.runAllWithAccessToProjectState(DefaultBuildOperationExecutor.java:78)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.runBuildOperations$lambda$0(WorkNodeCodec.kt:588)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.handleBuildOperationExceptions(WorkNodeCodec.kt:286)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.runBuildOperations(WorkNodeCodec.kt:587)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.writeNodeBatchesInParallel(WorkNodeCodec.kt:243)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.writeNodes(WorkNodeCodec.kt:209)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.doWrite(WorkNodeCodec.kt:122)
+	at org.gradle.internal.serialize.codecs.core.WorkNodeCodec.writeWork(WorkNodeCodec.kt:94)
+	at org.gradle.internal.cc.impl.ConfigurationCacheState.writeWorkGraphOf(ConfigurationCacheState.kt:567)
+	at org.gradle.internal.cc.impl.ConfigurationCacheState.writeBuildContent$configuration_cache(ConfigurationCacheState.kt:521)
+	at org.gradle.internal.cc.impl.ConfigurationCacheState.writeBuildState(ConfigurationCacheState.kt:366)
+	at org.gradle.internal.cc.impl.ConfigurationCacheState.writeBuildsInTree(ConfigurationCacheState.kt:317)
+	at org.gradle.internal.cc.impl.ConfigurationCacheState.writeRootBuild(ConfigurationCacheState.kt:290)
+	at org.gradle.internal.cc.impl.ConfigurationCacheState.writeRootBuildState(ConfigurationCacheState.kt:188)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO$writeRootBuildStateTo$1.invokeSuspend(DefaultConfigurationCacheIO.kt:218)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO$writeRootBuildStateTo$1.invoke(DefaultConfigurationCacheIO.kt)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO$writeRootBuildStateTo$1.invoke(DefaultConfigurationCacheIO.kt)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO$writeConfigurationCacheStateWithSpecialEncoders$1.invokeSuspend(DefaultConfigurationCacheIO.kt:367)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO$writeConfigurationCacheStateWithSpecialEncoders$1.invoke(DefaultConfigurationCacheIO.kt)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO$writeConfigurationCacheStateWithSpecialEncoders$1.invoke(DefaultConfigurationCacheIO.kt)
+	at org.gradle.internal.serialize.graph.CodecKt$writeWith$1$1.invokeSuspend(Codec.kt:84)
+	at org.gradle.internal.serialize.graph.CodecKt$writeWith$1$1.invoke(Codec.kt)
+	at org.gradle.internal.serialize.graph.CodecKt$writeWith$1$1.invoke(Codec.kt)
+	at org.gradle.internal.serialize.graph.RunningKt$runWriteOperation$1.invokeSuspend(Running.kt:43)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlin.coroutines.ContinuationKt.startCoroutine(Continuation.kt:115)
+	at org.gradle.internal.serialize.graph.RunningKt.runToCompletion(Running.kt:58)
+	at org.gradle.internal.serialize.graph.RunningKt.runWriteOperation(Running.kt:42)
+	at org.gradle.internal.serialize.graph.CodecKt.writeWith(Codec.kt:83)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.withWriteContextFor(DefaultConfigurationCacheIO.kt:519)
+	at org.gradle.internal.cc.impl.ConfigurationCacheBuildTreeIO.withWriteContextFor(ConfigurationCacheBuildTreeIO.kt:131)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.withWriteContextFor(DefaultConfigurationCacheIO.kt:100)
+	at org.gradle.internal.cc.impl.ConfigurationCacheBuildTreeIO.withWriteContextFor$default(ConfigurationCacheBuildTreeIO.kt:124)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.writeConfigurationCacheStateWithSpecialEncoders(DefaultConfigurationCacheIO.kt:366)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.writeConfigurationCacheState$lambda$0$0(DefaultConfigurationCacheIO.kt:270)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.withSharedObjectEncoderFor(DefaultConfigurationCacheIO.kt:329)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.writeConfigurationCacheState$lambda$0(DefaultConfigurationCacheIO.kt:269)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.withStringEncoderFor(DefaultConfigurationCacheIO.kt:317)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.writeConfigurationCacheState(DefaultConfigurationCacheIO.kt:268)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCacheIO.writeRootBuildStateTo(DefaultConfigurationCacheIO.kt:216)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.writeConfigurationCacheState(DefaultConfigurationCache.kt:780)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.saveWorkGraph$lambda$0$0(DefaultConfigurationCache.kt:694)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.runAndStore$lambda$0(DefaultConfigurationCache.kt:709)
+	at org.gradle.internal.cc.impl.ConfigurationCacheRepository$StoreImpl.useForStore$lambda$0(ConfigurationCacheRepository.kt:255)
+	at org.gradle.internal.cc.impl.ConfigurationCacheRepository$withExclusiveAccessToCache$1.get(ConfigurationCacheRepository.kt:321)
+	at org.gradle.cache.internal.LockOnDemandCrossProcessCacheAccess.withFileLock(LockOnDemandCrossProcessCacheAccess.java:90)
+	at org.gradle.cache.internal.DefaultCacheCoordinator.withFileLock(DefaultCacheCoordinator.java:226)
+	at org.gradle.cache.internal.DefaultPersistentDirectoryStore.withFileLock(DefaultPersistentDirectoryStore.java:147)
+	at org.gradle.cache.internal.DefaultCacheFactory$ReferenceTrackingPersistentCache.withFileLock(DefaultCacheFactory.java:245)
+	at org.gradle.internal.cc.impl.ConfigurationCacheRepository.withExclusiveAccessToCache(ConfigurationCacheRepository.kt:319)
+	at org.gradle.internal.cc.impl.ConfigurationCacheRepository.access$withExclusiveAccessToCache(ConfigurationCacheRepository.kt:54)
+	at org.gradle.internal.cc.impl.ConfigurationCacheRepository$StoreImpl.useForStore(ConfigurationCacheRepository.kt:245)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.runAndStore(DefaultConfigurationCache.kt:706)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.saveWorkGraph$lambda$0(DefaultConfigurationCache.kt:693)
+	at org.gradle.internal.cc.operations.ConfigurationCacheBuildOperationsKt$withWorkGraphStoreOperation$1.run(ConfigurationCacheBuildOperations.kt:63)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.internal.cc.operations.ConfigurationCacheBuildOperationsKt.withWorkGraphStoreOperation(ConfigurationCacheBuildOperations.kt:56)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.saveWorkGraph(DefaultConfigurationCache.kt:692)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks$lambda$1$0(DefaultConfigurationCache.kt:276)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.degradeGracefullyOr(DefaultConfigurationCache.kt:319)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks$lambda$1(DefaultConfigurationCache.kt:276)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.runWorkThatContributesToCacheEntry(DefaultConfigurationCache.kt:631)
+	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks(DefaultConfigurationCache.kt:273)
+	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call(ConfigurationCacheAwareBuildTreeWorkController.kt:57)
+	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call(ConfigurationCacheAwareBuildTreeWorkController.kt:56)
+	at org.gradle.internal.Try.ofFailable(Try.java:46)
+	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1.apply(ConfigurationCacheAwareBuildTreeWorkController.kt:56)
+	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1.apply(ConfigurationCacheAwareBuildTreeWorkController.kt:55)
+	at org.gradle.composite.internal.DefaultIncludedBuildTaskGraph.withNewWorkGraph(DefaultIncludedBuildTaskGraph.java:115)
+	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController.scheduleAndRunRequestedTasks(ConfigurationCacheAwareBuildTreeWorkController.kt:55)
+	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.lambda$scheduleAndRunTasks$1(DefaultBuildTreeLifecycleController.java:76)
+	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.lambda$runBuild$5(DefaultBuildTreeLifecycleController.java:121)
+	at org.gradle.internal.model.StateTransitionController.lambda$transition$7(StateTransitionController.java:207)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
+	at org.gradle.internal.model.StateTransitionController.lambda$transition$8(StateTransitionController.java:207)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
+	at org.gradle.internal.model.StateTransitionController.transition(StateTransitionController.java:207)
+	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.runBuild(DefaultBuildTreeLifecycleController.java:118)
+	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.scheduleAndRunTasks(DefaultBuildTreeLifecycleController.java:76)
+	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.scheduleAndRunTasks(DefaultBuildTreeLifecycleController.java:71)
+	at org.gradle.tooling.internal.provider.ExecuteBuildActionRunner.run(ExecuteBuildActionRunner.java:31)
+	at org.gradle.launcher.exec.ChainingBuildActionRunner.run(ChainingBuildActionRunner.java:35)
+	at org.gradle.internal.buildtree.ProblemReportingBuildActionRunner.run(ProblemReportingBuildActionRunner.java:55)
+	at org.gradle.launcher.exec.BuildOutcomeReportingBuildActionRunner.run(BuildOutcomeReportingBuildActionRunner.java:83)
+	at org.gradle.tooling.internal.provider.FileSystemWatchingBuildActionRunner.run(FileSystemWatchingBuildActionRunner.java:135)
+	at org.gradle.launcher.exec.BuildCompletionNotifyingBuildActionRunner.run(BuildCompletionNotifyingBuildActionRunner.java:64)
+	at org.gradle.launcher.exec.RootBuildLifecycleBuildActionExecutor.lambda$execute$0(RootBuildLifecycleBuildActionExecutor.java:101)
+	at org.gradle.composite.internal.DefaultRootBuildState.run(DefaultRootBuildState.java:119)
+	at org.gradle.launcher.exec.RootBuildLifecycleBuildActionExecutor.execute(RootBuildLifecycleBuildActionExecutor.java:101)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runBuildTreeLifecycle(DefaultBuildTreeActionExecutor.java:126)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.access$100(DefaultBuildTreeActionExecutor.java:52)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor$2.call(DefaultBuildTreeActionExecutor.java:98)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor$2.call(DefaultBuildTreeActionExecutor.java:94)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runAsBuildOperation(DefaultBuildTreeActionExecutor.java:94)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.lambda$runBuildTreeAction$0(DefaultBuildTreeActionExecutor.java:88)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
+	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runBuildTreeAction(DefaultBuildTreeActionExecutor.java:88)
+	at org.gradle.tooling.internal.provider.continuous.ContinuousBuildActionExecutor.execute(ContinuousBuildActionExecutor.java:111)
+	at org.gradle.tooling.internal.provider.SubscribableBuildActionExecutor.execute(SubscribableBuildActionExecutor.java:64)
+	at org.gradle.internal.session.DefaultBuildSessionContext.execute(DefaultBuildSessionContext.java:46)
+	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor$ActionImpl.apply(BuildSessionLifecycleBuildActionExecutor.java:106)
+	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor$ActionImpl.apply(BuildSessionLifecycleBuildActionExecutor.java:94)
+	at org.gradle.internal.session.BuildSessionState.run(BuildSessionState.java:73)
+	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor.execute(BuildSessionLifecycleBuildActionExecutor.java:67)
+	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor.execute(BuildSessionLifecycleBuildActionExecutor.java:45)
+	at org.gradle.internal.buildprocess.execution.StartParamsValidatingActionExecutor.execute(StartParamsValidatingActionExecutor.java:57)
+	at org.gradle.internal.buildprocess.execution.StartParamsValidatingActionExecutor.execute(StartParamsValidatingActionExecutor.java:32)
+	at org.gradle.internal.buildprocess.execution.SessionFailureReportingActionExecutor.execute(SessionFailureReportingActionExecutor.java:51)
+	at org.gradle.internal.buildprocess.execution.SessionFailureReportingActionExecutor.execute(SessionFailureReportingActionExecutor.java:39)
+	at org.gradle.internal.buildprocess.execution.SetupLoggingActionExecutor.execute(SetupLoggingActionExecutor.java:47)
+	at org.gradle.internal.buildprocess.execution.SetupLoggingActionExecutor.execute(SetupLoggingActionExecutor.java:31)
+	at org.gradle.launcher.daemon.server.exec.ExecuteBuild.doBuild(ExecuteBuild.java:70)
+	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.WatchForDisconnection.execute(WatchForDisconnection.java:39)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.ResetDeprecationLogger.execute(ResetDeprecationLogger.java:29)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.RequestStopIfSingleUsedDaemon.execute(RequestStopIfSingleUsedDaemon.java:35)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.ForwardClientInput.lambda$execute$0(ForwardClientInput.java:40)
+	at org.gradle.internal.daemon.clientinput.ClientInputForwarder.forwardInput(ClientInputForwarder.java:80)
+	at org.gradle.launcher.daemon.server.exec.ForwardClientInput.execute(ForwardClientInput.java:37)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.LogAndCheckHealth.execute(LogAndCheckHealth.java:64)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.ApplyClientEnvironmentVariables.doBuild(ApplyClientEnvironmentVariables.java:80)
+	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.LogToClient.doBuild(LogToClient.java:63)
+	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.EstablishBuildEnvironment.doBuild(EstablishBuildEnvironment.java:74)
+	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
+	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
+	at org.gradle.launcher.daemon.server.exec.StartBuildOrRespondWithBusy$1.run(StartBuildOrRespondWithBusy.java:52)
+	at org.gradle.launcher.daemon.server.DaemonStateCoordinator.lambda$runCommand$0(DaemonStateCoordinator.java:321)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.internal.artifacts.ivyservice.TypedResolveException: Could not resolve all files for configuration ':app:githubReleaseRuntimeClasspath'.
+	at org.gradle.api.internal.artifacts.ResolveExceptionMapper.mapFailure(ResolveExceptionMapper.java:73)
+	at org.gradle.api.internal.artifacts.ResolveExceptionMapper.mapFailures(ResolveExceptionMapper.java:65)
+	at org.gradle.api.internal.artifacts.configurations.DefaultConfiguration$DefaultResolutionHost.consolidateFailures(DefaultConfiguration.java:1803)
+	at org.gradle.api.internal.artifacts.configurations.ResolutionHost.rethrowFailuresAndReportProblems(ResolutionHost.java:75)
+	at org.gradle.api.internal.artifacts.configurations.ResolutionBackedFileCollection.maybeThrowResolutionFailures(ResolutionBackedFileCollection.java:86)
+	at org.gradle.api.internal.artifacts.configurations.ResolutionBackedFileCollection.visitContents(ResolutionBackedFileCollection.java:76)
+	at org.gradle.api.internal.file.AbstractFileCollection.visitStructure(AbstractFileCollection.java:361)
+	at org.gradle.internal.serialize.codecs.core.CollectingVisitor.startVisit(FileCollectionCodec.kt:198)
+	at org.gradle.api.internal.file.AbstractFileCollection.visitStructure(AbstractFileCollection.java:360)
+	at org.gradle.internal.serialize.codecs.core.FileCollectionCodec.encodeViaCollectingVisitor(FileCollectionCodec.kt:80)
+	at org.gradle.internal.serialize.codecs.core.FileCollectionCodec.encodeContents(FileCollectionCodec.kt:73)
+	at org.gradle.internal.serialize.codecs.core.FileCollectionCodec.encode(FileCollectionCodec.kt:62)
+	at org.gradle.internal.serialize.codecs.core.FileCollectionCodec.encode(FileCollectionCodec.kt:54)
+	at org.gradle.internal.serialize.graph.codecs.BindingsBackedCodec.encode(BindingsBackedCodec.kt:66)
+	at org.gradle.internal.serialize.graph.DefaultWriteContext.write(Contexts.kt:111)
+	at org.gradle.internal.serialize.graph.BeanPropertyExtensionsKt.writePropertyValue(BeanPropertyExtensions.kt:34)
+	... 244 more
+Caused by: org.gradle.internal.resolve.ModuleVersionNotFoundException: Could not find org.apache.commons:commons-codec:1.23.0.
+Searched in the following locations:
+  - https://dl.google.com/dl/android/maven2/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+  - https://repo.maven.apache.org/maven2/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+  - https://jitpack.io/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+  - file:/home/runner/.m2/repository/org/apache/commons/commons-codec/1.23.0/commons-codec-1.23.0.pom
+Required by:
+    project ':app' > project ':search' > project ':searchmob'
+
+
+BUILD FAILED in 1m 15s
+4 actionable tasks: 4 executed
+Configuration cache entry discarded due to serialization error.
 ```
 
 ## warnings
@@ -437,12 +378,13 @@ Configuration cache entry stored.
 ```
 Every 'w:' line of the assemble log, one per line.
 
-(none)
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:124:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/build.gradle.kts:9:20: 'fun srcDir(srcDir: Any): Any' is deprecated. Use `directories` mutable set instead.
 ```
 
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/457
+(no output: the step did not run)
 ```
 
