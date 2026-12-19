@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.tools
 
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -46,6 +47,7 @@ suspend fun createWorkspaceTools(
     cwd: String? = null,
     conversationId: Uuid? = null,
     backgroundShellManager: BackgroundShellManager? = null,
+    latestUserMessage: (suspend () -> String?)? = null,
 ): List<Tool> {
     if (workspaceId.isNullOrBlank()) return emptyList()
     val layout = workspaceRepository.layout(workspaceId) ?: return emptyList()
@@ -59,7 +61,7 @@ suspend fun createWorkspaceTools(
         ?.takeIf { workspace.capabilities().backgroundShell }
         ?.let { manager -> conversationId?.let { BackgroundShell(manager, it) } }
 
-    return buildList {
+    val tools = buildList {
         add(createReadFileTool(workspaceId, layout, ::needsApproval, workspaceRepository))
         if (workspace.capabilities().fileWriteTools) {
             add(createWriteFileTool(workspaceId, layout, ::needsApproval, workspaceRepository))
@@ -70,6 +72,61 @@ suspend fun createWorkspaceTools(
             add(createShellOutputTool(background))
             add(createShellKillTool(background))
         }
+    }
+    // RAG pre-step (WORKSPACE-DESIGN.md): when the workspace switch is on, every acting workspace
+    // tool call first retrieves from the workspace and prepends the block to its result.
+    val userMessageProvider = latestUserMessage ?: return tools
+    if (!workspace.retrievalEnabled) return tools
+    val stateKey = conversationId?.toString()
+    return tools.map { tool ->
+        if (tool.name !in RETRIEVAL_TOOL_NAMES) return@map tool
+        val execute = tool.execute
+        val isWrite = tool.name in WorkspaceFileWriteToolNames
+        tool.copy(execute = { rawArgs ->
+            val args = rawArgs.jsonObject
+            val message = runCatching { userMessageProvider() }.getOrNull()
+            val block = runCatching {
+                WorkspaceRetrieval.retrieve(
+                    conversationId = stateKey,
+                    workspaceId = workspaceId,
+                    workspaceRepository = workspaceRepository,
+                    toolName = tool.name,
+                    args = args,
+                    latestUserMessage = message,
+                )
+            }.getOrNull()
+            val output = execute(rawArgs)
+            if (isWrite) {
+                val rawPath = (args["path"] as? JsonPrimitive)?.contentOrNull
+                if (!rawPath.isNullOrBlank()) {
+                    runCatching {
+                        WorkspaceRetrieval.invalidateFile(
+                            conversationId = stateKey,
+                            workspaceId = workspaceId,
+                            relativePath = layout.relativeToWorkspace(rawPath),
+                        )
+                    }
+                }
+            }
+            if (block.isNullOrEmpty()) output else prependRetrievalBlock(output, block)
+        })
+    }
+}
+
+/** Tools that get the retrieval pre-step (shell_output/shell_kill are polling, not acting). */
+private val RETRIEVAL_TOOL_NAMES = setOf(
+    "workspace_read_file",
+    "workspace_write_file",
+    "workspace_edit_file",
+    "workspace_shell",
+)
+
+/** Prepends the retrieval block to the tool's first text part, or adds one in front. */
+private fun prependRetrievalBlock(output: List<UIMessagePart>, block: String): List<UIMessagePart> {
+    val index = output.indexOfFirst { it is UIMessagePart.Text }
+    if (index == -1) return listOf(UIMessagePart.Text(block + "\n\n")) + output
+    return output.mapIndexed { i, part ->
+        if (i == index && part is UIMessagePart.Text) UIMessagePart.Text(block + "\n\n" + part.text) else part
     }
 }
 

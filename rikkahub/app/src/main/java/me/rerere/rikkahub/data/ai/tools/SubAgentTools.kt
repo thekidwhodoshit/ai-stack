@@ -17,6 +17,7 @@ import me.rerere.ai.agent.RetryPolicy
 import me.rerere.ai.agent.StepRequest
 import me.rerere.ai.agent.runAgent
 import me.rerere.ai.core.InputSchema
+import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderManager
@@ -34,6 +35,7 @@ import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.SubAgentProfile
+import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.ai.util.CompatCapture
@@ -513,6 +515,10 @@ private suspend fun buildWorkspaceTools(
             cwd = null,
             conversationId = conversationId,
             backgroundShellManager = SubAgentSupport.backgroundShellManager,
+            latestUserMessage = conversationId?.let { cid ->
+                val provider: suspend () -> String? = { SubAgentSupport.latestUserText(cid) }
+                provider
+            },
         ).map { tool ->
             tool.copy(name = "${prefix}_${tool.name.removePrefix("workspace_")}")
         }
@@ -731,6 +737,14 @@ private object SubAgentSupport : KoinComponent {
     val appContext: Context by lazy { get() }
     val workspaceRepository: WorkspaceRepository by lazy { get() }
     val backgroundShellManager: BackgroundShellManager by lazy { get() }
+    val conversationRepository: ConversationRepository by lazy { get() }
+
+    /** The latest user message's text — the topic half of the workspace retrieval query. */
+    suspend fun latestUserText(conversationId: Uuid): String? =
+        conversationRepository.getConversationById(conversationId)
+            ?.currentMessages
+            ?.lastOrNull { it.role == MessageRole.USER }
+            ?.toText()
 
     /**
      * Capture dir in the app's EXTERNAL files dir, so termux (with storage access)

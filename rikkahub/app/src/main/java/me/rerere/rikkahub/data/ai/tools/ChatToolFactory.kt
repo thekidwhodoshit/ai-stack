@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.ai.tools
 import android.content.Context
 import me.rerere.common.android.Log
 import kotlinx.serialization.json.jsonObject
+import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
@@ -201,6 +202,20 @@ class ChatToolFactory(
             )
             return emptyList()
         }
-        return createWorkspaceTools(workspaceId, workspaceRepository, cwd, conversationId, backgroundShellManager)
+        return createWorkspaceTools(
+            workspaceId = workspaceId,
+            workspaceRepository = workspaceRepository,
+            cwd = cwd,
+            conversationId = conversationId,
+            backgroundShellManager = backgroundShellManager,
+            latestUserMessage = { latestUserText(conversationId) },
+        )
     }
+
+    /** The latest user message's text — the topic half of the workspace retrieval pre-step's query. */
+    private suspend fun latestUserText(conversationId: Uuid): String? =
+        conversationRepository.getConversationById(conversationId)
+            ?.currentMessages
+            ?.lastOrNull { it.role == MessageRole.USER }
+            ?.toText()
 }

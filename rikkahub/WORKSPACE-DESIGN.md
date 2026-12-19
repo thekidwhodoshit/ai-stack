@@ -201,3 +201,11 @@ AutoMigration 35→36, DAO/repository `setRetrievalEnabled`, VM method, and a Wo
 card with the "Retrieve before tool calls" switch on the workspace Basic tab — shown for PRoot
 and SSH workspaces alike. The three new strings have all eight translations. Slice 2 is the
 retrieval behavior itself.)*
+
+*(BUILT-READY 2026-12-19, slice 2 in source: `WorkspaceRetrieval` in `data/ai/tools` — query from
+the call's arguments + the latest user message, the rg/grep script with the DF guard, the
+budget/dedupe/turn state, and the `[workspace retrieval: N matches for "..."]` block prepended
+to the first text part of the tool result; `createWorkspaceTools` wraps the four acting tools
+when the workspace switch is on, `ChatToolFactory`/`SubAgentTools` pass the latest-user-message
+provider, write/edit invalidate the dedupe entry for the touched file. mtime tracking is not
+implemented — the write/edit invalidation covers the app's own edits.)*
