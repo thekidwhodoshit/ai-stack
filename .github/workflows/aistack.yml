@@ -329,6 +329,68 @@ jobs:
           cat "$RUNNER_TEMP/publish.log"
           exit $status
 
+      # Room exports a schema JSON for the compiled database version into
+      # rikkahub/app/schemas (room.schemaLocation in app/build.gradle.kts), but an export
+      # that only lives on the runner is lost: 36.json and 37.json were both generated
+      # here and never reached the repo, which forced Migration_35_36 and Migration_36_37
+      # to be hand-written (AutoMigration compiles against the "from"/"to" JSONs). Push
+      # any schema JSON this build produced that main does not have yet, so the next
+      # database bump can use AutoMigration again.
+      - name: Publish new Room schemas
+        if: steps.version.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          status=0
+          {
+            set -euo pipefail
+            schema_dir="rikkahub/app/schemas/me.rerere.rikkahub.data.db.AppDatabase"
+            changed=()
+            for file in "$schema_dir"/*.json; do
+              [ -f "$file" ] || continue
+              if [ -n "$(git status --porcelain -- "$file")" ] || [ -z "$(git ls-files -- "$file")" ]; then
+                changed+=("$file")
+              fi
+            done
+            if [ "${#changed[@]}" -eq 0 ]; then
+              echo "no new Room schemas; main already has every exported version"
+              exit 0
+            fi
+            printf 'new schemas: %s\n' "${changed[@]#$schema_dir/}"
+            remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            # Same throwaway-clone-with-retry pattern as the log publish: leave the
+            # build workspace untouched and rebase on whatever main is when we push.
+            published=false
+            for attempt in 1 2 3; do
+              dir="$(mktemp -d)"
+              git clone --quiet --depth 1 --branch main "$remote" "$dir"
+              mkdir -p "$dir/$schema_dir"
+              for file in "${changed[@]}"; do
+                cp "$file" "$dir/$file"
+              done
+              git -C "$dir" config user.name "github-actions[bot]"
+              git -C "$dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git -C "$dir" add "$schema_dir"
+              if git -C "$dir" diff --cached --quiet; then
+                echo "schema files already on main; nothing to commit"
+                published=true
+                break
+              fi
+              git -C "$dir" commit --quiet -m "schemas: Room export from $RELEASE"
+              if git -C "$dir" push --quiet origin main; then
+                echo "schemas published to main"
+                published=true
+                break
+              fi
+              echo "push rejected on attempt $attempt; retrying"
+              sleep 10
+            done
+            [ "$published" = true ]
+          } > "$RUNNER_TEMP/schemas.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/schemas.log"
+          exit $status
+
       # Runs even when a step above failed, because a red run is the one whose
       # output is worth keeping. A step that never ran leaves no log, and the
       # report says so rather than looking like a clean pass.
@@ -346,7 +408,7 @@ jobs:
             echo "- commit: $GITHUB_SHA"
             echo "- result: ${{ job.status }}"
             echo
-            for name in resolve signing gservices assemble warnings publish; do
+            for name in resolve signing gservices assemble warnings schemas publish; do
               echo "## $name"
               echo
               echo '```'
