@@ -1,0 +1,117 @@
+name: Llama experiment
+
+# Experiment only, not the shipping build: compiles upstream llama.cpp for the phone
+# (Snapdragon 8 Gen 2, arm64 Android) with the CPU, OpenCL and Hexagon (NPU) backends using
+# the snapdragon-toolchain Docker image, and publishes the package as a release asset so the
+# device can fetch it. The question it answers: does llama.cpp's embedding graph (non-causal
+# llama_encode, llama-embedding) run on the Hexagon backend, and at what speed.
+#
+# TRIGGER: manual dispatch only, like the shipping build. The llama.cpp tag is pinned in the
+# llama_ref input default and bumped here deliberately - never built from upstream's moving main.
+#
+# Output: release tag llama-exp/<ref> with llama-snapdragon-<ref>.tar.gz (bin/llama-embedding,
+# bin/llama-bench, bin/test-backend-ops + lib/, full listing in pkg-contents-<ref>.txt) and
+# SHA256SUMS, plus the same files as a workflow artifact. The embedding model is not bundled -
+# the phone fetches it from HuggingFace, e.g.
+#   https://huggingface.co/nomic-ai/nomic-embed-text-v1.5-GGUF/resolve/main/nomic-embed-text-v1.5.Q8_0.gguf
+# (146 MB, 768-d). On the Snapdragon 8 Gen 2 (Hexagon v73) set GGML_HEXAGON_HOSTBUF=0 before
+# loading a HTP session (the PocketPal 1.25.0 fix for the v73 DSP address-space abort).
+
+on:
+  workflow_dispatch:
+    inputs:
+      llama_ref:
+        description: "llama.cpp upstream tag to build (ggml-org/llama.cpp)"
+        default: "b13527"
+        required: false
+      toolchain_image:
+        description: "snapdragon-toolchain Docker image (NDK + OpenCL SDK + Hexagon SDK)"
+        default: "ghcr.io/snapdragon-toolchain/arm64-android:v0.8"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - name: Check out this repo (release helper only)
+        uses: actions/checkout@v7
+
+      - name: Clone llama.cpp at the pinned tag
+        env:
+          LLAMA_REF: ${{ inputs.llama_ref }}
+        run: |
+          {
+            git clone --depth 1 --branch "$LLAMA_REF" https://github.com/ggml-org/llama.cpp.git llama.cpp
+            git -C llama.cpp rev-parse HEAD
+          } > out-clone.log 2>&1 || { cat out-clone.log; exit 1; }
+          cat out-clone.log
+
+      - name: Build with the Snapdragon preset (CPU + OpenCL + Hexagon)
+        env:
+          TOOLCHAIN_IMAGE: ${{ inputs.toolchain_image }}
+        run: |
+          mkdir -p out
+          docker run --rm --platform linux/amd64 \
+            -u "$(id -u):$(id -g)" \
+            --volume "$PWD/llama.cpp:/workspace" \
+            --workdir /workspace \
+            "$TOOLCHAIN_IMAGE" \
+            bash -lc '
+              set -euo pipefail
+              cp docs/backend/snapdragon/CMakeUserPresets.json .
+              cmake --preset arm64-android-snapdragon-release -B build-snapdragon
+              cmake --build build-snapdragon -j"$(nproc)"
+              cmake --install build-snapdragon --prefix pkg
+            ' 2>&1 | tee out/build.log
+          tail -n 40 out/build.log
+
+      - name: Package the tools and libs
+        env:
+          LLAMA_REF: ${{ inputs.llama_ref }}
+        run: |
+          {
+            echo "llama.cpp $LLAMA_REF - snapdragon preset (cpu + opencl + hexagon); pkg contents:"
+            find llama.cpp/pkg -type f | sort | xargs ls -l
+          } > "pkg-contents-$LLAMA_REF.txt"
+          cat "pkg-contents-$LLAMA_REF.txt"
+          names=(bin/llama-embedding bin/llama-bench)
+          [ -f llama.cpp/pkg/bin/test-backend-ops ] && names+=(bin/test-backend-ops)
+          [ -f llama.cpp/pkg/bin/llama-cli ] && names+=(bin/llama-cli)
+          tar -czf "llama-snapdragon-$LLAMA_REF.tar.gz" -C llama.cpp/pkg "${names[@]}" lib
+          sha256sum "llama-snapdragon-$LLAMA_REF.tar.gz" "pkg-contents-$LLAMA_REF.txt" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish the experiment release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LLAMA_REF: ${{ inputs.llama_ref }}
+        run: |
+          tag="llama-exp/$LLAMA_REF"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+              "llama-snapdragon-$LLAMA_REF.tar.gz" "pkg-contents-$LLAMA_REF.txt" SHA256SUMS
+          else
+            : > notes.md
+            gh release create "$tag" \
+              "llama-snapdragon-$LLAMA_REF.tar.gz" "pkg-contents-$LLAMA_REF.txt" SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "llama.cpp experiment $LLAMA_REF (Snapdragon)" \
+              --notes-file notes.md
+          fi
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
+
+      - name: Upload the files as a workflow artifact too
+        uses: actions/upload-artifact@v4
+        with:
+          name: llama-snapdragon-${{ inputs.llama_ref }}
+          path: |
+            llama-snapdragon-${{ inputs.llama_ref }}.tar.gz
+            pkg-contents-${{ inputs.llama_ref }}.txt
+            SHA256SUMS
+            out/build.log

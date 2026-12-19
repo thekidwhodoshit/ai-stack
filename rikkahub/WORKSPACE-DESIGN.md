@@ -373,3 +373,11 @@ the tool wrapper for every wrapped workspace call) counts tool calls and logs
 `follow: lane=… score=… path=… age=…` when a later read/write/edit targets an injected file
 within 3 calls; older pointers are dropped. Use the follow rate per lane/score to set the
 floor.)*
+
+*(LOCAL EMBEDDING EXPERIMENT 2026-12-19: operator pointed at PocketPal AI, which runs llama.cpp
+on the Hexagon NPU (v1.11.9+; `GGML_HEXAGON_HOSTBUF=0` is needed on the Snapdragon 8 Gen 2 /
+Hexagon v73, their 1.25.0 fix). `.github/workflows/llama-exp.yml` (dispatch only) builds pinned
+llama.cpp (b13527) with the snapdragon toolchain image — CPU + OpenCL + Hexagon — and publishes
+`llama-exp/<ref>` with `llama-embedding`, `llama-bench`, `test-backend-ops` and `lib/`. The
+question: does the embedding (non-causal llama_encode) graph run on HTP, and how fast; model for
+the test is nomic-embed-text-v1.5 Q8_0 (768-d, 146 MB, fetched from HuggingFace by the device).)*
