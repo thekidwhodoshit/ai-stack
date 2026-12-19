@@ -35,7 +35,7 @@ class HackerNewsAdapter(
         query: SearchQuery,
         ctx: EngineContext,
     ): Request {
-        val url = "$baseUrl/api/v1/search?query=${URLEncoder.encode(query.terms, "UTF-8")}" +
+        val url = "$baseUrl/api/v1/search?query=${URLEncoder.encode(query.unscopedTerms, "UTF-8")}" +
             "&tags=story&hitsPerPage=20"
         return Request.Builder().url(url).get().build()
     }

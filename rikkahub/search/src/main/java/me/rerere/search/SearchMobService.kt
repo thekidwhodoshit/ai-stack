@@ -154,8 +154,8 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
             )
             val outcome = provider.searchWithCorrection(
                 query = query,
-                sortMode = SortMode.FRESH_RELEVANT,
-                vertical = Vertical.WEB,
+                sortMode = SortMode.fromValue(serviceOptions.sortMode),
+                vertical = Vertical.fromValue(serviceOptions.vertical),
                 personalize = false,
             )
             val contributing = outcome.engineStatus

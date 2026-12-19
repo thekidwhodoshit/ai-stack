@@ -378,6 +378,10 @@ sealed class SearchServiceOptions {
         override val id: Uuid = Uuid.random(),
         /** Engine ids switched off in the SearchMob settings; every engine not listed still runs. */
         val disabledEngines: Set<String> = emptySet(),
+        /** Sort order: "fresh" (default), "relevance" or "date" — SearchMob SortMode values. */
+        val sortMode: String = "fresh",
+        /** Search vertical: "web" (default), "news", "forums" or "academic" — SearchMob Vertical values. */
+        val vertical: String = "web",
     ) : SearchServiceOptions()
 
     @Serializable

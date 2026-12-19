@@ -231,3 +231,16 @@ items = [])`; a bang short-circuits to one item whose url is the destination's o
 URL (or its home page with no terms) and whose text names the bang. Both log a
 SearchMobService line so Diagnostics shows they fired. All engines off no longer blocks
 these two (they run before the check).
+
+## STATUS 2026-12-19 — sort and vertical settings (in source, not built)
+
+Third batch: `SearchMobOptions` gains `sortMode` ("fresh" default, "relevance", "date" —
+`SortMode.fromValue`) and `vertical` ("web" default, "news", "forums", "academic" —
+`Vertical.fromValue`), which `SearchMobService.searchWithCorrection` now passes instead of
+the hardcoded `FRESH_RELEVANT` / `WEB`. The provider page gets two segmented rows (Sort,
+Vertical) above the engine toggles. Verticals are a bias, not a hard filter (upstream
+contract: engines that honor `site:` are scoped, the rest still contribute); the two
+AIStack adapters that declare `supportsSiteOperators = false` (HackerNews, Wiby) now send
+`query.unscopedTerms` as that contract says, so a vertical's site: clause doesn't reach
+them as literal text. Keenable/Parallel/Google News keep the scoped terms (they claim
+site: support).

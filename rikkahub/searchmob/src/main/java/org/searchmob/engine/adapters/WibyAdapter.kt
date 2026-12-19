@@ -31,7 +31,7 @@ class WibyAdapter(
         query: SearchQuery,
         ctx: EngineContext,
     ): Request {
-        val url = "$baseUrl/json/?q=${URLEncoder.encode(query.terms, "UTF-8")}"
+        val url = "$baseUrl/json/?q=${URLEncoder.encode(query.unscopedTerms, "UTF-8")}"
         return Request.Builder().url(url).get().build()
     }
 

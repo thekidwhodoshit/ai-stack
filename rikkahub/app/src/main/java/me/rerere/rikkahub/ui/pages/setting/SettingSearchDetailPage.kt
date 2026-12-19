@@ -615,6 +615,57 @@ internal fun SearchMobOptions(
 ) {
     FormItem(
         label = {
+            Text(stringResource(R.string.search_page_sort))
+        }
+    ) {
+        val sortOptions = listOf(
+            "fresh" to R.string.search_detail_sort_fresh,
+            "relevance" to R.string.search_page_sort_relevance,
+            "date" to R.string.search_detail_sort_date,
+        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            sortOptions.forEachIndexed { index, (value, label) ->
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = sortOptions.size),
+                    onClick = { onUpdateOptions(options.copy(sortMode = value)) },
+                    selected = options.sortMode == value
+                ) {
+                    Text(stringResource(label))
+                }
+            }
+        }
+    }
+
+    FormItem(
+        label = {
+            Text(stringResource(R.string.search_detail_vertical))
+        }
+    ) {
+        val verticalOptions = listOf(
+            "web" to R.string.search_detail_vertical_web,
+            "news" to R.string.search_detail_vertical_news,
+            "forums" to R.string.search_detail_vertical_forums,
+            "academic" to R.string.search_detail_vertical_academic,
+        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            verticalOptions.forEachIndexed { index, (value, label) ->
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = verticalOptions.size),
+                    onClick = { onUpdateOptions(options.copy(vertical = value)) },
+                    selected = options.vertical == value
+                ) {
+                    Text(stringResource(label))
+                }
+            }
+        }
+    }
+
+    FormItem(
+        label = {
             Text(stringResource(R.string.search_detail_engines))
         },
         description = {
