@@ -75,30 +75,37 @@ suspend fun createWorkspaceTools(
             add(createShellKillTool(background))
         }
     }
-    // RAG pre-step (WORKSPACE-DESIGN.md): when the workspace switch is on, every acting workspace
-    // tool call first retrieves from the workspace and prepends the block to its result.
+    // RAG pre-step (WORKSPACE-DESIGN.md): when the workspace switch is on, read and shell calls
+    // first retrieve from the workspace and prepend the block to their result. Write/edit do not
+    // run the pre-step (the block is computed before the edit and would arrive after it); they
+    // only invalidate the lines/ranges already recorded for the file they changed.
     val userMessageProvider = latestUserMessage ?: return tools
     if (!workspace.retrievalEnabled) return tools
     val stateKey = conversationId?.toString()
     val embeddingModelId = workspace.retrievalEmbeddingModel
     return tools.map { tool ->
-        if (tool.name !in RETRIEVAL_TOOL_NAMES) return@map tool
-        val execute = tool.execute
+        val retrieves = tool.name in RETRIEVAL_TOOL_NAMES
         val isWrite = tool.name in WorkspaceFileWriteToolNames
+        if (!retrieves && !isWrite) return@map tool
+        val execute = tool.execute
         tool.copy(execute = { rawArgs ->
             val args = rawArgs.jsonObject
-            val message = runCatching { userMessageProvider() }.getOrNull()
-            val block = runCatching {
-                WorkspaceRetrieval.retrieve(
-                    conversationId = stateKey,
-                    workspaceId = workspaceId,
-                    workspaceRepository = workspaceRepository,
-                    toolName = tool.name,
-                    args = args,
-                    latestUserMessage = message,
-                    embeddingModelId = embeddingModelId,
-                )
-            }.getOrNull()
+            val block = if (retrieves) {
+                val message = runCatching { userMessageProvider() }.getOrNull()
+                runCatching {
+                    WorkspaceRetrieval.retrieve(
+                        conversationId = stateKey,
+                        workspaceId = workspaceId,
+                        workspaceRepository = workspaceRepository,
+                        toolName = tool.name,
+                        args = args,
+                        latestUserMessage = message,
+                        embeddingModelId = embeddingModelId,
+                    )
+                }.getOrNull()
+            } else {
+                null
+            }
             val output = execute(rawArgs)
             if (isWrite) {
                 val rawPath = (args["path"] as? JsonPrimitive)?.contentOrNull
@@ -119,11 +126,9 @@ suspend fun createWorkspaceTools(
     }
 }
 
-/** Tools that get the retrieval pre-step (shell_output/shell_kill are polling, not acting). */
+/** Tools that get the retrieval pre-step (write/edit only invalidate; shell_output/kill are polling). */
 private val RETRIEVAL_TOOL_NAMES = setOf(
     "workspace_read_file",
-    "workspace_write_file",
-    "workspace_edit_file",
     "workspace_shell",
 )
 

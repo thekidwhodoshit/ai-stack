@@ -330,3 +330,7 @@ re-adds skipped changed files with `chunkCount = 0` under the same minified chec
 2→3, `DISPLACE_MARGIN` 0.08→0.04 (a semantic hit now pushes out a 1-term keyword file from 0.49
 up), `MAX_CHUNKS` 3,000→6,000 (a3d9b47b had only 580 of its 4,216 listed files inside the 3,000
 cap). Keyword budget, `MAX_LINES_PER_FILE` and the 0.45 / top1−0.12 floors unchanged.)*
+
+*(2026-12-19: the pre-step now runs only for `workspace_read_file` and `workspace_shell` —
+`workspace_write_file`/`workspace_edit_file`'s block was computed before the edit and arrived
+after it; they keep their wrapper for `invalidateFile` only.)*
