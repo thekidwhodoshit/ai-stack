@@ -1,18 +1,18 @@
 # aistack
 
-- run: 50414500579, attempt 1
-- at: 2026-12-18T23:59:58Z
-- commit: 5dd6cd83bd9d84b7a3e10a05221e82ccd0cb83dc
-- result: failure
+- run: 50415653157, attempt 1
+- at: 2026-12-19T00:16:20Z
+- commit: 7e3efbd3d8a505bfedd1b74e838000d5f8538059
+- result: success
 
 ## resolve
 
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 450
-version name: 3.4.0-450
-release tag:  aistack/450
+version code: 451
+version name: 3.4.0-451
+release tag:  aistack/451
 ```
 
 ## signing
@@ -30,259 +30,405 @@ placeholder written; package_name must match the applicationId (dev.aistack) or 
 ## assemble
 
 ```
+> Task :searchmob:extractReleaseSupportedLocales FROM-CACHE
+> Task :speech:extractReleaseSupportedLocales FROM-CACHE
+> Task :terminal:extractReleaseSupportedLocales FROM-CACHE
+> Task :ui:extractReleaseSupportedLocales
+> Task :web:extractReleaseSupportedLocales FROM-CACHE
+> Task :workspace:extractReleaseSupportedLocales FROM-CACHE
+> Task :app:generateGithubReleaseLocaleConfig
+> Task :app:generateGithubReleaseResources
+> Task :app:packageGithubReleaseResources
+> Task :oauth:compileReleaseKotlin
+> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :oauth:mergeReleaseGeneratedProguardFiles
+> Task :oauth:exportReleaseConsumerProguardFiles
+> Task :app:processGithubReleaseNavigationResources
+> Task :document:bundleLibCompileToJarRelease
+> Task :material3:bundleLibCompileToJarRelease
+> Task :mediagen:bundleLibCompileToJarRelease
+> Task :oauth:bundleLibCompileToJarRelease
+> Task :speech:bundleLibCompileToJarRelease
+> Task :app:parseGithubReleaseLocalResources
+> Task :terminal:bundleLibCompileToJarRelease
+> Task :web:bundleLibCompileToJarRelease
+> Task :workspace:bundleLibCompileToJarRelease
+> Task :app:javaPreCompileGithubRelease
+> Task :ai:prepareReleaseArtProfile
+> Task :common:prepareReleaseArtProfile
+> Task :document:prepareReleaseArtProfile
+> Task :material3:prepareReleaseArtProfile
+> Task :mediagen:prepareReleaseArtProfile
+> Task :oauth:prepareReleaseArtProfile
+> Task :app:generateGithubReleaseRFile
+> Task :search:prepareReleaseArtProfile
+> Task :searchmob:prepareReleaseArtProfile
+> Task :speech:prepareReleaseArtProfile
+> Task :terminal:prepareReleaseArtProfile
+> Task :web:prepareReleaseArtProfile
+> Task :ui:prepareReleaseArtProfile
+> Task :workspace:prepareReleaseArtProfile
+> Task :ai:mapReleaseSourceSetPaths
+> Task :ai:compileReleaseLibraryResources
+> Task :ai:writeReleaseAarMetadata
+> Task :common:writeReleaseAarMetadata
+> Task :document:writeReleaseAarMetadata
+> Task :material3:writeReleaseAarMetadata
+> Task :mediagen:writeReleaseAarMetadata
+> Task :oauth:writeReleaseAarMetadata
+> Task :search:writeReleaseAarMetadata
+> Task :searchmob:writeReleaseAarMetadata
+> Task :speech:writeReleaseAarMetadata
+> Task :terminal:writeReleaseAarMetadata
+> Task :ui:writeReleaseAarMetadata
+> Task :app:mergeGithubReleaseArtProfile
+> Task :web:writeReleaseAarMetadata
+> Task :workspace:writeReleaseAarMetadata
+> Task :app:compileGithubReleaseNavigationResources
+> Task :app:checkGithubReleaseAarMetadata
+> Task :app:createGithubReleaseCompatibleScreenManifests
+> Task :ai:extractDeepLinksRelease
+> Task :ai:processReleaseManifest
+> Task :app:extractDeepLinksGithubRelease
+> Task :common:extractDeepLinksRelease FROM-CACHE
+> Task :common:processReleaseManifest
+> Task :document:extractDeepLinksRelease FROM-CACHE
+> Task :document:processReleaseManifest
+> Task :material3:extractDeepLinksRelease FROM-CACHE
+> Task :material3:processReleaseManifest
+> Task :mediagen:extractDeepLinksRelease FROM-CACHE
+> Task :mediagen:processReleaseManifest
+> Task :oauth:extractDeepLinksRelease FROM-CACHE
+> Task :oauth:processReleaseManifest
+> Task :search:extractDeepLinksRelease FROM-CACHE
+> Task :search:processReleaseManifest
+> Task :searchmob:extractDeepLinksRelease FROM-CACHE
+> Task :searchmob:processReleaseManifest
+> Task :speech:extractDeepLinksRelease FROM-CACHE
+> Task :speech:processReleaseManifest
+> Task :terminal:extractDeepLinksRelease FROM-CACHE
+> Task :terminal:processReleaseManifest
+> Task :ui:extractDeepLinksRelease FROM-CACHE
+> Task :ui:processReleaseManifest
+> Task :web:extractDeepLinksRelease FROM-CACHE
+> Task :web:processReleaseManifest
+> Task :workspace:extractDeepLinksRelease FROM-CACHE
+> Task :workspace:processReleaseManifest
+> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
+> Task :app:processGithubReleaseManifestForPackage
+> Task :common:mapReleaseSourceSetPaths
+> Task :common:compileReleaseLibraryResources FROM-CACHE
+> Task :document:mapReleaseSourceSetPaths
+> Task :document:compileReleaseLibraryResources FROM-CACHE
+> Task :material3:mapReleaseSourceSetPaths
+> Task :material3:compileReleaseLibraryResources FROM-CACHE
+> Task :mediagen:mapReleaseSourceSetPaths
+> Task :mediagen:compileReleaseLibraryResources FROM-CACHE
+> Task :oauth:mapReleaseSourceSetPaths
+> Task :oauth:compileReleaseLibraryResources
+> Task :search:mapReleaseSourceSetPaths
+> Task :search:compileReleaseLibraryResources
+> Task :searchmob:mapReleaseSourceSetPaths
+> Task :searchmob:compileReleaseLibraryResources FROM-CACHE
+> Task :speech:mapReleaseSourceSetPaths
+> Task :speech:compileReleaseLibraryResources FROM-CACHE
+> Task :terminal:mapReleaseSourceSetPaths
+> Task :terminal:compileReleaseLibraryResources FROM-CACHE
+> Task :ui:mapReleaseSourceSetPaths
+> Task :ui:compileReleaseLibraryResources
+> Task :web:mapReleaseSourceSetPaths
+> Task :web:compileReleaseLibraryResources FROM-CACHE
+> Task :workspace:mapReleaseSourceSetPaths
+> Task :workspace:compileReleaseLibraryResources FROM-CACHE
+> Task :common:bundleLibRuntimeToJarRelease
+> Task :document:bundleLibRuntimeToJarRelease
+> Task :material3:bundleLibRuntimeToJarRelease
+> Task :mediagen:bundleLibRuntimeToJarRelease
+> Task :oauth:bundleLibRuntimeToJarRelease
+> Task :searchmob:bundleLibRuntimeToJarRelease
+> Task :speech:bundleLibRuntimeToJarRelease
+> Task :terminal:bundleLibRuntimeToJarRelease
+> Task :web:bundleLibRuntimeToJarRelease
+> Task :workspace:bundleLibRuntimeToJarRelease
+> Task :app:extractProguardFiles
+> Task :common:processReleaseJavaRes
+> Task :document:processReleaseJavaRes
+> Task :material3:processReleaseJavaRes
+> Task :mediagen:processReleaseJavaRes
+> Task :oauth:processReleaseJavaRes
+> Task :searchmob:processReleaseJavaRes
+> Task :speech:processReleaseJavaRes
+> Task :terminal:processReleaseJavaRes NO-SOURCE
+> Task :web:processReleaseJavaRes
+> Task :workspace:processReleaseJavaRes
+> Task :app:mergeGithubReleaseStartupProfile
+> Task :ai:generateReleaseAssets UP-TO-DATE
+> Task :ai:mergeReleaseAssets
+> Task :app:generateGithubReleaseAssets UP-TO-DATE
+> Task :common:generateReleaseAssets UP-TO-DATE
+> Task :common:mergeReleaseAssets
+> Task :document:generateReleaseAssets UP-TO-DATE
+> Task :document:mergeReleaseAssets
+> Task :material3:generateReleaseAssets UP-TO-DATE
+> Task :material3:mergeReleaseAssets
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:mergeReleaseAssets
+> Task :oauth:generateReleaseAssets UP-TO-DATE
+> Task :oauth:mergeReleaseAssets
+> Task :search:generateReleaseAssets UP-TO-DATE
+> Task :search:mergeReleaseAssets
+> Task :searchmob:generateReleaseAssets UP-TO-DATE
+> Task :searchmob:mergeReleaseAssets
+> Task :speech:generateReleaseAssets UP-TO-DATE
+> Task :speech:mergeReleaseAssets
+> Task :terminal:generateReleaseAssets UP-TO-DATE
+> Task :terminal:mergeReleaseAssets
+> Task :ui:generateReleaseAssets UP-TO-DATE
+> Task :ui:mergeReleaseAssets
+> Task :web:generateReleaseAssets UP-TO-DATE
+> Task :web:mergeReleaseAssets
+> Task :workspace:generateReleaseAssets UP-TO-DATE
+> Task :workspace:mergeReleaseAssets
+> Task :app:mergeGithubReleaseAssets
+> Task :ui:compileReleaseKotlin
+> Task :ui:compileReleaseJavaWithJavac NO-SOURCE
+> Task :ui:mergeReleaseGeneratedProguardFiles
+> Task :ai:compileReleaseKotlin
+> Task :ai:compileReleaseJavaWithJavac
+> Task :app:compressGithubReleaseAssets
+> Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ui:exportReleaseConsumerProguardFiles
+> Task :ai:exportReleaseConsumerProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
+> Task :ui:bundleLibCompileToJarRelease
+> Task :ai:bundleLibRuntimeToJarRelease
+> Task :ai:processReleaseJavaRes
+> Task :ui:bundleLibRuntimeToJarRelease
+> Task :ai:extractProguardFiles
+> Task :common:createFullJarRelease
+> Task :common:extractProguardFiles
+> Task :ui:processReleaseJavaRes
+> Task :common:prepareLintJarForPublish
+> Task :common:checkReleaseAarMetadata
+> Task :common:extractDeepLinksForAarRelease
+> Task :common:extractReleaseAnnotations
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:generateReleaseLintModel
+> Task :common:mergeReleaseJavaResource
+> Task :common:syncReleaseLibJars
+> Task :common:bundleReleaseLocalLintAar
+> Task :ai:generateReleaseLintVitalModel
+> Task :ai:prepareLintJarForPublish
+> Task :common:writeReleaseLintModelMetadata
+> Task :ai:createFullJarRelease
+> Task :ai:generateReleaseLintModel
+> Task :document:createFullJarRelease
+> Task :document:extractProguardFiles
+> Task :document:generateReleaseLintModel
+> Task :document:prepareLintJarForPublish
+> Task :material3:createFullJarRelease
+> Task :material3:extractProguardFiles
+> Task :material3:generateReleaseLintModel
+> Task :material3:prepareLintJarForPublish
+> Task :mediagen:createFullJarRelease
+> Task :mediagen:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
+> Task :mediagen:prepareLintJarForPublish
+> Task :oauth:createFullJarRelease
+> Task :oauth:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
+> Task :oauth:prepareLintJarForPublish
+> Task :search:extractProguardFiles
+> Task :searchmob:createFullJarRelease
+> Task :searchmob:extractProguardFiles
+> Task :searchmob:generateReleaseLintModel
+> Task :searchmob:prepareLintJarForPublish
+> Task :search:prepareLintJarForPublish
+> Task :speech:createFullJarRelease
+> Task :speech:extractProguardFiles
+> Task :speech:generateReleaseLintModel
+> Task :speech:prepareLintJarForPublish
+> Task :terminal:createFullJarRelease
+> Task :terminal:extractProguardFiles
+> Task :terminal:generateReleaseLintModel
+> Task :terminal:prepareLintJarForPublish
+> Task :ui:createFullJarRelease
+> Task :ui:extractProguardFiles
+> Task :ui:generateReleaseLintModel
+> Task :ui:prepareLintJarForPublish
+> Task :web:createFullJarRelease
+> Task :web:extractProguardFiles
+> Task :web:generateReleaseLintModel
+> Task :web:prepareLintJarForPublish
+> Task :workspace:createFullJarRelease
+> Task :workspace:extractProguardFiles
+> Task :workspace:generateReleaseLintModel
+> Task :workspace:prepareLintJarForPublish
+> Task :search:checkReleaseAarMetadata
+> Task :search:extractDeepLinksForAarRelease FROM-CACHE
+> Task :search:extractReleaseAnnotations
+> Task :ai:checkReleaseAarMetadata
+> Task :ai:extractDeepLinksForAarRelease FROM-CACHE
+> Task :ai:extractReleaseAnnotations
+> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
+> Task :app:mergeGithubReleaseResources
+> Task :ai:syncReleaseLibJars
+> Task :ai:bundleReleaseLocalLintAar
+> Task :web:checkReleaseAarMetadata
+> Task :web:extractDeepLinksForAarRelease FROM-CACHE
+> Task :web:extractReleaseAnnotations
+> Task :web:mergeReleaseConsumerProguardFiles
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars
+> Task :web:bundleReleaseLocalLintAar
+> Task :document:checkReleaseAarMetadata
+> Task :document:extractDeepLinksForAarRelease FROM-CACHE
+> Task :document:extractReleaseAnnotations
+> Task :document:mergeReleaseConsumerProguardFiles
+> Task :document:mergeReleaseJavaResource
+> Task :document:syncReleaseLibJars
+> Task :document:bundleReleaseLocalLintAar
+> Task :speech:checkReleaseAarMetadata
+> Task :speech:extractDeepLinksForAarRelease FROM-CACHE
+> Task :speech:extractReleaseAnnotations
+> Task :speech:mergeReleaseConsumerProguardFiles
+> Task :speech:mergeReleaseJavaResource
+> Task :speech:syncReleaseLibJars
+> Task :speech:bundleReleaseLocalLintAar
+> Task :mediagen:checkReleaseAarMetadata
+> Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
+> Task :mediagen:extractReleaseAnnotations
+> Task :mediagen:mergeReleaseConsumerProguardFiles
+> Task :mediagen:mergeReleaseJavaResource
+> Task :mediagen:syncReleaseLibJars
+> Task :mediagen:bundleReleaseLocalLintAar
+> Task :material3:checkReleaseAarMetadata
+> Task :material3:extractDeepLinksForAarRelease FROM-CACHE
+> Task :material3:extractReleaseAnnotations
+> Task :material3:mergeReleaseConsumerProguardFiles
+> Task :material3:mergeReleaseJavaResource
+> Task :material3:syncReleaseLibJars
+> Task :material3:bundleReleaseLocalLintAar
+> Task :ui:checkReleaseAarMetadata
+> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
+> Task :ui:extractReleaseAnnotations
+> Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:mergeReleaseJavaResource
+> Task :ui:syncReleaseLibJars
+> Task :ui:bundleReleaseLocalLintAar
+> Task :workspace:checkReleaseAarMetadata
+> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
+> Task :workspace:extractReleaseAnnotations
+> Task :workspace:mergeReleaseConsumerProguardFiles
+> Task :workspace:mergeReleaseJavaResource
+> Task :workspace:syncReleaseLibJars
+> Task :workspace:bundleReleaseLocalLintAar
+> Task :terminal:checkReleaseAarMetadata
+> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
+> Task :terminal:extractReleaseAnnotations
+> Task :terminal:mergeReleaseConsumerProguardFiles
+> Task :terminal:mergeReleaseJavaResource
+> Task :terminal:syncReleaseLibJars
+> Task :terminal:bundleReleaseLocalLintAar
+> Task :oauth:checkReleaseAarMetadata
+> Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
+> Task :oauth:extractReleaseAnnotations
+> Task :oauth:mergeReleaseConsumerProguardFiles
+> Task :oauth:mergeReleaseJavaResource
+> Task :oauth:syncReleaseLibJars
+> Task :oauth:bundleReleaseLocalLintAar
+> Task :searchmob:checkReleaseAarMetadata
+> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
+> Task :searchmob:extractReleaseAnnotations
+> Task :searchmob:mergeReleaseConsumerProguardFiles
+> Task :searchmob:mergeReleaseJavaResource
+> Task :searchmob:syncReleaseLibJars
+> Task :searchmob:bundleReleaseLocalLintAar
+> Task :ai:writeReleaseLintModelMetadata
+> Task :app:processGithubReleaseResources
+> Task :search:compileReleaseKotlin
+> Task :search:compileReleaseJavaWithJavac NO-SOURCE
+> Task :search:mergeReleaseGeneratedProguardFiles
+> Task :search:exportReleaseConsumerProguardFiles
+> Task :search:bundleLibCompileToJarRelease
+> Task :common:lintVitalAnalyzeRelease
+> Task :search:bundleLibRuntimeToJarRelease
+> Task :search:processReleaseJavaRes
+> Task :search:createFullJarRelease
+> Task :search:generateReleaseLintModel
+> Task :search:mergeReleaseConsumerProguardFiles
+> Task :search:mergeReleaseJavaResource
+> Task :search:syncReleaseLibJars
+> Task :search:bundleReleaseLocalLintAar
+> Task :document:writeReleaseLintModelMetadata
+> Task :document:lintVitalAnalyzeRelease
+> Task :material3:writeReleaseLintModelMetadata
+> Task :material3:lintVitalAnalyzeRelease
+> Task :mediagen:writeReleaseLintModelMetadata
+> Task :ai:lintVitalAnalyzeRelease
+> Task :mediagen:lintVitalAnalyzeRelease
+> Task :oauth:writeReleaseLintModelMetadata
+> Task :searchmob:writeReleaseLintModelMetadata
+> Task :oauth:lintVitalAnalyzeRelease
+> Task :search:writeReleaseLintModelMetadata
+> Task :search:lintVitalAnalyzeRelease
+> Task :speech:writeReleaseLintModelMetadata
+> Task :speech:lintVitalAnalyzeRelease
+> Task :terminal:writeReleaseLintModelMetadata
+> Task :terminal:lintVitalAnalyzeRelease
+> Task :ui:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
+> Task :web:lintVitalAnalyzeRelease
+> Task :web:writeReleaseLintModelMetadata
+> Task :searchmob:lintVitalAnalyzeRelease
+> Task :workspace:writeReleaseLintModelMetadata
+> Task :common:generateReleaseLintVitalModel
+> Task :document:generateReleaseLintVitalModel
+> Task :material3:generateReleaseLintVitalModel
+> Task :mediagen:generateReleaseLintVitalModel
+> Task :oauth:generateReleaseLintVitalModel
+> Task :search:generateReleaseLintVitalModel
+> Task :searchmob:generateReleaseLintVitalModel
+> Task :speech:generateReleaseLintVitalModel
+> Task :terminal:generateReleaseLintVitalModel
+> Task :ui:generateReleaseLintVitalModel
+> Task :web:generateReleaseLintVitalModel
+> Task :workspace:generateReleaseLintVitalModel
+> Task :app:collectGithubReleaseDependencies
+> Task :app:sdkGithubReleaseDependencyData
+> Task :app:validateSigningGithubRelease
+> Task :app:writeGithubReleaseAppMetadata
+> Task :app:writeGithubReleaseSigningConfigVersions
+> Task :workspace:lintVitalAnalyzeRelease
+> Task :ui:lintVitalAnalyzeRelease
+> Task :app:compileGithubReleaseKotlin
+> Task :app:processGithubReleaseJavaRes
+> Task :app:compileGithubReleaseJavaWithJavac
+> Task :app:mergeGithubReleaseGeneratedProguardFiles
+> Task :app:mergeGithubReleaseJavaResource
+> Task :app:generateGithubReleaseLintVitalReportModel
+> Task :app:expandGithubReleaseArtProfileWildcards
+> Task :app:produceGithubReleaseComposeMapping
+> Task :app:reportGithubReleaseComposeMappingErrors
+> Task :app:lintVitalAnalyzeGithubRelease
+> Task :app:minifyGithubReleaseWithR8
+> Task :app:lintVitalReportGithubRelease
+> Task :app:lintVitalGithubRelease
+> Task :app:convertShrunkResourcesToBinaryGithubRelease
+> Task :app:optimizeGithubReleaseResources
+> Task :app:mergeGithubReleaseComposeMapping
+> Task :app:compileGithubReleaseArtProfile
+> Task :app:packageGithubRelease
+> Task :app:assembleGithubRelease
+> Task :app:createGithubReleaseApkListingFileRedirect
+> Task :app:uploadCrashlyticsMappingFileGithubRelease
 
-Welcome to Gradle 9.6.0!
+[Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-Here are the highlights of this release:
- - Improved Configuration Cache hit rates
- - Additional CLI rendering options
- - Important project hierarchy lookup deprecations
-
-For more details see https://docs.gradle.org/9.6.0/release-notes.html
-
-Starting a Gradle Daemon (subsequent builds will be faster)
-Calculating task graph as no cached configuration is available for tasks: :app:assembleGithubRelease
-> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :build-logic:pluginDescriptors
-> Task :build-logic:processResources
-> Task :build-logic:compileKotlin
-> Task :build-logic:compileJava NO-SOURCE
-> Task :build-logic:classes
-> Task :build-logic:jar
-
-> Configure project :app
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:125:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-A problem occurred configuring project ':app'.
-> Conflicting configuration : 'arm64-v8a' in ndk abiFilters cannot be present when splits abi filters are set : arm64-v8a
-
-* Try:
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
-
-* Exception is:
-org.gradle.api.ProjectConfigurationException: A problem occurred configuring project ':app'.
-	at org.gradle.configuration.project.LifecycleProjectEvaluator.wrapException(LifecycleProjectEvaluator.java:84)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator.addConfigurationFailure(LifecycleProjectEvaluator.java:77)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator.access$500(LifecycleProjectEvaluator.java:55)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator$NotifyAfterEvaluate.run(LifecycleProjectEvaluator.java:255)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator$EvaluateProject.lambda$run$0(LifecycleProjectEvaluator.java:114)
-	at org.gradle.api.internal.project.DefaultProjectState.lambda$applyToMutableState$0(DefaultProjectState.java:226)
-	at org.gradle.api.internal.project.DefaultProjectState.lambda$fromMutableState$1(DefaultProjectState.java:233)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withReplacedLocks$4(DefaultWorkerLeaseService.java:450)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocks(DefaultWorkerLeaseService.java:372)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withReplacedLocks(DefaultWorkerLeaseService.java:449)
-	at org.gradle.api.internal.project.DefaultProjectState.runWithModelLock(DefaultProjectState.java:254)
-	at org.gradle.api.internal.project.DefaultProjectState.fromMutableState(DefaultProjectState.java:233)
-	at org.gradle.api.internal.project.DefaultProjectState.applyToMutableState(DefaultProjectState.java:225)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator$EvaluateProject.run(LifecycleProjectEvaluator.java:100)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator.evaluate(LifecycleProjectEvaluator.java:72)
-	at org.gradle.api.internal.project.DefaultProject.evaluateUnchecked(DefaultProject.java:828)
-	at org.gradle.api.internal.project.ProjectLifecycleController.lambda$ensureSelfConfigured$2(ProjectLifecycleController.java:96)
-	at org.gradle.internal.model.StateTransitionController.lambda$doTransition$15(StateTransitionController.java:293)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:292)
-	at org.gradle.internal.model.StateTransitionController.lambda$maybeTransitionIfNotCurrentlyTransitioning$11(StateTransitionController.java:237)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:35)
-	at org.gradle.internal.model.StateTransitionController.maybeTransitionIfNotCurrentlyTransitioning(StateTransitionController.java:233)
-	at org.gradle.api.internal.project.ProjectLifecycleController.ensureSelfConfigured(ProjectLifecycleController.java:96)
-	at org.gradle.api.internal.project.DefaultProjectState.ensureConfigured(DefaultProjectState.java:194)
-	at org.gradle.execution.TaskPathProjectEvaluator.configure(TaskPathProjectEvaluator.java:70)
-	at org.gradle.execution.TaskPathProjectEvaluator.configureHierarchy(TaskPathProjectEvaluator.java:86)
-	at org.gradle.configuration.DefaultProjectsPreparer.prepareProjects(DefaultProjectsPreparer.java:52)
-	at org.gradle.configuration.BuildTreePreparingProjectsPreparer.prepareProjects(BuildTreePreparingProjectsPreparer.java:65)
-	at org.gradle.configuration.BuildOperationFiringProjectsPreparer$ConfigureBuild.run(BuildOperationFiringProjectsPreparer.java:52)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.configuration.BuildOperationFiringProjectsPreparer.prepareProjects(BuildOperationFiringProjectsPreparer.java:40)
-	at org.gradle.initialization.VintageBuildModelController.lambda$prepareProjects$2(VintageBuildModelController.java:83)
-	at org.gradle.internal.model.StateTransitionController.lambda$doTransition$15(StateTransitionController.java:293)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:292)
-	at org.gradle.internal.model.StateTransitionController.lambda$transitionIfNotPreviously$12(StateTransitionController.java:251)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:35)
-	at org.gradle.internal.model.StateTransitionController.transitionIfNotPreviously(StateTransitionController.java:247)
-	at org.gradle.initialization.VintageBuildModelController.prepareProjects(VintageBuildModelController.java:83)
-	at org.gradle.initialization.VintageBuildModelController.prepareToScheduleTasks(VintageBuildModelController.java:70)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildModelController.prepareToScheduleTasks(ConfigurationCacheAwareBuildModelController.kt:59)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$prepareToScheduleTasks$7(DefaultBuildLifecycleController.java:185)
-	at org.gradle.internal.model.StateTransitionController.lambda$doTransition$15(StateTransitionController.java:293)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:292)
-	at org.gradle.internal.model.StateTransitionController.lambda$maybeTransition$10(StateTransitionController.java:228)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:35)
-	at org.gradle.internal.model.StateTransitionController.maybeTransition(StateTransitionController.java:224)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.prepareToScheduleTasks(DefaultBuildLifecycleController.java:183)
-	at org.gradle.internal.buildtree.DefaultBuildTreeWorkPreparer.scheduleRequestedTasks(DefaultBuildTreeWorkPreparer.java:35)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call$lambda$0(ConfigurationCacheAwareBuildTreeWorkController.kt:60)
-	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks$lambda$1(DefaultConfigurationCache.kt:274)
-	at org.gradle.internal.cc.impl.DefaultConfigurationCache.runWorkThatContributesToCacheEntry(DefaultConfigurationCache.kt:631)
-	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks(DefaultConfigurationCache.kt:273)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call(ConfigurationCacheAwareBuildTreeWorkController.kt:57)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call(ConfigurationCacheAwareBuildTreeWorkController.kt:56)
-	at org.gradle.internal.Try.ofFailable(Try.java:46)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1.apply(ConfigurationCacheAwareBuildTreeWorkController.kt:56)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1.apply(ConfigurationCacheAwareBuildTreeWorkController.kt:55)
-	at org.gradle.composite.internal.DefaultIncludedBuildTaskGraph.withNewWorkGraph(DefaultIncludedBuildTaskGraph.java:115)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController.scheduleAndRunRequestedTasks(ConfigurationCacheAwareBuildTreeWorkController.kt:55)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.lambda$scheduleAndRunTasks$1(DefaultBuildTreeLifecycleController.java:76)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.lambda$runBuild$5(DefaultBuildTreeLifecycleController.java:121)
-	at org.gradle.internal.model.StateTransitionController.lambda$transition$7(StateTransitionController.java:207)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
-	at org.gradle.internal.model.StateTransitionController.lambda$transition$8(StateTransitionController.java:207)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
-	at org.gradle.internal.model.StateTransitionController.transition(StateTransitionController.java:207)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.runBuild(DefaultBuildTreeLifecycleController.java:118)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.scheduleAndRunTasks(DefaultBuildTreeLifecycleController.java:76)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.scheduleAndRunTasks(DefaultBuildTreeLifecycleController.java:71)
-	at org.gradle.tooling.internal.provider.ExecuteBuildActionRunner.run(ExecuteBuildActionRunner.java:31)
-	at org.gradle.launcher.exec.ChainingBuildActionRunner.run(ChainingBuildActionRunner.java:35)
-	at org.gradle.internal.buildtree.ProblemReportingBuildActionRunner.run(ProblemReportingBuildActionRunner.java:55)
-	at org.gradle.launcher.exec.BuildOutcomeReportingBuildActionRunner.run(BuildOutcomeReportingBuildActionRunner.java:83)
-	at org.gradle.tooling.internal.provider.FileSystemWatchingBuildActionRunner.run(FileSystemWatchingBuildActionRunner.java:135)
-	at org.gradle.launcher.exec.BuildCompletionNotifyingBuildActionRunner.run(BuildCompletionNotifyingBuildActionRunner.java:64)
-	at org.gradle.launcher.exec.RootBuildLifecycleBuildActionExecutor.lambda$execute$0(RootBuildLifecycleBuildActionExecutor.java:101)
-	at org.gradle.composite.internal.DefaultRootBuildState.run(DefaultRootBuildState.java:119)
-	at org.gradle.launcher.exec.RootBuildLifecycleBuildActionExecutor.execute(RootBuildLifecycleBuildActionExecutor.java:101)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runBuildTreeLifecycle(DefaultBuildTreeActionExecutor.java:126)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.access$100(DefaultBuildTreeActionExecutor.java:52)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor$2.call(DefaultBuildTreeActionExecutor.java:98)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor$2.call(DefaultBuildTreeActionExecutor.java:94)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runAsBuildOperation(DefaultBuildTreeActionExecutor.java:94)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.lambda$runBuildTreeAction$0(DefaultBuildTreeActionExecutor.java:88)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runBuildTreeAction(DefaultBuildTreeActionExecutor.java:88)
-	at org.gradle.tooling.internal.provider.continuous.ContinuousBuildActionExecutor.execute(ContinuousBuildActionExecutor.java:111)
-	at org.gradle.tooling.internal.provider.SubscribableBuildActionExecutor.execute(SubscribableBuildActionExecutor.java:64)
-	at org.gradle.internal.session.DefaultBuildSessionContext.execute(DefaultBuildSessionContext.java:46)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor$ActionImpl.apply(BuildSessionLifecycleBuildActionExecutor.java:106)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor$ActionImpl.apply(BuildSessionLifecycleBuildActionExecutor.java:94)
-	at org.gradle.internal.session.BuildSessionState.run(BuildSessionState.java:73)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor.execute(BuildSessionLifecycleBuildActionExecutor.java:67)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor.execute(BuildSessionLifecycleBuildActionExecutor.java:45)
-	at org.gradle.internal.buildprocess.execution.StartParamsValidatingActionExecutor.execute(StartParamsValidatingActionExecutor.java:57)
-	at org.gradle.internal.buildprocess.execution.StartParamsValidatingActionExecutor.execute(StartParamsValidatingActionExecutor.java:32)
-	at org.gradle.internal.buildprocess.execution.SessionFailureReportingActionExecutor.execute(SessionFailureReportingActionExecutor.java:51)
-	at org.gradle.internal.buildprocess.execution.SessionFailureReportingActionExecutor.execute(SessionFailureReportingActionExecutor.java:39)
-	at org.gradle.internal.buildprocess.execution.SetupLoggingActionExecutor.execute(SetupLoggingActionExecutor.java:47)
-	at org.gradle.internal.buildprocess.execution.SetupLoggingActionExecutor.execute(SetupLoggingActionExecutor.java:31)
-	at org.gradle.launcher.daemon.server.exec.ExecuteBuild.doBuild(ExecuteBuild.java:70)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.WatchForDisconnection.execute(WatchForDisconnection.java:39)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.ResetDeprecationLogger.execute(ResetDeprecationLogger.java:29)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.RequestStopIfSingleUsedDaemon.execute(RequestStopIfSingleUsedDaemon.java:35)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.ForwardClientInput.lambda$execute$0(ForwardClientInput.java:40)
-	at org.gradle.internal.daemon.clientinput.ClientInputForwarder.forwardInput(ClientInputForwarder.java:80)
-	at org.gradle.launcher.daemon.server.exec.ForwardClientInput.execute(ForwardClientInput.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.LogAndCheckHealth.execute(LogAndCheckHealth.java:64)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.ApplyClientEnvironmentVariables.doBuild(ApplyClientEnvironmentVariables.java:80)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.LogToClient.doBuild(LogToClient.java:63)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.EstablishBuildEnvironment.doBuild(EstablishBuildEnvironment.java:74)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.StartBuildOrRespondWithBusy$1.run(StartBuildOrRespondWithBusy.java:52)
-	at org.gradle.launcher.daemon.server.DaemonStateCoordinator.lambda$runCommand$0(DaemonStateCoordinator.java:321)
-	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
-	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-Caused by: com.android.builder.errors.EvalIssueException: Conflicting configuration : 'arm64-v8a' in ndk abiFilters cannot be present when splits abi filters are set : arm64-v8a
-	at com.android.builder.errors.IssueReporter.reportError(IssueReporter.kt:179)
-	at com.android.builder.errors.IssueReporter.reportError$default(IssueReporter.kt:177)
-	at com.android.build.gradle.internal.variant.ApplicationVariantFactory.checkSplitsConflicts(ApplicationVariantFactory.kt:254)
-	at com.android.build.gradle.internal.variant.ApplicationVariantFactory.computeOutputs(ApplicationVariantFactory.kt:198)
-	at com.android.build.gradle.internal.variant.ApplicationVariantFactory.createVariant(ApplicationVariantFactory.kt:117)
-	at com.android.build.gradle.internal.variant.ApplicationVariantFactory.createVariant(ApplicationVariantFactory.kt:65)
-	at com.android.build.gradle.internal.VariantManager.createVariant(VariantManager.kt:390)
-	at com.android.build.gradle.internal.VariantManager.createVariantsFromCombination(VariantManager.kt:788)
-	at com.android.build.gradle.internal.VariantManager.computeVariants(VariantManager.kt:236)
-	at com.android.build.gradle.internal.VariantManager.createVariants(VariantManager.kt:209)
-	at com.android.build.gradle.internal.plugins.BasePlugin.createAndroidTasks(BasePlugin.kt:591)
-	at com.android.build.gradle.internal.plugins.BasePlugin$createTasks$2$1.call(BasePlugin.kt:490)
-	at com.android.build.gradle.internal.profile.NoOpAnalyticsConfiguratorService.recordBlock(NoOpAnalyticsConfiguratorService.kt:52)
-	at com.android.build.gradle.internal.plugins.BasePlugin$createTasks$2.accept(BasePlugin.kt:490)
-	at com.android.build.gradle.internal.plugins.BasePlugin$createTasks$2.accept(BasePlugin.kt:487)
-	at com.android.build.gradle.internal.crash.CrashReporting$afterEvaluate$1.execute(crash_reporting.kt:37)
-	at com.android.build.gradle.internal.crash.CrashReporting$afterEvaluate$1.execute(crash_reporting.kt:35)
-	at org.gradle.internal.code.DefaultUserCodeApplicationContext$CurrentApplication$1.execute(DefaultUserCodeApplicationContext.java:124)
-	at org.gradle.configuration.internal.DefaultListenerBuildOperationDecorator$BuildOperationEmittingAction$1.run(DefaultListenerBuildOperationDecorator.java:173)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.configuration.internal.DefaultListenerBuildOperationDecorator$BuildOperationEmittingAction.execute(DefaultListenerBuildOperationDecorator.java:170)
-	at org.gradle.internal.event.BroadcastDispatch$ActionInvocationHandler.dispatch(BroadcastDispatch.java:101)
-	at org.gradle.internal.event.BroadcastDispatch$ActionInvocationHandler.dispatch(BroadcastDispatch.java:89)
-	at org.gradle.internal.event.AbstractBroadcastDispatch.dispatch(AbstractBroadcastDispatch.java:44)
-	at org.gradle.internal.event.BroadcastDispatch$SingletonDispatch.dispatch(BroadcastDispatch.java:270)
-	at org.gradle.internal.event.BroadcastDispatch$SingletonDispatch.dispatch(BroadcastDispatch.java:172)
-	at org.gradle.internal.event.AbstractBroadcastDispatch.dispatch(AbstractBroadcastDispatch.java:84)
-	at org.gradle.internal.event.AbstractBroadcastDispatch.dispatch(AbstractBroadcastDispatch.java:70)
-	at org.gradle.internal.event.BroadcastDispatch$CompositeDispatch.dispatch(BroadcastDispatch.java:382)
-	at org.gradle.internal.event.BroadcastDispatch$CompositeDispatch.dispatch(BroadcastDispatch.java:274)
-	at org.gradle.internal.event.ListenerBroadcast.dispatch(ListenerBroadcast.java:160)
-	at org.gradle.internal.event.ListenerBroadcast.dispatch(ListenerBroadcast.java:37)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:88)
-	at jdk.proxy1/jdk.proxy1.$Proxy65.afterEvaluate(Unknown Source)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator$NotifyAfterEvaluate$1.execute(LifecycleProjectEvaluator.java:247)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator$NotifyAfterEvaluate$1.execute(LifecycleProjectEvaluator.java:244)
-	at org.gradle.api.internal.project.DefaultProject.stepEvaluationListener(DefaultProject.java:1562)
-	at org.gradle.configuration.project.LifecycleProjectEvaluator$NotifyAfterEvaluate.run(LifecycleProjectEvaluator.java:253)
-	... 163 more
-
-
-BUILD FAILED in 19s
-4 actionable tasks: 4 executed
+BUILD SUCCESSFUL in 7m 41s
+552 actionable tasks: 472 executed, 80 from cache
 Configuration cache entry stored.
 ```
 
@@ -291,12 +437,15 @@ Configuration cache entry stored.
 ```
 Every 'w:' line of the assemble log, one per line.
 
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:125:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build.gradle.kts:124:41: 'fun srcDirs(vararg srcDirs: Any): Any' is deprecated. Use `directories` mutable set instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1105:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1251:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 ```
 
 ## publish
 
 ```
-(no output: the step did not run)
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/451
 ```
 
