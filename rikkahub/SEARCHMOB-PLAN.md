@@ -299,3 +299,26 @@ dictionary on Dispatchers.IO and caches it (later searches reuse it; no suggesti
 then). The outcome's `didYouMean` and `showingResultsFor` — previously dropped — now go
 into `SearchResult.answer` next to the Wikipedia summary ("Showing results for **X**" /
 "Did you mean **X**?") and into the SearchMobService Diagnostics line when present.
+
+## STATUS 2026-12-19 — ranking rules, lenses and goggles wired (in source, not built)
+
+Operator: go on the remaining batch. `SearchMobOptions` gains `rankingRules: RankingRules`
+(the engine's own `@Serializable` model — domain rules, lenses, activeLens, goggles) and
+`SearchMobService` passes `rankingRules = { serviceOptions.rankingRules }` to
+`MetaSearchResultProvider`. `:search` now exposes `:searchmob` as `api` so the app UI can
+use the engine's types (`DEFAULT_SAMPLE_LENSES`, `Goggles`, `RankRule`).
+
+The SearchMob provider page gets three more controls after the engine toggles:
+- **Lens**: FilterChips — None plus the five `DEFAULT_SAMPLE_LENSES` ("Academic & research",
+  "Developer docs", "Recipes & cooking", "Reference & learning", "Less clutter"); picking
+  one upserts it into `rankingRules.lenses` and sets `activeLens`, None clears it.
+- **Domain rules**: a domain field + Pin / Raise / Lower / Block buttons (input normalized:
+  lowercase, no scheme, no www., no path); existing rules list as `domain — rule` rows with
+  a delete button (rule removed → back to normal).
+- **Goggles**: a paste field + Apply, parsed with the vendored `Goggles.parse`
+  (`$boost`/`$downrank`/`$discard` with `site=`), appended to `rankingRules.goggles`; Clear
+  and a count row when non-empty.
+
+NOT built: the learned-click personalization model (`Personalizer.reorder` /
+`personalize = false` stays off) — the app has no click signal on search_web results to
+learn from.

@@ -6,6 +6,7 @@ import me.rerere.hugeicons.stroke.Delete01
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,10 +19,12 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
@@ -30,6 +33,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +67,9 @@ import me.rerere.search.SearchService
 import me.rerere.search.SearchServiceOptions
 import me.rerere.ui.components.FormItem
 import org.koin.androidx.compose.koinViewModel
+import org.searchmob.engine.rank.DEFAULT_SAMPLE_LENSES
+import org.searchmob.engine.rank.Goggles
+import org.searchmob.engine.rank.RankRule
 import kotlin.uuid.Uuid
 
 @Composable
@@ -717,6 +724,181 @@ internal fun SearchMobOptions(
             }
         )
     }
+
+    // Lens: a named scope over the merged results; the sample lenses ship with the engine.
+    FormItem(
+        label = {
+            Text(stringResource(R.string.search_detail_lens))
+        },
+        description = {
+            Text(stringResource(R.string.search_detail_lens_desc))
+        }
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            FilterChip(
+                selected = options.rankingRules.activeLens == null,
+                onClick = {
+                    val rules = options.rankingRules
+                    onUpdateOptions(options.copy(rankingRules = rules.copy(activeLens = null)))
+                },
+                label = { Text(stringResource(R.string.search_detail_lens_none)) }
+            )
+            DEFAULT_SAMPLE_LENSES.forEach { lens ->
+                FilterChip(
+                    selected = options.rankingRules.activeLens == lens.name,
+                    onClick = {
+                        val rules = options.rankingRules
+                        val lenses = rules.lenses.filter { it.name != lens.name } + lens
+                        onUpdateOptions(
+                            options.copy(rankingRules = rules.copy(lenses = lenses, activeLens = lens.name))
+                        )
+                    },
+                    label = { Text(lens.name) }
+                )
+            }
+        }
+    }
+
+    // Per-domain rules: pin / raise / lower / block a domain in the ranked results.
+    var newDomain by remember { mutableStateOf("") }
+    FormItem(
+        label = {
+            Text(stringResource(R.string.search_detail_domain_rules))
+        },
+        description = {
+            Text(stringResource(R.string.search_detail_domain_rules_desc))
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = newDomain,
+                onValueChange = { newDomain = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.search_detail_domain_hint)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    RankRule.PIN to R.string.search_detail_rule_pin,
+                    RankRule.RAISE to R.string.search_detail_rule_raise,
+                    RankRule.LOWER to R.string.search_detail_rule_lower,
+                    RankRule.BLOCK to R.string.search_detail_rule_block,
+                ).forEach { (rule, label) ->
+                    OutlinedButton(
+                        enabled = newDomain.isNotBlank(),
+                        onClick = {
+                            val key = normalizeDomainKey(newDomain)
+                            if (key != null) {
+                                val rules = options.rankingRules
+                                onUpdateOptions(
+                                    options.copy(
+                                        rankingRules = rules.copy(domainRules = rules.domainRules + (key to rule))
+                                    )
+                                )
+                                newDomain = ""
+                            }
+                        }
+                    ) {
+                        Text(stringResource(label))
+                    }
+                }
+            }
+        }
+    }
+    options.rankingRules.domainRules.entries.sortedBy { it.key }.forEach { (domain, rule) ->
+        FormItem(
+            label = {
+                Text(domain)
+            },
+            tail = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = rule.name.lowercase(),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    TextButton(
+                        onClick = {
+                            val rules = options.rankingRules
+                            onUpdateOptions(
+                                options.copy(rankingRules = rules.copy(domainRules = rules.domainRules - domain))
+                            )
+                        }
+                    ) {
+                        Text(stringResource(R.string.delete))
+                    }
+                }
+            }
+        )
+    }
+
+    // Goggles: paste Brave-Goggles-style lines; parsed locally and kept on the rules.
+    var goggleText by remember { mutableStateOf("") }
+    FormItem(
+        label = {
+            Text(stringResource(R.string.search_detail_goggles))
+        },
+        description = {
+            Text(stringResource(R.string.search_detail_goggles_desc))
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = goggleText,
+                onValueChange = { goggleText = it },
+                label = { Text(stringResource(R.string.search_detail_goggles_hint)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    enabled = goggleText.isNotBlank(),
+                    onClick = {
+                        val parsed = Goggles.parse(goggleText)
+                        if (parsed.isNotEmpty()) {
+                            val rules = options.rankingRules
+                            onUpdateOptions(
+                                options.copy(rankingRules = rules.copy(goggles = rules.goggles + parsed))
+                            )
+                        }
+                        goggleText = ""
+                    }
+                ) {
+                    Text(stringResource(R.string.search_detail_goggles_apply))
+                }
+                if (options.rankingRules.goggles.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            val rules = options.rankingRules
+                            onUpdateOptions(options.copy(rankingRules = rules.copy(goggles = emptyList())))
+                        }
+                    ) {
+                        Text(stringResource(R.string.search_detail_goggles_clear))
+                    }
+                    Text(
+                        text = stringResource(R.string.search_detail_goggles_count, options.rankingRules.goggles.size),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Normalizes a domain typed by hand: lowercase, no scheme, no `www.`, no path. */
+private fun normalizeDomainKey(input: String): String? {
+    val cleaned =
+        input.trim().lowercase()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+            .substringBefore('/')
+            .trim()
+    return cleaned.takeIf { it.isNotEmpty() }
 }
 
 @Composable

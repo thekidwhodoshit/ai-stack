@@ -181,6 +181,7 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
                 summaryFetcher = { summaryQuery -> summaryProvider.fetch(summaryQuery) },
                 slopDomains = { slopLoader?.load() ?: emptySet() },
                 aiSlopMode = { serviceOptions.aiSlopMode },
+                rankingRules = { serviceOptions.rankingRules },
             )
             val outcome = provider.searchWithCorrection(
                 query = query,

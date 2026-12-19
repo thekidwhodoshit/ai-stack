@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.internal.closeQuietly
 import okio.IOException
+import org.searchmob.engine.rank.RankingRules
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 import kotlin.reflect.KClass
@@ -389,6 +390,8 @@ sealed class SearchServiceOptions {
         val vertical: String = "web",
         /** AI-slop domain filter: "downrank" (default), "hide" or "off" — the bundled blocklist. */
         val aiSlopMode: String = "downrank",
+        /** Domain ranking rules, lens and goggle rules applied locally to the merged results. */
+        val rankingRules: RankingRules = RankingRules(),
     ) : SearchServiceOptions()
 
     @Serializable
