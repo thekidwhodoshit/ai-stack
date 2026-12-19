@@ -181,3 +181,32 @@ id/displayName pairs for the UI. `SettingSearchDetailPage` gets a `SearchMobOpti
 editor: an Engines heading with the description, then one switch row per engine
 (displayName left, Switch right). Test Search on the same page goes through the same
 options, so toggles are honored there too. The new string is English-only.
+
+## STATUS 2026-12-19 — 451 verified on device (result shaping, lengths, toggles)
+
+The 451 build (`aistack/451`, run 50415653157, commit `7e3efbd`) is green:
+BUILD SUCCESSFUL in 7m 41s, 552 actionable tasks: 472 executed, 80 from cache (the
+build cache is live; `--build-cache` in the workflow, and the app ships arm64-v8a only
+— no ndk abiFilters, the splits include is arm64-v8a with universal off). Warnings:
+the three vendored material3 `!!` plus the upstream `app/build.gradle.kts` srcDirs
+deprecation, surfaced because the script recompiled.
+
+Device run of 451 through search_web/scrape_web (operator set both length caps to 0
+and result size 10):
+
+- `search: 10/36 results for "Opensky 0.8.0 shattered.io" collapsed=1` — the
+  shattered.io publisher row and its Google News copy folded into one; Wiby's
+  fzakaria.com and the Google News DevClass item appear in the sqlite vacuum top 10
+  (`10/53 … collapsed=1 floored=2`), the shape the 442 run lacked. "open source local
+  first software" `10/215 … collapsed=1 floored=2`. "hello" `10/333 … collapsed=10
+  floored=2` (ten same-title folds — worth a sanity look if a result ever looks like
+  it swallowed two pages).
+- Engine status on the device network: all ten engines report; the five added in 442
+  — keenable, parallel, google-news, hackernews, wiby — are CONTRIBUTED (that closes
+  the 442 "device runtime not exercised" item).
+- **mojeek never contributed**: EMPTY in all four 451 searches, FAILED in the earlier
+  ones; **marginalia FAILED in 3 of 4** 451 searches. duckduckgo EMPTY on one query
+  (variance).
+- Length caps at 0 = no limit: the Wikipedia SQLite scrape came back complete through
+  the footer (>20k chars), snippets uncapped. The non-zero cap path is untested on
+  device (same take() code as the old 20 000 constant).
