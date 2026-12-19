@@ -47,6 +47,7 @@ internal object WorkspaceRetrieval {
 
     private const val MAX_FILES = 6
     private const val MAX_LINES_PER_FILE = 3
+    private const val MAX_MATCHES_PER_FILE = 12
     private const val MAX_LINE_CHARS = 200
     private const val MAX_BLOCK_CHARS = 3_200
     private const val MAX_TURN_CHARS = 10_000
@@ -101,6 +102,10 @@ internal object WorkspaceRetrieval {
     private val TERM = Regex("^[a-z0-9_]+$")
     private val NON_WORD = Regex("[^A-Za-z0-9_]+")
     private val CAMEL_BOUNDARY = Regex("(?<=[a-z0-9])(?=[A-Z])")
+    private val DECLARATION_LINE = Regex(
+        "^\\s*(?:pub\\s+)?(?:fun|def|class|interface|object|struct|enum|const|val|var|type|function|export|module|trait|impl|fn)\\b"
+    )
+    private val CONFIG_KEY_LINE = Regex("^\\s*[\"']?[A-Za-z0-9_.-]+[\"']?\\s*[:=](?!=)")
     private val SEARCH_COMMAND = Regex("(^|[\\s|;&(])(rg|grep|egrep|fgrep|find|ag|ack)(\\s|$)")
 
     private class Seen(val turn: Int, val lines: MutableSet<Int>)
@@ -190,6 +195,7 @@ internal object WorkspaceRetrieval {
             return null
         }
 
+        val termDf = HashMap<String, Int>()
         val matches: List<Match> = if (terms.isEmpty()) {
             emptyList()
         } else {
@@ -199,7 +205,17 @@ internal object WorkspaceRetrieval {
                 cwd = "",
                 timeoutMillis = SEARCH_TIMEOUT_MS,
             )
-            result.stdout.lineSequence()
+            val lines = result.stdout.lines()
+            val sentinel = lines.indexOfFirst { it == "\u0001" }
+            if (sentinel > 0) {
+                for (line in lines.subList(0, sentinel)) {
+                    val parts = line.split(' ')
+                    if (parts.size >= 3) parts[2].toIntOrNull()?.let { termDf[parts[1]] = it }
+                }
+            }
+            val matchLines = if (sentinel >= 0) lines.subList(sentinel + 1, lines.size) else lines
+            matchLines
+                .asSequence()
                 .mapNotNull(::parseMatch)
                 .filterNot { excluded(it.path) }
                 .filterNot { exclude != null && it.path == exclude }
@@ -228,23 +244,60 @@ internal object WorkspaceRetrieval {
             if (matches.isNotEmpty() && terms.isNotEmpty()) {
                 val byFile = LinkedHashMap<String, MutableList<Match>>()
                 for (match in matches) byFile.getOrPut(match.path) { ArrayList() }.add(match)
-                val distinctHits = { lines: List<Match> ->
-                    terms.count { term -> lines.any { it.text.lowercase().contains(term) } }
+                // IDF-weighted file score: rare terms weigh more (df from the #DF header), a
+                // path/filename hit adds 1.0, a declaration or config-key line adds 0.5.
+                val termWeight = terms.associateWith { term ->
+                    when (termDf[term]) {
+                        null -> 1.0
+                        in 0..3 -> 3.0
+                        in 4..10 -> 1.8
+                        in 11..20 -> 1.0
+                        else -> 0.5
+                    }
+                }
+                val fileScore = { path: String, lines: List<Match> ->
+                    val lower = lines.map { it.text.lowercase() }
+                    var score = 0.0
+                    val hitTerms = ArrayList<String>()
+                    for (term in terms) {
+                        if (lower.any { it.contains(term) }) {
+                            score += termWeight[term] ?: 1.0
+                            hitTerms.add(term)
+                        }
+                    }
+                    if (hitTerms.any { path.lowercase().contains(it) }) score += 1.0
+                    val declared = lower.any { text ->
+                        (DECLARATION_LINE.containsMatchIn(text) || CONFIG_KEY_LINE.containsMatchIn(text)) &&
+                            hitTerms.any { text.contains(it) }
+                    }
+                    if (declared) score += 0.5
+                    score
                 }
                 val ranked = byFile.entries.sortedWith(
-                    compareByDescending<Map.Entry<String, MutableList<Match>>> { entry -> distinctHits(entry.value) }
+                    compareByDescending<Map.Entry<String, MutableList<Match>>> { entry -> fileScore(entry.key, entry.value) }
                         .thenBy { entry -> entry.value.minOfOrNull { it.line } ?: 0 }
                         .thenBy { entry -> entry.key }
                 )
                 for ((path, lines) in ranked) {
                     if (kwPicked.size >= KEYWORD_POOL) break
                     val seenLines = state.seen[path]?.lines
+                    val remaining = lines.filter { seenLines?.contains(it.line) != true }.toMutableList()
+                    if (remaining.isEmpty()) continue
+                    // Greedy line pick: lines covering more distinct terms first, declaration /
+                    // config-key lines next, earlier lines on ties; shown in line order.
                     val taken = ArrayList<Match>()
-                    for (match in lines.sortedBy { it.line }) {
-                        if (taken.size >= MAX_LINES_PER_FILE) break
-                        if (seenLines?.contains(match.line) == true) continue
-                        taken.add(match)
+                    while (taken.size < MAX_LINES_PER_FILE && remaining.isNotEmpty()) {
+                        val best = remaining.maxWithOrNull(
+                            compareBy<Match> { m ->
+                                val text = m.text.lowercase()
+                                terms.count { text.contains(it) } * 2 +
+                                    if (DECLARATION_LINE.containsMatchIn(text) || CONFIG_KEY_LINE.containsMatchIn(text)) 1 else 0
+                            }.thenByDescending { it.line }
+                        ) ?: break
+                        taken.add(best)
+                        remaining.remove(best)
                     }
+                    taken.sortBy { it.line }
                     if (taken.isNotEmpty()) kwPicked[path] = taken
                 }
             }
@@ -690,7 +743,7 @@ internal object WorkspaceRetrieval {
         for (raw in text.split(NON_WORD)) {
             if (raw.isEmpty()) continue
             addTerm(raw, out)
-            val parts = raw.split(CAMEL_BOUNDARY)
+            val parts = raw.split(CAMEL_BOUNDARY).flatMap { part -> part.split('_') }.filter { it.isNotEmpty() }
             if (parts.size > 1) parts.forEach { addTerm(it, out) }
         }
     }
@@ -704,9 +757,11 @@ internal object WorkspaceRetrieval {
     }
 
     /**
-     * POSIX sh: prefer ripgrep (per-term file count for the DF guard, then the search with the kept
-     * terms), else plain grep. Terms are `[a-z0-9_]+` only, so single quotes are safe. Both branches
-     * run from the default cwd — the workspace's file area — and cap output lines.
+     * POSIX sh: prefer ripgrep (per-term file count for the DF weights, printed as `#DF term n`
+     * lines before a `\001` sentinel, then the search with the kept terms), else plain grep.
+     * Terms are `[a-z0-9_]+` only, so single quotes are safe. Both branches run from the default
+     * cwd — the workspace's file area — and cap output lines. Up to [MAX_MATCHES_PER_FILE]
+     * matches are returned per file so the Kotlin side can pick the best [MAX_LINES_PER_FILE].
      */
     private fun searchScript(terms: List<String>): String {
         val loopTerms = terms.joinToString(" ") { "'$it'" }
@@ -717,12 +772,16 @@ internal object WorkspaceRetrieval {
             "set --",
             "for t in $loopTerms; do",
             "n=\$(rg -l -S -F --max-filesize 512K --max-depth 6 $globs -e \"\$t\" . 2>/dev/null | wc -l)",
-            "[ \"\$n\" -le $MAX_TERM_FILES ] && set -- \"\$@\" -e \"\$t\"",
+            "if [ \"\$n\" -le $MAX_TERM_FILES ]; then",
+            "set -- \"\$@\" -e \"\$t\"",
+            "printf '#DF %s %s\\n' \"\$t\" \"\$n\"",
+            "fi",
             "done",
             "[ \$# -eq 0 ] && exit 0",
-            "rg -n -H --no-heading -S -F -m $MAX_LINES_PER_FILE -M $MAX_LINE_CHARS --max-columns-preview --max-filesize 512K --max-depth 6 -j 2 $globs \"\$@\" . 2>/dev/null | head -n $MAX_OUTPUT_LINES",
+            "printf '\\001\\n'",
+            "rg -n -H --no-heading -S -F -m $MAX_MATCHES_PER_FILE -M $MAX_LINE_CHARS --max-columns-preview --max-filesize 512K --max-depth 6 -j 2 $globs \"\$@\" . 2>/dev/null | head -n $MAX_OUTPUT_LINES",
             "else",
-            "grep -rIn -m $MAX_LINES_PER_FILE -F $grepTerms . 2>/dev/null | head -n $MAX_OUTPUT_LINES",
+            "grep -rIn -m $MAX_MATCHES_PER_FILE -F $grepTerms . 2>/dev/null | head -n $MAX_OUTPUT_LINES",
             "fi",
         ).joinToString("\n")
     }

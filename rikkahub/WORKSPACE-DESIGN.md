@@ -353,3 +353,11 @@ call is about to return is excluded from both lanes (`excludePath`).)*
 *(FLOOR 2026-12-19: the semantic floor is adaptive — `max(0.40, top1 − 0.10, bg + 0.08)` where
 `bg` is the 50th-highest chunk score of the query (or the lowest when fewer than 50 chunks); the
 `threshold_ok` stat now logs `floor=` and `bg=` too. Replaces the fixed 0.45 / top1 − 0.12.)*
+
+*(KEYWORDS 2026-12-19, from the three answers: the tokenizer also splits snake_case; the search
+script prints `#DF term df` lines (file count per kept term) before a `\001` sentinel and the
+Kotlin side weights matched terms by df bucket (≤3: 3.0, 4–10: 1.8, 11–20: 1.0, 21–30: 0.5;
+>30 still dropped), adds +1.0 when a matched term appears in the path and +0.5 for a
+declaration/config-key line, returns up to 12 matches per file (`rg`/`grep -m 12`) and greedily
+picks the 3 lines covering the most distinct terms (declaration lines first, earlier line on
+ties).)*
