@@ -130,11 +130,34 @@ no collection store, no collection list on the assistant, no separate grant, no 
   private repositories). If a distilled corpus is wanted, a dispatched sub-agent reads
   the tree and writes condensed markdown into the workspace — that markdown is then part
   of the same corpus. There is no app-side ingest path.
-- **Still open (the item is deferred; this is for whoever builds it):** what the
-  pre-step searches for. It fires before every workspace tool call, and the only query
-  source at that moment is the call itself — the path being read, or the command being
-  run. Whether the pre-step searches with that, or with something the workspace carries
-  (a summary, a topic list), is not decided.
+- **Query (decided 2026-12-19):** the latest user message plus the tool call's own text
+  arguments (the shell command / the path). Code-shaped tokens from the arguments
+  (snake_case, camelCase, UPPER_CONST, filenames, flags, 3+ digit codes) fill the first
+  slots, then content words from the user message; lowercase alnum tokens, min 3 chars
+  (short allowlist: id, ip, db, fs, io, os, pr, rg, sh, ts, ui, vm), a compact English +
+  prompt-boilerplate stopword list, at most 4 terms, OR-matched fixed-string (`-F -e`),
+  ranked by how many distinct terms a file hits. A term that hits more than 25 files is
+  dropped as too broad (DF guard). A tool call that is itself a search (rg/grep/find)
+  skips the pre-step.
+- **Budget (decided 2026-12-19 — Gemini's numbers, operator):** per call — up to 5 files
+  (ranked by distinct-term hits; excess dropped whole), 3 matching lines per file
+  (`-m 3`), no context lines, lines clipped at 160 chars, files over 256 KB skipped, hard
+  cap 2,400 chars on a line boundary with a `[+N more; use rg/read_file]` tail when
+  clipped; per user turn — 7,200 chars across all calls, then no more injection until the
+  next turn; a block with zero new hits is omitted. Fixed ceiling (no scaling with the
+  context window). Session dedupe — per-conversation seen set (path -> line numbers, plus
+  each file's mtime), invalidated when write_file/edit_file touches the file, expiring
+  after 10 user turns or on history compaction; dedupe at injection time only, past tool
+  results are never rewritten (KV-cache safety). Search flags: `rg -n -H --no-heading -S -F
+  -m 3 -M 160 --max-columns-preview --max-filesize 256K -g '!.git' -g '!node_modules'
+  -g '!*.lock' -g '!.ssh' -g '!.env*'` (plus `--max-depth 6 -j 2` for PRoot), `grep -rIn`
+  fallback. Block format: a `[workspace retrieval: N matches for "..."]` header then
+  `path:line: text` lines. If it feels noisy, tune in this order: query filtering and the
+  DF guard (25 -> 15 files), then require 2 distinct query terms per file when the query
+  has 3+ terms, then trim the caps.
+- **Slices (decided 2026-12-19):** (1) the per-workspace switch + plumbing — column,
+  migration, domain field, repository setter, WorkspaceDetailPage toggle; (2) the
+  retrieval behavior — query building, search, dedupe, budget, delivery, log.
 
 ## Open decisions
 
@@ -165,3 +188,9 @@ no collection store, no collection list on the assistant, no separate grant, no 
    itself, switched per workspace** — see the RAG section above. The named-corpus
    machinery is retired; the workspace grant is the corpus grant. The item stays
    DEFERRED in the build order: the shape is what was decided, not the timing.
+
+*(STATUS 2026-12-19: the RAG item is no longer deferred — the operator said plan it,
+picked the recommendations above (latest user message + call args as the query; the four
+acting tools, not shell_output/kill; prepend to the tool result; no explicit search tool
+in slice 1) and took Gemini's budget numbers as recorded in the RAG bullet. Two builds:
+the switch + plumbing first, the retrieval behavior second.)*
