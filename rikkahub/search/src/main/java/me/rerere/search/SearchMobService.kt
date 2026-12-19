@@ -167,7 +167,9 @@ object SearchMobService : SearchService<SearchServiceOptions.SearchMobOptions> {
             // IO dispatcher and caches it; the corrector yields no suggestion until then.
             val loader = dictionaryLoader
             if (loader != null && loader.current() == null) {
-                runCatching { loader.load() }
+                runCatching { loader.load() }.onFailure { error ->
+                    Log.w(TAG, "search: correction dictionary failed to load: ${error.message}")
+                }
             }
             val provider = MetaSearchResultProvider(
                 registry = EngineRegistry(
