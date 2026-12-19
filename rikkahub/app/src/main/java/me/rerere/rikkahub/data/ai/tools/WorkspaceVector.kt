@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.ai.tools
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,6 +24,7 @@ import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.utils.JsonInstant
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -60,6 +62,7 @@ internal object WorkspaceVector {
     const val PREFERRED_DIMENSIONS = 1024
     const val INLINE_MAX_CHUNKS = 20
     private const val LIST_TIMEOUT_MS = 20_000L
+    private const val MAX_LIST_CHARS = 8 * 1024 * 1024
 
     @Serializable
     data class IndexedFile(
@@ -170,29 +173,65 @@ internal object WorkspaceVector {
 
     // ----------------------------------------------------------- file listing
 
-    private val LIST_SCRIPT = """
+    // The listing is written to a temp file inside the environment: executeCommand's stdout is
+    // capped at MAX_OUTPUT_CHARS (128 KB), which is ~1,800 stat lines - the first 128 KB of a
+    // 10,000-file workspace is all .git objects, so the in-band listing parsed to zero files.
+    // Also: keep stderr in the command result (the list: log line carries its first 200 chars);
+    // only stdout goes to the temp file.
+    private fun listScript(path: String): String = """
         if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        git ls-files -z --cached --others --exclude-standard | xargs -0 stat -c '%s %Y %n' 2>/dev/null
+        git ls-files -z --cached --others --exclude-standard | xargs -0 stat -c '%s %Y %n' > '$path'
         else
-        find . -type f -exec stat -c '%s %Y %n' {} + 2>/dev/null
+        find . -type f -exec stat -c '%s %Y %n' {} + > '$path'
         fi
     """.trimIndent()
+
+    private fun stderrHead(stderr: String): String = stderr.take(200).replace('\n', ' ').trim()
 
     /**
      * Lists the workspace file area's candidate files (relative path, size, mtime): `git ls-files`
      * inside a git repo (honors .gitignore), a bare `find` otherwise; exclusions and size caps are
-     * applied here too.
+     * applied here too. The listing is read from a temp file, not from the command's stdout.
      */
     internal suspend fun listFiles(workspaceRepository: WorkspaceRepository, workspaceId: String): List<ListedFile> {
+        val safeId = workspaceId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+        val listPath = "/tmp/rikkahub-list-$safeId.txt"
         val result = workspaceRepository.executeCommand(
             id = workspaceId,
-            command = LIST_SCRIPT,
+            command = listScript(listPath),
             cwd = "",
             timeoutMillis = LIST_TIMEOUT_MS,
         )
+        val text = try {
+            val bytes = workspaceRepository.absoluteFileSize(workspaceId, listPath)
+            require(bytes <= MAX_LIST_CHARS) { "listing is $bytes bytes (max $MAX_LIST_CHARS)" }
+            ByteArrayOutputStream(bytes.toInt()).use { out ->
+                workspaceRepository.exportAbsoluteFile(workspaceId, listPath, out)
+                out.toString(Charsets.UTF_8.name())
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w(
+                TAG,
+                "list: exit=${result.exitCode} timedOut=${result.timedOut} stdout=${result.stdout.length}ch " +
+                    "stderr=\"${stderrHead(result.stderr)}\" read failed: ${error.message} ($workspaceId)",
+            )
+            return emptyList()
+        }
+        runCatching {
+            workspaceRepository.executeCommand(
+                id = workspaceId,
+                command = "rm -f -- '$listPath'",
+                cwd = "",
+                timeoutMillis = LIST_TIMEOUT_MS,
+            )
+        }.onFailure { error ->
+            Log.w(TAG, "list: cleanup failed: ${error.message} ($workspaceId)")
+        }
         val files = LinkedHashMap<String, ListedFile>()
         var lines = 0
-        for (line in result.stdout.lineSequence()) {
+        for (line in text.lineSequence()) {
             if (line.isBlank()) continue
             lines++
             val first = line.indexOf(' ')
@@ -208,9 +247,8 @@ internal object WorkspaceVector {
         }
         Log.i(
             TAG,
-            "list: exit=${result.exitCode} timedOut=${result.timedOut} truncated=${result.truncated} " +
-                "stdout=${result.stdout.length}ch lines=$lines parsed=${files.size} " +
-                "stderr=\"${result.stderr.take(200).replace('\n', ' ').trim()}\" ($workspaceId)",
+            "list: exit=${result.exitCode} timedOut=${result.timedOut} chars=${text.length} lines=$lines " +
+                "parsed=${files.size} stderr=\"${stderrHead(result.stderr)}\" ($workspaceId)",
         )
         return files.values.toList()
     }
