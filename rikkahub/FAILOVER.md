@@ -14,6 +14,10 @@ existing `while (true)` loop catches a failed run, asks the classifier, quaranti
 key and continues with the same request — bounded by `MAX_KEY_FAILOVERS` (2) so a
 single-key entry cannot loop. The classifier now answers `NONE` for 401/403 (a wrong key
 fails), and the cross-entry walk was removed with it.
+**Amended 2026-12-20 (operator):** the classifier also answers `NEXT_KEY` for every 5xx
+(500–599 — server overloaded 503, gateway 502/504, Anthropic 529). Extra requests and
+repeat billing are acceptable now, so a 5xx takes the same chain as a 429: rotate the key
+up to the bound, then the assistant / sub-agent fallback model.
 **The fallback key is in** (2026-12-17): `fallbackApiKey` on the three `ApiKey`
 variants (carried through a provider-type conversion), a second secret field in the
 provider config shown when the switch is on, and a roulette pick that prefers healthy
@@ -60,8 +64,9 @@ The facts were re-read from the code, not carried over from the backlog.
   comes back after that is a DEAD credential, and the failover must not re-implement the
   refresh.
 - **The network retry.** `ai/agent/Retry.kt`: `RetryPolicy.NETWORK` (3 tries, 1s/2s/4s)
-  retries `IOException` only. A 5xx is not an IOException, so it does not retry today and
-  must not trigger a failover either.
+  retries `IOException` only. A 5xx is not an IOException, so it does not retry at the
+  network layer; since 2026-12-20 the failover classifier handles a 5xx instead (see
+  "The rules").
 
 ## The two layers
 
@@ -141,24 +146,29 @@ What this changes in the code that is already in the tree:
 
 403 is settled: it fails (operator, 2026-12-17). Only rate limits fail over, so the
 fallback key means "the quota ran out, use the other one", not "something is wrong, hide
-it". The cross-entry walk (`fallbackTurn`) and the classifier's `NEXT_PROVIDER` answer
-were removed the same day, before either shipped in a build that could be turned on.
+it". (Amended 2026-12-20: 5xx fails over too — see "The rules".) The cross-entry walk
+(`fallbackTurn`) and the classifier's `NEXT_PROVIDER` answer were removed the same day,
+before either shipped in a build that could be turned on.
 
-## The rules (operator, 2026-12-15; amended twice on 2026-12-17)
+## The rules (operator, 2026-12-15; amended 2026-12-17 and 2026-12-20)
 
 - 429 → swap to the next key. The rotation is the state: the pick takes the
   least-recently-used key, so A → B → C → A, and the fallback key is simply the last
   member of that rotation. No quarantine window, no timer (operator, 2026-12-17 — this
   replaced the one-hour window the first version carried). 402 was briefly treated as a
-  limit and removed the same day (not conventional; SandBase is going away). Only 429
-  triggers a swap.
+  limit and removed the same day (not conventional; SandBase is going away). Only 429 and
+  the 5xx below trigger a swap.
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
   with the per-window `UsageWindow.resetsAt`) → the same as 429.
 - **401 / 403 → FAIL, no failover** (operator, 2026-12-17: "if the key is wrong it should
   just fail"). A wrong or revoked key is a configuration error, and silently switching to
   another key hides it. The account authenticator still refreshes and replays once before
   the 401 surfaces — that is the HTTP layer's own retry, not failover.
-- 5xx / network / 400 → NO failover. The network already retries via `RetryPolicy.NETWORK`.
+- **5xx → the same as 429** (operator, 2026-12-20: server overloaded 503 and the other
+  server errors fail over too; extra requests and repeat billing are acceptable). The
+  classifier answers `NEXT_KEY` for 500–599, so the key rotates and, once the bound is
+  exhausted, the fallback model is tried.
+- network / 400 → NO failover. The network already retries via `RetryPolicy.NETWORK`.
 - A failure with no status → no failover. Never a guess.
 - **Failover is allowed at ANY point in the turn, including after tool calls** (operator,
   2026-12-17). The earlier "only before the first tool call" idea was wrong: the operator

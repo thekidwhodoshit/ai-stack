@@ -42,8 +42,25 @@ class FailoverClassifierTest {
     }
 
     @Test
-    fun `5xx and 400 do not fail over`() {
-        assertEquals(FailoverStep.NONE, classifyFailover(HttpException("boom", 500)).step)
+    fun `503 server overloaded swaps the key`() {
+        assertEquals(
+            FailoverStep.NEXT_KEY,
+            classifyFailover(HttpException("server overloaded", 503)).step,
+        )
+    }
+
+    @Test
+    fun `the other 5xx swap the key too`() {
+        for (status in listOf(500, 502, 504, 529)) {
+            assertEquals(
+                FailoverStep.NEXT_KEY,
+                classifyFailover(HttpException("server error", status)).step,
+            )
+        }
+    }
+
+    @Test
+    fun `400 does not fail over`() {
         assertEquals(FailoverStep.NONE, classifyFailover(HttpException("bad request", 400)).step)
     }
 

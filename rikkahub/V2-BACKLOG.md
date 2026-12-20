@@ -441,6 +441,10 @@ the app's built-in **limitReached** quota signal. 5xx and network errors do NOT 
 over — they are not credential-specific, and failing over on them would multiply
 traffic. 400 / other does not fail over either. Build order: auto backup (item 6)
 first, this item second.)*
+*(AMENDED 2026-12-20 — operator: 5xx fails over too, e.g. server overloaded 503; extra
+requests and repeat billing are acceptable now. `classifyFailover` answers `NEXT_KEY` for
+500–599 beside 429 / limitReached, so the same chain runs: rotate the key, then the
+fallback model. `FAILOVER.md` holds the rule and the code.)*
 
 **Design (sketch, decisions pending):**
 
@@ -535,7 +539,8 @@ at commit `1fd2be5`; nothing here is carried over from an earlier reading.)*
   model or provider is not).
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
   with the per-window `UsageWindow.resetsAt`) → next credential, then next list entry.
-- 5xx / network / 400 → NO failover. Network already retries via `RetryPolicy.NETWORK`.
+- 5xx → the same as 429 (amended 2026-12-20, see the DECIDED note above); network / 400 →
+  NO failover. Network already retries via `RetryPolicy.NETWORK`.
 
 **What the two layers expose that the single-layer sketch did not**
 

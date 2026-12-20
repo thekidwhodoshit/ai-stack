@@ -405,7 +405,7 @@ internal fun createSubAgentDispatchTool(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    // 和聊天路径同一套规则：429 先换下一个 key 重跑，key 轮转用完了
+                    // 和聊天路径同一套规则：429 / 5xx 先换下一个 key 重跑，key 轮转用完了
                     // 再换定义里的 fallback 模型（同一模型在另一个 provider 上也算）
                     val decision = classifyFailover(e)
                     if (decision.step != FailoverStep.NEXT_KEY) throw e
@@ -584,7 +584,7 @@ private fun resolveWorkerModel(
 }
 
 /**
- * 工人模型的 fallback：定义里开了 switch 并选了模型时，key 轮转用完（429）之后换到那个
+ * 工人模型的 fallback：定义里开了 switch 并选了模型时，key 轮转用完（429 / 5xx）之后换到那个
  * 模型再试一次，和助手的模型 fallback 同一条链。模型从整张模型表里挑，所以可以是同一个
  * 模型在另一个 provider 上。已经在这个 fallback 上、模型被删了或它的 provider 没开，
  * 都返回 null（调用方原样抛出，不猜）。
