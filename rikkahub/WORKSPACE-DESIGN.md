@@ -508,3 +508,16 @@ crash or a process kill during the first embed batch (buildIndex → embedAll �
 computeEmbedding). No crash trace yet (Diagnostics ring only holds app Log). Added trace
 lines around computeEmbedding (inputs/type/maxChars, progress every 8) for the next run;
 the deciding evidence is `adb logcat -d -b crash` (signal + lib) and the litert/qnn lines.)*
+
+*(LITE RT NPU EMBEDDING — CRASH DIAGNOSED 2026-12-20: the 511 crash was not the NPU. Tombstone:
+`SIGABRT`, abort message `No pending exception expected: java.lang.ClassNotFoundException:
+com.google.ai.edge.litertlm.InputData$Audio`; backtrace `art::Thread::AssertNoPendingException`
+← `JNI::FindClass` ← `liblitertlm_jni.so` `nativeComputeEmbedding+52` ←
+`LitertLocalProvider.generateEmbedding`. R8 shrinking (release `optimization.enable`) removed the
+`InputData` subclasses the Kotlin code never references (only `InputData.Text` is used);
+the native code FindClass-es `InputData$Audio` by name, gets null + a pending
+ClassNotFoundException, and ART aborts when JNI returns. `-dontobfuscate` keeps names but not
+classes. Fix: `-keep class com.google.ai.edge.litertlm.** { *; }` in
+`app/src/main/keepRules/rikkahub.keep` (AGP 9 combines that dir into R8's rules; pure carries
+the same rule for its local-llm). With the keep rule the JNI entry never ran on the NPU yet —
+the next build is the first real HTP compute test.)*

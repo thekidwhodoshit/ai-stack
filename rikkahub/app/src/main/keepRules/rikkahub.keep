@@ -44,3 +44,12 @@
 -dontwarn org.slf4j.**
 -dontwarn org.apache.logging.log4j.**
 -dontwarn org.ietf.jgss.**
+
+# LiteRT-LM (com.google.ai.edge.litertlm:litertlm-android): the native side resolves the
+# InputData subclasses ($Text / $Image / $Audio) with JNI FindClass while it builds the
+# embedding batch. R8 shrinking removes the ones the Kotlin code never mentions (only
+# InputData.Text is used), FindClass returns null with a pending ClassNotFoundException,
+# and ART aborts the process on return from JNI (SIGABRT: "No pending exception expected:
+# java.lang.ClassNotFoundException: com.google.ai.edge.litertlm.InputData$Audio").
+# -dontobfuscate keeps names but not classes; keep the whole SDK.
+-keep class com.google.ai.edge.litertlm.** { *; }
