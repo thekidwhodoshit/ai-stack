@@ -34,6 +34,10 @@ env:
   # The upstream release this fork is vendored on. Bump ONLY during a deliberate
   # vendor sync (subtree merge from rikkahub/rikkahub), never to silence the gate.
   UPSTREAM_BASE_TAG: "3.4.0"
+  # llama.cpp tag the local LLM runtime (rikkahub/llama-cpp) is built from. Pinned like the
+  # upstream base above - bump deliberately, never track upstream main. Its MIT LICENSE and
+  # source archive travel with the release assets (AGPL corresponding source).
+  LLAMA_CPP_REF: "b13527"
 
 permissions:
   contents: read
@@ -249,7 +253,6 @@ jobs:
       - name: Build llama.cpp native libraries + JNI bridge
         if: steps.version.outputs.skip != 'true'
         env:
-          LLAMA_CPP_REF: "b13527"
           TOOLCHAIN_IMAGE: "ghcr.io/snapdragon-toolchain/arm64-android:v0.8"
         run: |
           {
@@ -257,6 +260,11 @@ jobs:
             src="$RUNNER_TEMP/llama-src"
             rm -rf "$src"
             git clone --depth 1 --branch "$LLAMA_CPP_REF" https://github.com/ggml-org/llama.cpp.git "$src"
+            # Release assets: llama.cpp's MIT license and the pinned source archive (the
+            # AGPL corresponding source of the llama.cpp code shipped in the APK).
+            cp "$src/LICENSE" "$RUNNER_TEMP/LICENSE-llama.cpp"
+            git -C "$src" archive --format=tar.gz --prefix=llama.cpp/ \
+              -o "$RUNNER_TEMP/llama.cpp-$LLAMA_CPP_REF.tar.gz" HEAD
             docker run --rm --platform linux/amd64 \
               -u "$(id -u):$(id -g)" \
               --volume "$src:/llama" \
@@ -341,6 +349,7 @@ jobs:
           SHORTSHA: ${{ steps.version.outputs.shortsha }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           RELEASE: ${{ steps.version.outputs.release }}
+          LLAMA_CPP_REF: ${{ env.LLAMA_CPP_REF }}
         run: |
           {
             # AIStack: the build produces the arm64-v8a split APK only (no universal).
@@ -360,6 +369,10 @@ jobs:
               --exclude='node_modules' \
               --exclude='./local.properties' \
               .
+            # llama.cpp (MIT) is cloned at build time and lives in the APK's native libs, so
+            # its license and the pinned source archive travel with the release too.
+            cp "$RUNNER_TEMP/LICENSE-llama.cpp" "../dist/LICENSE-llama.cpp"
+            cp "$RUNNER_TEMP/llama.cpp-$LLAMA_CPP_REF.tar.gz" "../dist/llama.cpp-$LLAMA_CPP_REF.tar.gz"
             ( cd ../dist && sha256sum -- * > SHA256SUMS )
             assets=( "../dist/aistack-${VERSION_NAME}.apk" ../dist/SHA256SUMS )
             if [ -f app/build/outputs/mapping/githubRelease/mapping.txt ]; then
@@ -367,6 +380,7 @@ jobs:
               assets+=( app/build/outputs/mapping/githubRelease/mapping.txt )
             fi
             assets+=( "../dist/aistack-${VERSION_NAME}-source.tar.gz" )
+            assets+=( ../dist/LICENSE-llama.cpp "../dist/llama.cpp-${LLAMA_CPP_REF}.tar.gz" )
             # No release body: the release page is the title and the assets only.
             : > "$RUNNER_TEMP/notes.md"
             gh release create "$RELEASE" "${assets[@]}" \
