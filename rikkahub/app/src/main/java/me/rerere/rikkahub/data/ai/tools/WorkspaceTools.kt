@@ -82,7 +82,9 @@ suspend fun createWorkspaceTools(
     val userMessageProvider = latestUserMessage ?: return tools
     if (!workspace.retrievalEnabled) return tools
     val stateKey = conversationId?.toString()
-    val embeddingModelId = workspace.retrievalEmbeddingModel
+    // Only provider model ids (UUIDs) are embeddable now that the local GGUF path is gone;
+    // a workspace still holding a "local:…" id falls back to keyword-only until a model is picked.
+    val embeddingModelId = workspace.retrievalEmbeddingModel?.takeIf { runCatching { Uuid.parse(it) }.isSuccess }
     return tools.map { tool ->
         val retrieves = tool.name in RETRIEVAL_TOOL_NAMES
         val isWrite = tool.name in WorkspaceFileWriteToolNames

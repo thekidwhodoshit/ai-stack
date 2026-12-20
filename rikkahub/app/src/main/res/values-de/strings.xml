@@ -2040,8 +2040,4 @@
   <string name="workspace_detail_retrieval_desc">Vor jedem Tool-Aufruf im Arbeitsbereich die Dateien dieses Arbeitsbereichs nach den Wörtern des Nutzers durchsuchen und die Trefferzeilen an das Tool-Ergebnis anhängen (Stichwortsuche, funktioniert über PRoot und SSH)</string>
   <string name="workspace_detail_retrieval_embedding">Embedding-Modell</string>
   <string name="workspace_detail_retrieval_embedding_desc">Semantische Suche für diesen Arbeitsbereich; ohne Auswahl nur Stichwortsuche</string>
-  <string name="workspace_detail_retrieval_local_model">Lokales GGUF-Modell</string>
-  <string name="workspace_detail_retrieval_local_model_desc">Embedding-Modell auf dem Gerät (llama.cpp); ein Import ersetzt das Provider-Modell oben</string>
-  <string name="workspace_detail_retrieval_local_import">GGUF importieren…</string>
-  <string name="workspace_detail_retrieval_local_clear">Entfernen</string>
 </resources>

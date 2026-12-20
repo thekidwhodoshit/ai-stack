@@ -1,3 +1,0 @@
-# built by the CI workflow (snapdragon toolchain docker image), never committed
-/src/main/jniLibs/
-/build/

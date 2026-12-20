@@ -440,3 +440,13 @@ Note: pure's `local-llm` is LiteRT-LM (`litertlm-android:0.13.1`, `.litertlm` ch
 its AAR ships libLiteRt.so / libLiteRtClGlAccelerator.so / liblitertlm_jni.so, no QNN libs and
 no uses-native-library, so its `System.loadLibrary("qnn_delegate_jni")` probe cannot pick QNN:
 copy the provider-tab pattern, not the engine.)*
+
+*(LLAMA.CPP REMOVED 2026-12-20 (operator): the local GGUF runtime is gone from the app — the
+`rikkahub/llama-cpp` module (JNI bridge, embedder, model store), the `local:` branch in
+WorkspaceVector, the "Local GGUF model" row in the Workspace Retrieval card (4 strings × 9
+catalogs), the `:llama-cpp` Gradle dependency, and the workflow's `llama` job / LLAMA_CPP_REF /
+llama-jni + llama-log artifacts / LICENSE-llama.cpp + source archive release assets / `llama`
+log section. Reasons: the 501 crash (libOpenCL.so not in the app namespace), CPU embeddings
+slow enough to lag the phone, and the NPU path is LiteRT now. A workspace still holding
+`local:…` in retrieval_embedding_model is ignored (not a UUID) and runs keyword-only until a
+provider model is picked.)*
