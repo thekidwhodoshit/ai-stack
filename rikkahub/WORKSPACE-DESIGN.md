@@ -531,3 +531,14 @@ is 1024, so the engine loads only signatures up to 1024 (the bundle has 128…81
 #4179); dense 2000-char chunks exceed 1024 tokens. Fix: `EmbeddingEngineConfig(maxInputLength
 = 2048)` — attempts NPU, NPU without override, CPU with/without — and `embedOne` trims a text
 proportionally when the error still names a token overflow (then retries).)*
+
+*(LITE RT NPU EMBEDDING — INDEX BUILT 2026-12-20: 518 finished the build — `build: indexed 1127
+files (3092 listed without chunks), 6000 chunks, dims=768 in 735463 ms` (~122 ms/chunk; the
+SM8550 bundle appears to carry no signature above 1024, so the maxInputLength=2048 attempt is
+rejected and the NPU-without-override one wins — `over 1024 tokens … trimming` lines show
+embedOne trimming the dense chunks). The semantic lane then returned `[semantic]` hits in a
+tool result. Operator: 735 s is too slow and the per-batch / per-8-input trace lines flood
+Diagnostics. Change: `computeEmbeddingBatch` — one native call per 32-input batch (LiteRT-LM
+groups text-only requests into the bundle's batched signatures), with the per-item trim path as
+the overflow fallback; logs cut to the engine line + one `embedding: trimmed K/N inputs`
+summary per call.)*

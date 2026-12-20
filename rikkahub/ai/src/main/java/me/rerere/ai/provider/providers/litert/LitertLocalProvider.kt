@@ -65,42 +65,55 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
             ?: error("LiteRT model file not found: $name")
         val prefix = if (params.inputType == "query") QUERY_PREFIX else DOCUMENT_PREFIX
         val engine = engineFor(file)
-        Log.i(
-            TAG,
-            "embedding ${params.input.size} inputs (type=${params.inputType}, maxChars=${params.input.maxOf { it.length }}): ${file.name}",
-        )
-        val embeddings = params.input.mapIndexed { index, text ->
-            val response = embedOne(engine, prefix + text)
-            if (index == 0 || (index + 1) % 8 == 0 || index + 1 == params.input.size) {
-                Log.i(TAG, "embedding ${index + 1}/${params.input.size} ok (dims=${response.embedding.size})")
+        // One native call per batch: computeEmbeddingBatch groups the text-only requests into
+        // the bundle's batched encoder signatures (32x...) instead of one NPU invocation per
+        // input — the 6000-chunk build took 735 s with per-input calls.
+        val requests = params.input.map { listOf(InputData.Text(prefix + it)) }
+        var trimmed = 0
+        val responses = try {
+            engine.computeEmbeddingBatch(requests, EmbeddingOptions(normalize = true))
+        } catch (e: Exception) {
+            if (!e.message.orEmpty().contains("exceeds maximum supported signature length")) throw e
+            // A dense input over the loaded signature rejects the whole batch (overflow
+            // strategy kError); fall back to one at a time, trimming what overflows.
+            params.input.map { text ->
+                val (response, wasTrimmed) = embedOne(engine, prefix + text)
+                if (wasTrimmed) trimmed++
+                response
             }
-            response.embedding.toList()
         }
-        EmbeddingGenerationResult(model = params.model.modelId, embeddings = embeddings)
+        if (trimmed > 0) {
+            Log.i(TAG, "embedding: trimmed $trimmed/${params.input.size} inputs to the loaded signature")
+        }
+        EmbeddingGenerationResult(
+            model = params.model.modelId,
+            embeddings = responses.map { it.embedding.toList() },
+        )
     }
 
     /**
      * One text through the engine. The engine refuses inputs longer than its largest loaded
-     * signature (the bundle's metadata caps it at 1024 tokens unless [MAX_INPUT_TOKENS] says
-     * otherwise, and a dense 2000-char chunk can still pass that); the error names both token
-     * counts, so trim the text proportionally and retry instead of failing the whole build.
+     * signature (the bundle loads up to 1024 tokens; a dense 2000-char chunk can pass that);
+     * the error names both token counts, so trim the text proportionally and retry. Returns
+     * the response and whether the text was trimmed.
      */
-    private fun embedOne(engine: EmbeddingEngine, text: String): EmbeddingResponse {
+    private fun embedOne(engine: EmbeddingEngine, text: String): Pair<EmbeddingResponse, Boolean> {
         var current = text
+        var trimmed = false
         var lastError: Throwable? = null
         repeat(4) {
             try {
                 return engine.computeEmbedding(
                     listOf(InputData.Text(current)),
                     EmbeddingOptions(normalize = true),
-                )
+                ) to trimmed
             } catch (e: Exception) {
                 val match = OVERFLOW.find(e.message.orEmpty()) ?: throw e
                 val tokens = match.groupValues[1].toInt()
                 val max = match.groupValues[2].toInt()
                 val keep = ((current.length.toLong() * max * 9) / (tokens * 10L)).toInt().coerceAtLeast(1)
                 if (keep >= current.length) throw e
-                Log.i(TAG, "embedding input over $max tokens ($tokens); trimming ${current.length} -> $keep chars")
+                trimmed = true
                 lastError = e
                 current = current.take(keep)
             }
