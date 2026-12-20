@@ -1,10 +1,8 @@
 package me.rerere.rikkahub.data.ai.tools
 
-import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.Configuration
 import android.os.BatteryManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -19,8 +17,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 import me.rerere.ai.provider.CustomBody
 import me.rerere.ai.provider.EmbeddingGenerationParams
+import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.Provider
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.provider.providers.litert.LitertLocalProvider
 import me.rerere.common.android.Log
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
@@ -157,52 +158,13 @@ internal object WorkspaceVector {
         }.getOrNull()
     }
 
-    /** In-memory copy of the loaded index: vectors.bin is ~140 MB once every text file is in. */
-    private class CachedIndex(val index: LoadedIndex, @Volatile var lastUsedAt: Long)
-
-    private val loadedIndexes = ConcurrentHashMap<String, CachedIndex>()
-
-    /** An entry idle this long is dropped on the next lookup, so the vectors don't sit in RAM. */
-    private const val INDEX_CACHE_TTL_MS = 5 * 60 * 1000L
-
-    @Volatile
-    private var trimListenerRegistered = false
-
-    private fun registerTrimListener() {
-        if (trimListenerRegistered) return
-        trimListenerRegistered = true
-        runCatching {
-            WorkspaceVectorSupport.appContext.registerComponentCallbacks(object : ComponentCallbacks2 {
-                // 应用进后台 / 系统缺内存时把加载过的向量从内存里放掉，下次用到再从磁盘读
-                override fun onTrimMemory(level: Int) {
-                    if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) loadedIndexes.clear()
-                }
-
-                override fun onLowMemory() {
-                    loadedIndexes.clear()
-                }
-
-                override fun onConfigurationChanged(newConfig: Configuration) = Unit
-            })
-        }
-    }
-
-    /** Loads the workspace's current index (app-side), or null when there is none / it is unreadable. */
-    fun loadedIndex(workspaceId: String): LoadedIndex? {
-        val now = System.currentTimeMillis()
-        loadedIndexes.entries
-            .filter { now - it.value.lastUsedAt > INDEX_CACHE_TTL_MS }
-            .forEach { loadedIndexes.remove(it.key) }
-        loadedIndexes[workspaceId]?.let { cached ->
-            cached.lastUsedAt = now
-            return cached.index
-        }
-        val loaded = runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
-            ?: return null
-        registerTrimListener()
-        loadedIndexes[workspaceId] = CachedIndex(loaded, now)
-        return loaded
-    }
+    /**
+     * Loads the workspace's current index (app-side), or null when there is none / it is unreadable.
+     * Not cached: the vectors only live for the call that reads them (a pre-step or a build) and
+     * are gone when it returns — operator, 2026-12-20: nothing big stays in RAM when unused.
+     */
+    fun loadedIndex(workspaceId: String): LoadedIndex? =
+        runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
 
     private fun saveIndex(context: Context, workspaceId: String, manifest: VectorManifest, vectors: FloatArray) {
         val root = vectorRoot(context)
@@ -224,12 +186,10 @@ internal object WorkspaceVector {
             staging.deleteRecursively()
         }
         old.deleteRecursively()
-        loadedIndexes[workspaceId] = CachedIndex(LoadedIndex(manifest, vectors), System.currentTimeMillis())
     }
 
     /** Drops the workspace's index (workspace deleted or its embedding model changed). */
     fun deleteIndex(workspaceId: String) {
-        loadedIndexes.remove(workspaceId)
         val context = runCatching { WorkspaceVectorSupport.appContext }.getOrNull() ?: return
         val root = vectorRoot(context)
         File(root, workspaceId).deleteRecursively()
@@ -484,6 +444,24 @@ internal object WorkspaceVector {
         val model = settings.findModelById(uuid) ?: error("embedding model not found: $modelId")
         val providerSetting = model.findProvider(settings.providers) ?: error("embedding provider not found")
         val provider = WorkspaceVectorSupport.providerManager.getProviderByType(providerSetting)
+        // The LiteRT engine only stays loaded for this call (or for a whole build via embedAll's
+        // hold) — it is closed the moment the last user releases it.
+        val localEngine = provider as? LitertLocalProvider
+        localEngine?.holdEngine()
+        try {
+            return embedTextsWith(provider, providerSetting, model, inputType, texts)
+        } finally {
+            localEngine?.releaseEngine()
+        }
+    }
+
+    private suspend fun embedTextsWith(
+        provider: Provider<ProviderSetting>,
+        providerSetting: ProviderSetting,
+        model: Model,
+        inputType: String,
+        texts: List<String>,
+    ): EmbedOutcome {
         val baseUrl = (providerSetting as? ProviderSetting.OpenAI)?.baseUrl.orEmpty()
         val usesInputType = baseUrl.contains("nvidia", ignoreCase = true)
         val extraBody =
@@ -523,26 +501,43 @@ internal object WorkspaceVector {
 
     /** Embeds [texts] in [EMBED_BATCH] batches; every batch must agree on the dimensions. */
     private suspend fun embedAll(modelId: String, texts: List<String>): EmbedOutcome {
-        val vectors = ArrayList<FloatArray>(texts.size)
-        var dims = 0
-        var inputTypeUsed = ""
-        var offset = 0
-        while (offset < texts.size) {
-            val batch = texts.subList(offset, minOf(offset + EMBED_BATCH, texts.size))
-            val outcome = embedTexts(modelId, batch, inputType = "passage")
-            if (dims == 0) {
-                dims = outcome.dimensions
-                inputTypeUsed = outcome.inputType
-            } else if (outcome.dimensions != dims) {
-                error("embedding dimensions changed mid-call: $dims -> ${outcome.dimensions}")
+        // One hold for the whole loop so the engine isn't torn down between 32-chunk batches.
+        val localEngine = runCatching { litertProviderFor(modelId) }.getOrNull()
+        localEngine?.holdEngine()
+        try {
+            val vectors = ArrayList<FloatArray>(texts.size)
+            var dims = 0
+            var inputTypeUsed = ""
+            var offset = 0
+            while (offset < texts.size) {
+                val batch = texts.subList(offset, minOf(offset + EMBED_BATCH, texts.size))
+                val outcome = embedTexts(modelId, batch, inputType = "passage")
+                if (dims == 0) {
+                    dims = outcome.dimensions
+                    inputTypeUsed = outcome.inputType
+                } else if (outcome.dimensions != dims) {
+                    error("embedding dimensions changed mid-call: $dims -> ${outcome.dimensions}")
+                }
+                vectors.addAll(outcome.vectors)
+                offset += batch.size
+                // Pace the background build: one 32-chunk batch is ~4 s of NPU time; pause in
+                // between and back off a lot when the battery is already warm.
+                if (offset < texts.size) delay(buildBatchPauseMs())
             }
-            vectors.addAll(outcome.vectors)
-            offset += batch.size
-            // Pace the background build: one 32-chunk batch is ~4 s of NPU time; pause in
-            // between and back off a lot when the battery is already warm.
-            if (offset < texts.size) delay(buildBatchPauseMs())
+            return EmbedOutcome(vectors, dims, inputTypeUsed)
+        } finally {
+            localEngine?.releaseEngine()
         }
-        return EmbedOutcome(vectors, dims, inputTypeUsed)
+    }
+
+    /** The local LiteRT provider serving [modelId], when the workspace's embedding model is local. */
+    private fun litertProviderFor(modelId: String): LitertLocalProvider? {
+        val settings = currentSettings() ?: return null
+        val uuid = runCatching { Uuid.parse(modelId) }.getOrNull() ?: return null
+        val model = settings.findModelById(uuid) ?: return null
+        val providerSetting = model.findProvider(settings.providers) ?: return null
+        if (providerSetting !is ProviderSetting.LiteRtLocal) return null
+        return WorkspaceVectorSupport.providerManager.getProviderByType(providerSetting) as? LitertLocalProvider
     }
 
     private fun batteryTemperatureC(): Float? = runCatching {

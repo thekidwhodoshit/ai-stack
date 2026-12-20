@@ -22,6 +22,7 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.common.android.Log
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 private const val TAG = "LitertLocalProvider"
 
@@ -58,37 +59,43 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
         providerSetting: ProviderSetting.LiteRtLocal,
         params: EmbeddingGenerationParams,
     ): EmbeddingGenerationResult = withContext(Dispatchers.IO) {
-        require(params.input.isNotEmpty()) { "Embedding input cannot be empty" }
-        val name = LitertModelStore.nameOf(params.model.modelId)
-            ?: error("Not a local LiteRT model: ${params.model.modelId}")
-        val file = LitertModelStore.resolve(context, name)
-            ?: error("LiteRT model file not found: $name")
-        val prefix = if (params.inputType == "query") QUERY_PREFIX else DOCUMENT_PREFIX
-        val engine = engineFor(file)
-        // One native call per batch: computeEmbeddingBatch groups the text-only requests into
-        // the bundle's batched encoder signatures (32x...) instead of one NPU invocation per
-        // input — the 6000-chunk build took 735 s with per-input calls.
-        val requests = params.input.map { listOf(InputData.Text(prefix + it)) }
-        var trimmed = 0
-        val responses = try {
-            engine.computeEmbeddingBatch(requests, EmbeddingOptions(normalize = true, outputSize = OUTPUT_DIMENSIONS))
-        } catch (e: Exception) {
-            if (!e.message.orEmpty().contains("exceeds maximum supported signature length")) throw e
-            // A dense input over the loaded signature rejects the whole batch (overflow
-            // strategy kError); fall back to one at a time, trimming what overflows.
-            params.input.map { text ->
-                val (response, wasTrimmed) = embedOne(engine, prefix + text)
-                if (wasTrimmed) trimmed++
-                response
+        activeCalls.incrementAndGet()
+        try {
+            require(params.input.isNotEmpty()) { "Embedding input cannot be empty" }
+            val name = LitertModelStore.nameOf(params.model.modelId)
+                ?: error("Not a local LiteRT model: ${params.model.modelId}")
+            val file = LitertModelStore.resolve(context, name)
+                ?: error("LiteRT model file not found: $name")
+            val prefix = if (params.inputType == "query") QUERY_PREFIX else DOCUMENT_PREFIX
+            val engine = engineFor(file)
+            // One native call per batch: computeEmbeddingBatch groups the text-only requests into
+            // the bundle's batched encoder signatures (32x...) instead of one NPU invocation per
+            // input — the 6000-chunk build took 735 s with per-input calls.
+            val requests = params.input.map { listOf(InputData.Text(prefix + it)) }
+            var trimmed = 0
+            val responses = try {
+                engine.computeEmbeddingBatch(requests, EmbeddingOptions(normalize = true, outputSize = OUTPUT_DIMENSIONS))
+            } catch (e: Exception) {
+                if (!e.message.orEmpty().contains("exceeds maximum supported signature length")) throw e
+                // A dense input over the loaded signature rejects the whole batch (overflow
+                // strategy kError); fall back to one at a time, trimming what overflows.
+                params.input.map { text ->
+                    val (response, wasTrimmed) = embedOne(engine, prefix + text)
+                    if (wasTrimmed) trimmed++
+                    response
+                }
             }
+            if (trimmed > 0) {
+                Log.i(TAG, "embedding: trimmed $trimmed/${params.input.size} inputs to the loaded signature")
+            }
+            EmbeddingGenerationResult(
+                model = params.model.modelId,
+                embeddings = responses.map { it.embedding.toList() },
+            )
+        } finally {
+            activeCalls.decrementAndGet()
+            closeEnginesIfIdle()
         }
-        if (trimmed > 0) {
-            Log.i(TAG, "embedding: trimmed $trimmed/${params.input.size} inputs to the loaded signature")
-        }
-        EmbeddingGenerationResult(
-            model = params.model.modelId,
-            embeddings = responses.map { it.embedding.toList() },
-        )
     }
 
     /**
@@ -122,6 +129,30 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
     }
 
     private val engines = ConcurrentHashMap<String, EmbeddingEngine>()
+    private val activeCalls = AtomicInteger(0)
+    private val engineHolds = AtomicInteger(0)
+
+    /**
+     * Keeps the loaded engine in memory for a multi-call operation (a whole index build); every
+     * call pairs a [releaseEngine]. With no hold the engine is closed as soon as the last
+     * generateEmbedding call returns — the model doesn't sit in RAM unused (operator, 2026-12-20).
+     */
+    fun holdEngine() {
+        engineHolds.incrementAndGet()
+    }
+
+    fun releaseEngine() {
+        engineHolds.decrementAndGet()
+        closeEnginesIfIdle()
+    }
+
+    private fun closeEnginesIfIdle() {
+        if (engineHolds.get() > 0 || activeCalls.get() > 0) return
+        synchronized(engines) {
+            engines.values.forEach { runCatching { it.close() } }
+            engines.clear()
+        }
+    }
 
     private fun engineFor(file: File): EmbeddingEngine {
         val key = "${file.name}|${file.lastModified()}|${file.length()}"
