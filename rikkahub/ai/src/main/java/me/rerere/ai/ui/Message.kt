@@ -68,8 +68,11 @@ data class UIMessage(
 
     /**
      * 失败重试时能带着走的那部分助手输出：只留文字、执行完的工具和通知——半截的推理（可能还没有
-     * 签名）、没执行完的工具调用和附件不送回去（换一个模型/provider 时它们也读不懂）。没有文字时
-     * 返回 null，调用方按普通重试处理。
+     * 签名）、没执行完的工具调用和附件不送回去（换一个模型/provider 时它们也读不懂）。
+     *
+     * 工具循环里的助手消息常常先只有工具调用、文字等最后才出现：执行完的工具调用连同结果是已经
+     * 做出来的进度，只有它时也要带着走（换 key / 模型后模型接在工具结果后面继续）。只有通知、
+     * 什么都没留下时返回 null，调用方按普通重试处理。
      */
     fun continuableReply(): UIMessage? {
         if (role != MessageRole.ASSISTANT) return null
@@ -81,7 +84,7 @@ data class UIMessage(
                 else -> false
             }
         }
-        if (kept.none { it is UIMessagePart.Text }) return null
+        if (kept.none { it is UIMessagePart.Text || it is UIMessagePart.Tool }) return null
         return copy(parts = kept)
     }
 

@@ -450,13 +450,13 @@ class AgentLoopTest {
     }
 
     @Test
-    fun `stream retry starts the step over and keeps the message id`() = runTest {
+    fun `stream retry continues the partial text and keeps the message id`() = runTest {
         provider.stream {
             text("partial")
             throw IOException("connection reset")
         }
         provider.stream {
-            text("full")
+            text(" more")
             finish()
         }
 
@@ -466,9 +466,13 @@ class AgentLoopTest {
         assertEquals(1, retrying.attempt.retry)
         assertEquals(3, retrying.attempt.maxRetries)
         val finished = events.finished()
-        assertEquals(listOf("full"), finished.message.texts())
+        assertEquals(listOf("partial", " more"), finished.message.texts())
         assertEquals(setOf(finished.message.id), events.messageIds())
         assertEquals(2, provider.requests.size)
+        // 重试请求把失败前写出的文字作为末尾的助手消息带上，接着写
+        val retryRequest = provider.requests[1].messages
+        assertEquals(MessageRole.ASSISTANT, retryRequest.last().role)
+        assertEquals(listOf("partial"), retryRequest.last().texts())
     }
 
     @Test

@@ -190,10 +190,18 @@ before either shipped in a build that could be turned on.
   place. `ChatService.runTurn` and `SubAgentTools` do the same at the failover layer: before
   retrying on the next key / fallback model they put `UIMessage.continuableReply()` — text,
   executed tools and notices only; partial reasoning (may lack signatures) and unfinished
-  tool calls are dropped, and a reply with no text falls back to a plain retry — into
-  `target.history` / `messages` (replacing a previously carried assistant message, never
-  appending twice). Prompt caching is not hurt: the history prefix is byte-identical to the
-  failed request (cache hits stay), only the partial text is new suffix input.
+  tool calls are dropped, and a reply with neither text nor an executed tool falls back to a
+  plain retry — into `target.history` / `messages` (replacing a previously carried assistant
+  message, never appending twice). Prompt caching is not hurt: the history prefix is
+  byte-identical to the failed request (cache hits stay), only the partial text is new
+  suffix input.
+  *(AMENDED 2026-12-21 — operator on 534: a 503 mid-turn "just did the classic retry
+  again". A tool loop's assistant message is tool calls only until the answer text appears,
+  and `continuableReply()` used to return null unless there was text, so every failover in
+  that state threw the whole turn away (Diagnostics: `runTurn: failover step=NEXT_KEY
+  status=503` at 06:31:14, after the retry the turn's first two shell commands repeated).
+  An executed tool now counts as continuable on its own — the carried message is the same
+  assistant(tool calls) + tool results shape the normal next step sends.)*
 - **The quarantine window is 1 hour for now**, configurable later (operator,
   2026-12-17). The `UsageLimits` path knows the real reset time and uses it; a bare 429
   does not.
