@@ -356,7 +356,7 @@ sealed class ProviderSetting {
 
     /**
      * 本机 LiteRT-LM 嵌入模型（Hexagon NPU / CPU）。没有 key、没有地址：模型是
-     * `filesDir/litert-models/*.litertlm` 里导入的文件，`models` 列表里每个
+     * `filesDir/litert-models/<name>.litertlm` 里导入的文件，`models` 列表里每个
      * `Model.modelId` 是 `litert:<文件名>`，由 [me.rerere.ai.provider.providers.litert.LitertLocalProvider]
      * 解析并跑 LiteRT-LM 的 EmbeddingEngine。只做嵌入（`ModelType.EMBEDDING`）。
      */
