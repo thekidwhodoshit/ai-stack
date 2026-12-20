@@ -240,6 +240,55 @@ jobs:
           print("placeholder ok: api_key present, package_name", pkg)
           PY
 
+      # The local LLM runtime: llama.cpp at the pinned tag, built for the phone with the
+      # snapdragon toolchain image (CPU + Adreno OpenCL + Hexagon NPU backends - the combination
+      # the llama-exp workflow verified on the 8 Gen 2), plus this repo's small JNI bridge
+      # (rikkahub/llama-cpp/src/main/cpp). The .so files land in llama-cpp's jniLibs and are
+      # packaged by :app:assembleGithubRelease (useLegacyPackaging is on in app/build.gradle.kts,
+      # so ggml can dlopen its sibling backend libraries from the native library dir).
+      - name: Build llama.cpp native libraries + JNI bridge
+        if: steps.version.outputs.skip != 'true'
+        env:
+          LLAMA_CPP_REF: "b13527"
+          TOOLCHAIN_IMAGE: "ghcr.io/snapdragon-toolchain/arm64-android:v0.8"
+        run: |
+          {
+            set -euo pipefail
+            src="$RUNNER_TEMP/llama-src"
+            rm -rf "$src"
+            git clone --depth 1 --branch "$LLAMA_CPP_REF" https://github.com/ggml-org/llama.cpp.git "$src"
+            docker run --rm --platform linux/amd64 \
+              -u "$(id -u):$(id -g)" \
+              --volume "$src:/llama" \
+              --volume "$PWD/rikkahub/llama-cpp/src/main/cpp:/jni:ro" \
+              --workdir /llama \
+              "$TOOLCHAIN_IMAGE" \
+              bash -lc '
+                set -euo pipefail
+                cp docs/backend/snapdragon/CMakeUserPresets.json .
+                cmake --preset arm64-android-snapdragon-release -B build-snapdragon
+                cmake --build build-snapdragon -j"$(nproc)"
+                cmake --install build-snapdragon --prefix pkg
+                cmake -S /jni -B /tmp/jni-build \
+                  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
+                  -DANDROID_ABI=arm64-v8a \
+                  -DANDROID_PLATFORM=android-34 \
+                  -DLLAMA_PKG=/llama/pkg
+                cmake --build /tmp/jni-build -j"$(nproc)"
+                mkdir -p /llama/out
+                cp /tmp/jni-build/libllamajni.so /llama/out/
+                cp pkg/lib/libllama.so pkg/lib/libggml.so pkg/lib/libggml-base.so \
+                   pkg/lib/libggml-cpu.so pkg/lib/libggml-opencl.so pkg/lib/libggml-hexagon.so \
+                   pkg/lib/libggml-htp-v73.so pkg/lib/libadreno-opencl-kernels.so /llama/out/
+              '
+            mkdir -p rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a
+            cp "$src"/out/*.so rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a/
+            ls -l rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a
+          } > "$RUNNER_TEMP/llama.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/llama.log"
+          exit $status
+
       - name: Assemble the GitHub release APK
         if: steps.version.outputs.skip != 'true'
         timeout-minutes: 45
@@ -408,7 +457,7 @@ jobs:
             echo "- commit: $GITHUB_SHA"
             echo "- result: ${{ job.status }}"
             echo
-            for name in resolve signing gservices assemble warnings schemas publish; do
+            for name in resolve signing gservices llama assemble warnings schemas publish; do
               echo "## $name"
               echo
               echo '```'
