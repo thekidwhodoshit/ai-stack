@@ -118,10 +118,12 @@ fun SettingProviderPage(vm: SettingVM = koinViewModel()) {
     }
 
     val filteredProviders = remember(settings.providers, searchQuery) {
+        // 本机的 LiteRT 嵌入模型是内置的（工作区检索卡片里按需下载），不在提供商设置里露出
+        val visible = settings.providers.filterNot { it is ProviderSetting.LiteRtLocal }
         if (searchQuery.isBlank()) {
-            settings.providers
+            visible
         } else {
-            settings.providers.filter { provider ->
+            visible.filter { provider ->
                 provider.name.contains(searchQuery, ignoreCase = true)
             }
         }

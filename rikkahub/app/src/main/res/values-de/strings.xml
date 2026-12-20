@@ -903,10 +903,6 @@
   <string name="setting_provider_page_edit_model">Modell bearbeiten</string>
   <string name="setting_provider_page_embedding_model">Embedding</string>
   <string name="setting_provider_page_enable">Aktivieren</string>
-  <string name="setting_provider_litert_models">Embedding-Modelle</string>
-  <string name="setting_provider_litert_models_desc">Führt EmbeddingGemma-2-.litertlm-Pakete auf der Hexagon-NPU (LiteRT-LM) aus, mit CPU-Rückfall</string>
-  <string name="setting_provider_litert_empty">Noch kein Modell — zuerst ein .litertlm-Paket importieren</string>
-  <string name="setting_provider_litert_import">.litertlm-Modell importieren…</string>
   <string name="setting_provider_page_enabled">Aktiviert</string>
   <string name="setting_provider_page_filter_example">z. B.: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">Modellnamen zum Filtern eingeben</string>
@@ -2045,4 +2041,11 @@
   <string name="workspace_detail_retrieval_desc">Vor jedem Tool-Aufruf im Arbeitsbereich die Dateien dieses Arbeitsbereichs nach den Wörtern des Nutzers durchsuchen und die Trefferzeilen an das Tool-Ergebnis anhängen (Stichwortsuche, funktioniert über PRoot und SSH)</string>
   <string name="workspace_detail_retrieval_embedding">Embedding-Modell</string>
   <string name="workspace_detail_retrieval_embedding_desc">Semantische Suche für diesen Arbeitsbereich; ohne Auswahl nur Stichwortsuche</string>
+  <string name="workspace_detail_retrieval_local_missing">Lokales Modell nicht heruntergeladen</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270m (~208 MB) einmal herunterladen, um Embeddings auf der NPU laufen zu lassen</string>
+  <string name="workspace_detail_retrieval_local_download">Modell herunterladen</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">Lokales Embedding-Modell herunterladen?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) wird einmal von Hugging Face (litert-community, Apache-2.0) geladen und lÃ¤uft lokal auf der NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">Wird heruntergeladenâ¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">Download fehlgeschlagen: %1$s</string>
 </resources>

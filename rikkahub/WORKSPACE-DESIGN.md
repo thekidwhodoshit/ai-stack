@@ -540,6 +540,23 @@ KDoc wrote `filesDir/litert-models/*.litertlm`, and Kotlin block comments nest, 
 `*.litertlm` opened a nested comment that swallowed the rest of ProviderSetting.kt (Unresolved
 reference `LiteRtLocal` everywhere, "Unclosed comment" at EOF). Reworded to `<name>.litertlm`.)*
 
+*(LITE RT PROVIDER TAB REMOVED + ON-DEMAND MODEL DOWNLOAD 2026-12-20 (operator): there is only
+one local model, so the Local · LiteRT provider tab is gone — `SettingProviderPage` filters
+`ProviderSetting.LiteRtLocal` out of the providers list, `ProviderConfigureLiteRt` (models list
++ SAF import) is deleted and its four `setting_provider_litert_*` strings dropped from the nine
+catalogs. The built-in descriptor lives in `DefaultProviders` (`LITERT_EMBEDDING_MODEL`, fixed
+id `3f6d9b1c-…`, `litert:embeddinggemma-2-text-270m_Qualcomm_SM8550.litertlm`, "EmbeddingGemma
+2 270m (NPU)"); `SettingsNormalization.withBuiltInDefaults` adds it to the LiteRtLocal provider
+when a settings has no model with that modelId (an imported one with the same modelId is kept,
+so its Model.id and the workspace reference stay valid) and `DEFAULT_PROVIDERS` carries it for
+fresh installs. In the workspace Retrieval card, picking the local model — or the card's "not
+downloaded" row — asks first (`AlertDialog`), then
+`WorkspaceDetailVM.downloadLocalEmbeddingModel` streams the bundle from
+`huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm` (207,896,576 bytes,
+Apache-2.0) into `filesDir/litert-models` through `.partial` + rename and reports progress; the
+row shows `Downloading… N%`, an error row on failure, and disappears once the file is in the
+store. Seven new `workspace_detail_retrieval_local_*` strings in the nine catalogs.)*
+
 *(NVIDIA `data:` REWRITE REMOVED 2026-12-20 (operator): the content-screen workaround in
 WorkspaceVector — rewriting `data:` to `data :` in NVIDIA embedding inputs plus its
 `embedding: rewrote data: …` Diagnostics line — is gone; the NVIDIA `input_type` custom body

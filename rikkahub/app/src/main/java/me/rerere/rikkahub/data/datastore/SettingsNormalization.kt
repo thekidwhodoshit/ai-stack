@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.data.datastore
 
+import me.rerere.ai.provider.ProviderSetting
+
 /** 读盘后和每次修改后都要过一遍，保证内存里的设置始终是规整的。 */
 internal fun Settings.normalized(): Settings =
     withBuiltInDefaults().withoutInvalidReferences().withValuesInRange()
@@ -29,6 +31,17 @@ internal fun Settings.withBuiltInDefaults(): Settings {
             )
 
             else -> provider
+        }
+    }.toMutableList()
+    // 本机 LiteRT 的嵌入模型是内置的那一个：老设置里没有同 modelId 的模型时补上；已经有了就保留原条目
+    // (工作区里存的 Model.id 因此不变)。
+    providers = providers.map { provider ->
+        if (provider is ProviderSetting.LiteRtLocal &&
+            provider.models.none { it.modelId == LITERT_EMBEDDING_MODEL.modelId }
+        ) {
+            provider.copyProvider(models = provider.models + LITERT_EMBEDDING_MODEL)
+        } else {
+            provider
         }
     }.toMutableList()
     // 内置助手可以删除，只在一个都不剩时补回，不按 id 逐个补齐

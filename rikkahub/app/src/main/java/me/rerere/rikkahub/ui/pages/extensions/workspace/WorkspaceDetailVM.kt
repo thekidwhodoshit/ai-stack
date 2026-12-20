@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.extensions.workspace
 
+import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -16,10 +17,12 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.rerere.ai.provider.providers.litert.LitertModelStore
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.model.WorkspaceStorageMount
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
+import okhttp3.OkHttpClient
 import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
 import me.rerere.workspace.WorkspaceCommandResult
@@ -31,6 +34,8 @@ import java.io.InputStream
 
 class WorkspaceDetailVM(
     private val id: String,
+    private val context: Application,
+    private val httpClient: OkHttpClient,
     private val repository: WorkspaceRepository,
     private val terminalSessionManager: WorkspaceTerminalSessionManager,
     private val backgroundShellManager: BackgroundShellManager,
@@ -132,8 +137,42 @@ class WorkspaceDetailVM(
     }
 
     init {
+        _state.update { it.copy(localModelDownloaded = LitertModelStore.hasEmbeddingModel(context)) }
         loadWorkspace()
         refresh()
+    }
+
+    /** 下载内置的本机嵌入模型 (EmbeddingGemma 2 270m, SM8550 NPU 包)；调用方先让用户确认。 */
+    fun downloadLocalEmbeddingModel() {
+        if (_state.value.localModelDownloading) return
+        _state.update { it.copy(localModelDownloading = true, localModelProgress = 0f, localModelError = null) }
+        viewModelScope.launch {
+            try {
+                LitertModelStore.downloadEmbeddingModel(context, httpClient) { progress ->
+                    _state.update { it.copy(localModelProgress = progress) }
+                }
+                _state.update {
+                    it.copy(
+                        localModelDownloading = false,
+                        localModelDownloaded = true,
+                        localModelProgress = 1f,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(
+                        localModelDownloading = false,
+                        localModelError = error.message ?: "download failed",
+                    )
+                }
+            }
+        }
+    }
+
+    fun dismissLocalModelError() {
+        _state.update { it.copy(localModelError = null) }
     }
 
     fun selectArea(area: WorkspaceStorageArea) {
@@ -436,6 +475,11 @@ data class WorkspaceDetailState(
     val exportCompleted: Int = 0,
     val exportTotal: Int = 0,
     val exportResult: String? = null,
+    /** 内置本机嵌入模型 (filesDir/litert-models 里的 EmbeddingGemma 2 270m) 的下载状态 */
+    val localModelDownloaded: Boolean = false,
+    val localModelDownloading: Boolean = false,
+    val localModelProgress: Float = 0f,
+    val localModelError: String? = null,
 )
 
 data class WorkspaceTerminalState(

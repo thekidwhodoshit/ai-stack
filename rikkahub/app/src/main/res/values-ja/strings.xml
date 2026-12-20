@@ -868,10 +868,6 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="setting_provider_page_edit_model">モデルを編集</string>
   <string name="setting_provider_page_embedding_model">埋め込み</string>
   <string name="setting_provider_page_enable">有効にする</string>
-  <string name="setting_provider_litert_models">埋め込みモデル</string>
-  <string name="setting_provider_litert_models_desc">EmbeddingGemma 2 の .litertlm バンドルを Hexagon NPU（LiteRT-LM）で実行します（CPU フォールバックあり）</string>
-  <string name="setting_provider_litert_empty">モデルはまだありません — 先に .litertlm バンドルをインポートしてください</string>
-  <string name="setting_provider_litert_import">.litertlm モデルをインポート…</string>
   <string name="setting_provider_page_enabled">有効</string>
   <string name="setting_provider_page_filter_example">例：GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">モデル名を入力してフィルタ</string>
@@ -2047,4 +2043,11 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval_desc">ワークスペースのツールを呼び出すたびに、ユーザーの言葉でこのワークスペースのファイルをキーワード検索し、一致した行をツールの結果に添えます（キーワード検索。PRoot と SSH の両方で動作）</string>
   <string name="workspace_detail_retrieval_embedding">埋め込みモデル</string>
   <string name="workspace_detail_retrieval_embedding_desc">このワークスペースの意味検索。未選択ならキーワード検索のみ</string>
+  <string name="workspace_detail_retrieval_local_missing">ã­ã¼ã«ã«ã¢ãã«ãæªãã¦ã³ã­ã¼ãã§ã</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270mï¼ç´208 MBï¼ãä¸åº¦ãã¦ã³ã­ã¼ãããã¨ãNPUã§åãè¾¼ã¿ãå®è¡ã§ãã¾ã</string>
+  <string name="workspace_detail_retrieval_local_download">ã¢ãã«ããã¦ã³ã­ã¼ã</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ã­ã¼ã«ã«åãè¾¼ã¿ã¢ãã«ããã¦ã³ã­ã¼ããã¾ããï¼</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270mï¼208 MBï¼ã Hugging Faceï¼litert-communityãApache-2.0ï¼ããä¸åº¦åå¾ããNPU ä¸ã§ã­ã¼ã«ã«ã«å®è¡ãã¾ãã</string>
+  <string name="workspace_detail_retrieval_local_downloading">ãã¦ã³ã­ã¼ãä¸­â¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ãã¦ã³ã­ã¼ãã«å¤±æãã¾ãã: %1$s</string>
 </resources>

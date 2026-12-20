@@ -868,10 +868,6 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="setting_provider_page_edit_model">모델 편집</string>
   <string name="setting_provider_page_embedding_model">임베딩</string>
   <string name="setting_provider_page_enable">활성화</string>
-  <string name="setting_provider_litert_models">임베딩 모델</string>
-  <string name="setting_provider_litert_models_desc">EmbeddingGemma 2 .litertlm 번들을 Hexagon NPU(LiteRT-LM)에서 실행하며 CPU로 폴백합니다</string>
-  <string name="setting_provider_litert_empty">아직 모델이 없습니다 — 먼저 .litertlm 번들을 가져오세요</string>
-  <string name="setting_provider_litert_import">.litertlm 모델 가져오기…</string>
   <string name="setting_provider_page_enabled">활성화됨</string>
   <string name="setting_provider_page_filter_example">예: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">모델 이름 입력하여 필터링</string>
@@ -2047,4 +2043,11 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="workspace_detail_retrieval_desc">워크스페이스 도구를 호출할 때마다 사용자의 말로 이 워크스페이스의 파일을 키워드 검색하고 일치하는 줄을 도구 결과에 덧붙입니다 (키워드 검색, PRoot와 SSH 모두 동작)</string>
   <string name="workspace_detail_retrieval_embedding">임베딩 모델</string>
   <string name="workspace_detail_retrieval_embedding_desc">이 워크스페이스의 시맨틱 검색. 선택하지 않으면 키워드 검색만 사용</string>
+  <string name="workspace_detail_retrieval_local_missing">ë¡ì»¬ ëª¨ë¸ì´ ë¤ì´ë¡ëëì§ ìì</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270m(~208MB)ì í ë² ë¤ì´ë¡ëíë©´ NPUìì ìë² ë©ì ì¤íí©ëë¤</string>
+  <string name="workspace_detail_retrieval_local_download">ëª¨ë¸ ë¤ì´ë¡ë</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ë¡ì»¬ ìë² ë© ëª¨ë¸ì ë¤ì´ë¡ëí ê¹ì?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m(208MB)ì Hugging Face(litert-community, Apache-2.0)ìì í ë² ë°ì NPUìì ë¡ì»¬ë¡ ì¤íí©ëë¤.</string>
+  <string name="workspace_detail_retrieval_local_downloading">ë¤ì´ë¡ë ì¤â¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ë¤ì´ë¡ë ì¤í¨: %1$s</string>
 </resources>

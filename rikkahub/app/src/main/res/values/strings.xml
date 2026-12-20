@@ -1010,10 +1010,6 @@
   <string name="setting_provider_page_edit_model">Edit Model</string>
   <string name="setting_provider_page_embedding_model">Embedding</string>
   <string name="setting_provider_page_enable">Enable</string>
-  <string name="setting_provider_litert_models">Embedding models</string>
-  <string name="setting_provider_litert_models_desc">Runs EmbeddingGemma 2 .litertlm bundles on the Hexagon NPU (LiteRT-LM), with CPU fallback</string>
-  <string name="setting_provider_litert_empty">No model yet — import a .litertlm bundle first</string>
-  <string name="setting_provider_litert_import">Import .litertlm model…</string>
   <string name="setting_provider_page_fallback_enable">Enable Fallback</string>
   <string name="setting_provider_page_fallback_enable_desc">Use the fallback key when this provider\'s main key is rate-limited or out of quota.</string>
   <string name="setting_provider_page_enabled">Enabled</string>
@@ -1260,6 +1256,13 @@
   <string name="workspace_detail_retrieval_desc">Before each workspace tool call, search this workspace\'s files for the user\'s words and add the matching lines to the tool result (keyword search, works over PRoot and SSH)</string>
   <string name="workspace_detail_retrieval_embedding">Embedding model</string>
   <string name="workspace_detail_retrieval_embedding_desc">Semantic recall for this workspace; none = keyword search only</string>
+  <string name="workspace_detail_retrieval_local_missing">Local model not downloaded</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">Download EmbeddingGemma 2 270m (~208 MB) once to run embeddings on the NPU</string>
+  <string name="workspace_detail_retrieval_local_download">Download model</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">Download the local embedding model?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) is fetched once from Hugging Face (litert-community, Apache-2.0) and runs locally on the NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">Downloadingâ¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">Download failed: %1$s</string>
   <string name="workspace_detail_tool_approval">Tool Approval</string>
   <string name="workspace_detail_tool_approval_desc">When enabled, user confirmation is required before AI calls this tool</string>
   <string name="workspace_detail_tool_list_files">List Files</string>

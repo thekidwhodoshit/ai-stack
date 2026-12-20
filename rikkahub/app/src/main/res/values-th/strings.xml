@@ -974,10 +974,6 @@
   <string name="setting_provider_page_edit_model">แก้ไขโมเดล</string>
   <string name="setting_provider_page_embedding_model">Embedding</string>
   <string name="setting_provider_page_enable">เปิดใช้งาน</string>
-  <string name="setting_provider_litert_models">โมเดล embedding</string>
-  <string name="setting_provider_litert_models_desc">รันชุด EmbeddingGemma 2 .litertlm บน Hexagon NPU (LiteRT-LM) โดยถอยไปใช้ CPU ได้</string>
-  <string name="setting_provider_litert_empty">ยังไม่มีโมเดล — นำเข้าชุด .litertlm ก่อน</string>
-  <string name="setting_provider_litert_import">นำเข้าโมเดล .litertlm…</string>
   <string name="setting_provider_page_enabled">เปิดใช้งานแล้ว</string>
   <string name="setting_provider_page_filter_example">เช่น: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">ป้อนชื่อโมเดลเพื่อกรอง</string>
@@ -2045,4 +2041,11 @@
   <string name="workspace_detail_retrieval_desc">ก่อนเรียกเครื่องมือของเวิร์กสเปซทุกครั้ง ให้ค้นหาไฟล์ในเวิร์กสเปซนี้ด้วยคำของผู้ใช้ แล้วแนบบรรทัดที่ตรงกันไว้ในผลลัพธ์ของเครื่องมือ (ค้นหาแบบคำสำคัญ ใช้ได้ทั้ง PRoot และ SSH)</string>
   <string name="workspace_detail_retrieval_embedding">โมเดล embedding</string>
   <string name="workspace_detail_retrieval_embedding_desc">การค้นหาเชิงความหมายสำหรับเวิร์กสเปซนี้ หากไม่เลือกจะใช้การค้นหาแบบคำสำคัญเท่านั้น</string>
+  <string name="workspace_detail_retrieval_local_missing">à¹à¸¡à¹à¹à¸à¹à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¹à¸¡à¹à¸à¸¥à¹à¸à¹à¸à¸£à¸·à¹à¸­à¸</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸ EmbeddingGemma 2 270m (~208 MB) à¸à¸£à¸±à¹à¸à¹à¸à¸µà¸¢à¸§à¹à¸à¸·à¹à¸­à¸£à¸±à¸à¸à¸²à¸£à¸à¸±à¸à¸à¸ NPU</string>
+  <string name="workspace_detail_retrieval_local_download">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¹à¸¡à¹à¸à¸¥</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¹à¸¡à¹à¸à¸¥à¸à¸²à¸£à¸à¸±à¸à¹à¸à¹à¸à¸£à¸·à¹à¸­à¸à¸«à¸£à¸·à¸­à¹à¸¡à¹?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) à¸à¸°à¸à¸¹à¸à¸à¸¶à¸à¸à¸£à¸±à¹à¸à¹à¸à¸µà¸¢à¸§à¸à¸²à¸ Hugging Face (litert-community, Apache-2.0) à¹à¸¥à¸°à¸à¸³à¸à¸²à¸à¹à¸à¹à¸à¸£à¸·à¹à¸­à¸à¸à¸ NPU</string>
+  <string name="workspace_detail_retrieval_local_downloading">à¸à¸³à¸¥à¸±à¸à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸â¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¸¥à¹à¸¡à¹à¸«à¸¥à¸§: %1$s</string>
 </resources>

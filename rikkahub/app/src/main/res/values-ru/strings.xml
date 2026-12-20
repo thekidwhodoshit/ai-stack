@@ -868,10 +868,6 @@
   <string name="setting_provider_page_edit_model">Редактировать модель</string>
   <string name="setting_provider_page_embedding_model">Встраивание</string>
   <string name="setting_provider_page_enable">Включить</string>
-  <string name="setting_provider_litert_models">Модели эмбеддингов</string>
-  <string name="setting_provider_litert_models_desc">Запускает пакеты EmbeddingGemma 2 .litertlm на Hexagon NPU (LiteRT-LM) с откатом на CPU</string>
-  <string name="setting_provider_litert_empty">Модели ещё нет — сначала импортируйте пакет .litertlm</string>
-  <string name="setting_provider_litert_import">Импортировать модель .litertlm…</string>
   <string name="setting_provider_page_enabled">Включено</string>
   <string name="setting_provider_page_filter_example">например: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">Введите название модели для фильтрации</string>
@@ -2047,4 +2043,11 @@
   <string name="workspace_detail_retrieval_desc">Перед каждым вызовом инструмента рабочего пространства искать по его файлам слова пользователя и добавлять найденные строки к результату инструмента (поиск по ключевым словам, работает в PRoot и SSH)</string>
   <string name="workspace_detail_retrieval_embedding">Модель эмбеддингов</string>
   <string name="workspace_detail_retrieval_embedding_desc">Семантический поиск по этому рабочему пространству; без выбора — только поиск по ключевым словам</string>
+  <string name="workspace_detail_retrieval_local_missing">ÐÐ¾ÐºÐ°Ð»ÑÐ½Ð°Ñ Ð¼Ð¾Ð´ÐµÐ»Ñ Ð½Ðµ Ð·Ð°Ð³ÑÑÐ¶ÐµÐ½Ð°</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">ÐÐ´Ð¸Ð½ ÑÐ°Ð· ÑÐºÐ°ÑÐ°Ð¹ÑÐµ EmbeddingGemma 2 270m (~208 ÐÐ), ÑÑÐ¾Ð±Ñ ÑÑÐ¸ÑÐ°ÑÑ ÑÐ¼Ð±ÐµÐ´Ð´Ð¸Ð½Ð³Ð¸ Ð½Ð° NPU</string>
+  <string name="workspace_detail_retrieval_local_download">Ð¡ÐºÐ°ÑÐ°ÑÑ Ð¼Ð¾Ð´ÐµÐ»Ñ</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">Ð¡ÐºÐ°ÑÐ°ÑÑ Ð»Ð¾ÐºÐ°Ð»ÑÐ½ÑÑ Ð¼Ð¾Ð´ÐµÐ»Ñ ÑÐ¼Ð±ÐµÐ´Ð´Ð¸Ð½Ð³Ð¾Ð²?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 ÐÐ) Ð¾Ð´Ð¸Ð½ ÑÐ°Ð· Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ Ñ Hugging Face (litert-community, Apache-2.0) Ð¸ ÑÐ°Ð±Ð¾ÑÐ°ÐµÑ Ð»Ð¾ÐºÐ°Ð»ÑÐ½Ð¾ Ð½Ð° NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">ÐÐ°Ð³ÑÑÐ·ÐºÐ°â¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð³ÑÑÐ·ÐºÐ¸: %1$s</string>
 </resources>

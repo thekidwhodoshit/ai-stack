@@ -866,10 +866,6 @@
   <string name="setting_provider_page_edit_model">編輯模型</string>
   <string name="setting_provider_page_embedding_model">嵌入</string>
   <string name="setting_provider_page_enable">是否啟用</string>
-  <string name="setting_provider_litert_models">嵌入模型</string>
-  <string name="setting_provider_litert_models_desc">在 Hexagon NPU（LiteRT-LM）上執行 EmbeddingGemma 2 的 .litertlm 套件，失敗時改用 CPU</string>
-  <string name="setting_provider_litert_empty">尚無模型 — 請先匯入 .litertlm 套件</string>
-  <string name="setting_provider_litert_import">匯入 .litertlm 模型…</string>
   <string name="setting_provider_page_enabled">啟用</string>
   <string name="setting_provider_page_filter_example">例如：GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">輸入模型名稱篩選</string>
@@ -2045,4 +2041,11 @@
   <string name="workspace_detail_retrieval_desc">每次呼叫工作區工具前，用使用者的話在該工作區的檔案裡做關鍵字檢索，並把相符的行附在工具結果前（關鍵字搜尋，PRoot 與 SSH 皆可用）</string>
   <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
   <string name="workspace_detail_retrieval_embedding_desc">此工作區的語意召回；不選則只用關鍵字檢索</string>
+  <string name="workspace_detail_retrieval_local_missing">æ¬æ©æ¨¡åå°æªä¸è¼</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">ä¸è¼ä¸æ¬¡ EmbeddingGemma 2 270mï¼ç´ 208 MBï¼å³å¯å¨ NPU ä¸ç¢çåµå¥</string>
+  <string name="workspace_detail_retrieval_local_download">ä¸è¼æ¨¡å</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ä¸è¼æ¬æ©åµå¥æ¨¡åï¼</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270mï¼208 MBï¼æå¾ Hugging Faceï¼litert-communityï¼Apache-2.0ï¼ä¸è¼ä¸æ¬¡ï¼ä¸¦å¨æ¬æ© NPU ä¸å·è¡ã</string>
+  <string name="workspace_detail_retrieval_local_downloading">ä¸è¼ä¸­â¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ä¸è¼å¤±æï¼%1$s</string>
 </resources>

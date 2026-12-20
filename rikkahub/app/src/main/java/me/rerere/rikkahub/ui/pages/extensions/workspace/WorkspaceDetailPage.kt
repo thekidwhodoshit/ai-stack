@@ -85,6 +85,7 @@ import me.rerere.hugeicons.stroke.Alert02
 import me.rerere.hugeicons.stroke.ArrowTurnBackward
 import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.provider.providers.litert.LitertModelStore
 import me.rerere.hugeicons.stroke.Bash
 import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.hugeicons.stroke.Cancel01
@@ -92,6 +93,7 @@ import me.rerere.hugeicons.stroke.CheckList
 import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Copy01
 import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.hugeicons.stroke.Download01
 import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.FileEdit
 import me.rerere.hugeicons.stroke.FileExport
@@ -145,6 +147,7 @@ import me.rerere.workspace.WorkspaceStorageArea
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.io.File
+import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 private enum class WorkspaceDetailTab(
@@ -269,6 +272,12 @@ fun WorkspaceDetailPage(id: String) {
                         onRetrievalEnabledChange = vm::setRetrievalEnabled,
                         embeddingProviders = settings.providers,
                         onEmbeddingModelChange = vm::setRetrievalEmbeddingModel,
+                        localModelDownloaded = state.localModelDownloaded,
+                        localModelDownloading = state.localModelDownloading,
+                        localModelProgress = state.localModelProgress,
+                        localModelError = state.localModelError,
+                        onDownloadLocalModel = vm::downloadLocalEmbeddingModel,
+                        onDismissLocalModelError = vm::dismissLocalModelError,
                         onStorageMountsChange = vm::setStorageMounts,
                         onEditSsh = { navController.navigate(Screen.WorkspaceSshEditor(id)) },
                     )
@@ -433,6 +442,12 @@ private fun WorkspaceBasicPage(
     onRetrievalEnabledChange: (Boolean) -> Unit,
     embeddingProviders: List<ProviderSetting>,
     onEmbeddingModelChange: (String?) -> Unit,
+    localModelDownloaded: Boolean,
+    localModelDownloading: Boolean,
+    localModelProgress: Float,
+    localModelError: String?,
+    onDownloadLocalModel: () -> Unit,
+    onDismissLocalModelError: () -> Unit,
     onStorageMountsChange: (List<WorkspaceStorageMount>) -> Unit,
     onEditSsh: () -> Unit,
 ) {
@@ -446,6 +461,13 @@ private fun WorkspaceBasicPage(
         rootfsReady -> stringResource(R.string.workspace_detail_reinstall_rootfs)
         else -> stringResource(R.string.workspace_detail_install_rootfs)
     }
+    // 本机的 LiteRT 嵌入模型是内置的一个：选中了它但文件还没下载时，这里负责按需下载
+    val retrievalModel = remember(workspace?.retrievalEmbeddingModel, embeddingProviders) {
+        val raw = workspace?.retrievalEmbeddingModel ?: return@remember null
+        embeddingProviders.flatMap { it.models }.firstOrNull { it.id.toString() == raw }
+    }
+    val localModelSelected = retrievalModel?.modelId?.startsWith(LitertModelStore.PREFIX) == true
+    var showLocalModelDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -551,8 +573,55 @@ private fun WorkspaceBasicPage(
                         allowClear = true,
                         onSelect = { model ->
                             onEmbeddingModelChange(if (model.modelId.isBlank()) null else model.id.toString())
+                            if (model.modelId.startsWith(LitertModelStore.PREFIX) &&
+                                !localModelDownloaded && !localModelDownloading
+                            ) {
+                                showLocalModelDialog = true
+                            }
                         },
                     )
+                }
+                if (localModelSelected && localModelError != null && !localModelDownloading) {
+                    item(
+                        onClick = onDismissLocalModelError,
+                        leadingContent = { CardGroupIcon(HugeIcons.Alert02) },
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.workspace_detail_retrieval_local_failed, localModelError),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                    )
+                } else if (localModelSelected && !localModelDownloaded) {
+                    if (localModelDownloading) {
+                        item(
+                            leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                            headlineContent = {
+                                Text(
+                                    stringResource(
+                                        R.string.workspace_detail_retrieval_local_downloading,
+                                        (localModelProgress * 100).roundToInt(),
+                                    )
+                                )
+                            },
+                            supportingContent = {
+                                Text(stringResource(R.string.workspace_detail_retrieval_local_missing))
+                            },
+                        )
+                    } else {
+                        item(
+                            onClick = { showLocalModelDialog = true },
+                            leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                            headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_missing)) },
+                            supportingContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_missing_desc)) },
+                            trailingContent = {
+                                Text(
+                                    text = stringResource(R.string.workspace_detail_retrieval_local_download),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -563,6 +632,29 @@ private fun WorkspaceBasicPage(
                 onToolApprovalChange = onToolApprovalChange,
             )
         }
+    }
+
+    if (showLocalModelDialog) {
+        AlertDialog(
+            onDismissRequest = { showLocalModelDialog = false },
+            title = { Text(stringResource(R.string.workspace_detail_retrieval_local_confirm_title)) },
+            text = { Text(stringResource(R.string.workspace_detail_retrieval_local_confirm_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLocalModelDialog = false
+                        onDownloadLocalModel()
+                    },
+                ) {
+                    Text(stringResource(R.string.workspace_detail_retrieval_local_download))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocalModelDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 }
 

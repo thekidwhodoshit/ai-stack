@@ -1038,10 +1038,6 @@
   <string name="setting_provider_page_edit_model">تعديل النموذج</string>
   <string name="setting_provider_page_embedding_model">التضمين</string>
   <string name="setting_provider_page_enable">تفعيل</string>
-  <string name="setting_provider_litert_models">نماذج التضمين</string>
-  <string name="setting_provider_litert_models_desc">يشغّل حزم EmbeddingGemma 2 ‎.litertlm على وحدة Hexagon NPU (LiteRT-LM) مع الرجوع إلى المعالج</string>
-  <string name="setting_provider_litert_empty">لا يوجد نموذج بعد — استورد حزمة ‎.litertlm أولاً</string>
-  <string name="setting_provider_litert_import">استيراد نموذج ‎.litertlm…</string>
   <string name="setting_provider_page_enabled">مفعّل</string>
   <string name="setting_provider_page_filter_example">مثال: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">أدخل اسم النموذج للتصفية</string>
@@ -2045,4 +2041,11 @@
   <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
   <string name="workspace_detail_retrieval_embedding">نموذج التضمين</string>
   <string name="workspace_detail_retrieval_embedding_desc">بحث دلالي لمساحة العمل هذه؛ بدون اختيار يبقى البحث بالكلمات المفتاحية فقط</string>
+  <string name="workspace_detail_retrieval_local_missing">Ø§ÙÙÙÙØ°Ø¬ Ø§ÙÙØ­ÙÙ ØºÙØ± ÙÙÙØ²ÙÙÙ</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">ÙØ²ÙÙ EmbeddingGemma 2 270m (~208 Ù.Ø¨) ÙØ±Ø© ÙØ§Ø­Ø¯Ø© ÙØªØ´ØºÙÙ Ø§ÙØªØ¶ÙÙÙØ§Øª Ø¹ÙÙ NPU</string>
+  <string name="workspace_detail_retrieval_local_download">ØªÙØ²ÙÙ Ø§ÙÙÙÙØ°Ø¬</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ØªÙØ²ÙÙ ÙÙÙØ°Ø¬ Ø§ÙØªØ¶ÙÙÙ Ø§ÙÙØ­ÙÙØ</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">ÙØªÙ Ø¬ÙØ¨ EmbeddingGemma 2 270m (208 Ù.Ø¨) ÙØ±Ø© ÙØ§Ø­Ø¯Ø© ÙÙ Hugging Face (litert-communityØ Apache-2.0) ÙÙØ¹ÙÙ ÙØ­ÙÙÙØ§ Ø¹ÙÙ NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">Ø¬Ø§Ø±Ù Ø§ÙØªÙØ²ÙÙâ¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ÙØ´Ù Ø§ÙØªÙØ²ÙÙ: %1$s</string>
 </resources>

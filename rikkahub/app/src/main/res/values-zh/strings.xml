@@ -913,10 +913,6 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_provider_page_edit_model">编辑模型</string>
   <string name="setting_provider_page_embedding_model">嵌入</string>
   <string name="setting_provider_page_enable">是否启用</string>
-  <string name="setting_provider_litert_models">嵌入模型</string>
-  <string name="setting_provider_litert_models_desc">在 Hexagon NPU（LiteRT-LM）上运行 EmbeddingGemma 2 的 .litertlm 模型包，失败时回退到 CPU</string>
-  <string name="setting_provider_litert_empty">还没有模型 — 请先导入 .litertlm 模型包</string>
-  <string name="setting_provider_litert_import">导入 .litertlm 模型…</string>
   <string name="setting_provider_page_enabled">启用</string>
   <string name="setting_provider_page_filter_example">例如：GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">输入模型名称筛选</string>
@@ -2047,4 +2043,11 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="workspace_detail_retrieval_desc">每次调用工作区工具前，用用户的话在该工作区的文件里做关键词检索，并把匹配行附在工具结果前（关键词搜索，PRoot 与 SSH 均可用）</string>
   <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
   <string name="workspace_detail_retrieval_embedding_desc">该工作区的语义召回；不选则只用关键词检索</string>
+  <string name="workspace_detail_retrieval_local_missing">æ¬å°æ¨¡åå°æªä¸è½½</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">ä¸è½½ä¸æ¬¡ EmbeddingGemma 2 270mï¼çº¦ 208 MBï¼å³å¯å¨ NPU ä¸è¿è¡åµå¥</string>
+  <string name="workspace_detail_retrieval_local_download">ä¸è½½æ¨¡å</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ä¸è½½æ¬å°åµå¥æ¨¡åï¼</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270mï¼208 MBï¼ä¼ä» Hugging Faceï¼litert-communityï¼Apache-2.0ï¼ä¸è½½ä¸æ¬¡ï¼å¹¶å¨æ¬å° NPU ä¸è¿è¡ã</string>
+  <string name="workspace_detail_retrieval_local_downloading">ä¸è½½ä¸­â¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ä¸è½½å¤±è´¥ï¼%1$s</string>
 </resources>

@@ -11,7 +11,9 @@ import androidx.compose.ui.text.withStyle
 import me.rerere.ai.provider.Modality
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
+import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.provider.providers.litert.LitertModelStore
 import me.rerere.ai.provider.QuotaQuery
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
@@ -20,8 +22,18 @@ import kotlin.uuid.Uuid
 
 val DEFAULT_AUTO_MODEL_ID = Uuid.parse("b7055fb4-39f9-4042-a88a-0d80ed76cf08")
 
-/** 本机 LiteRT-LM 嵌入提供商（Hexagon NPU）：模型从 filesDir/litert-models 导入，没有 key/地址 */
+/** 本机 LiteRT-LM 嵌入提供商（Hexagon NPU）：模型在 filesDir/litert-models，没有 key/地址 */
 val LITERT_LOCAL_PROVIDER_ID = Uuid.parse("7a3f0c9e-5d2b-4a51-9e6a-2b8f4c1d0e77")
+
+/** 内置的本机嵌入模型 EmbeddingGemma 2 270m (SM8550 NPU)：文件由 LitertModelStore 按需下载 */
+val LITERT_EMBEDDING_MODEL_ID = Uuid.parse("3f6d9b1c-2a74-4e8f-9c05-7b1d2e4a6f83")
+
+val LITERT_EMBEDDING_MODEL = Model(
+    id = LITERT_EMBEDDING_MODEL_ID,
+    modelId = LitertModelStore.modelId(LitertModelStore.EMBEDDING_NAME),
+    displayName = "EmbeddingGemma 2 270m (NPU)",
+    type = ModelType.EMBEDDING,
+)
 
 /** 内置 DeepSeek 提供商，快速入门页的迁移流程会直接跳到它 */
 val DEEPSEEK_PROVIDER_ID = Uuid.parse("f099ad5b-ef03-446d-8e78-7e36787f780b")
@@ -412,5 +424,6 @@ val DEFAULT_PROVIDERS = listOf(
         name = "Local · LiteRT",
         enabled = true,
         builtIn = true,
+        models = listOf(LITERT_EMBEDDING_MODEL),
     ),
 )
