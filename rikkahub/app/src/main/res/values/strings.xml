@@ -1202,8 +1202,8 @@
   <string name="update_card_check_failed">Check update failed</string>
   <string name="update_card_close">Close</string>
   <string name="update_card_downloading">Downloading… %1$d%%</string>
-  <string name="update_card_download_failed">Install update</string>
-  <string name="update_card_install">Download failed: %1$s</string>
+  <string name="update_card_download_failed">Download failed: %1$s</string>
+  <string name="update_card_install">Install update</string>
   <string name="update_card_new_version_found">New version found %s</string>
   <string name="update_card_unknown_error">Unknown error</string>
   <string name="upload_file">Upload File</string>

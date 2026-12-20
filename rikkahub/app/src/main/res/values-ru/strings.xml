@@ -1052,8 +1052,8 @@
   <string name="update_card_check_failed">Проверка обновления не удалась</string>
   <string name="update_card_close">Закрыть</string>
   <string name="update_card_downloading">Загрузка… %1$d%%</string>
-  <string name="update_card_download_failed">Установить обновление</string>
-  <string name="update_card_install">Ошибка загрузки: %1$s</string>
+  <string name="update_card_download_failed">Ошибка загрузки: %1$s</string>
+  <string name="update_card_install">Установить обновление</string>
   <string name="update_card_new_version_found">Найдена новая версия %s</string>
   <string name="update_card_unknown_error">Неизвестная ошибка</string>
   <string name="upload_file">Загрузить файл</string>

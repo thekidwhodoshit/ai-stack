@@ -1093,8 +1093,8 @@
   <string name="update_card_check_failed">Updateprüfung fehlgeschlagen</string>
   <string name="update_card_close">Schließen</string>
   <string name="update_card_downloading">Wird heruntergeladen… %1$d%%</string>
-  <string name="update_card_download_failed">Update installieren</string>
-  <string name="update_card_install">Download fehlgeschlagen: %1$s</string>
+  <string name="update_card_download_failed">Download fehlgeschlagen: %1$s</string>
+  <string name="update_card_install">Update installieren</string>
   <string name="update_card_new_version_found">Neue Version gefunden: %s</string>
   <string name="update_card_unknown_error">Unbekannter Fehler</string>
   <string name="upload_file">Datei hochladen</string>

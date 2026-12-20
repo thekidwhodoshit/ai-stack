@@ -1050,8 +1050,8 @@
   <string name="update_card_check_failed">檢查更新失敗</string>
   <string name="update_card_close">關閉</string>
   <string name="update_card_downloading">下載中… %1$d%%</string>
-  <string name="update_card_download_failed">安裝更新</string>
-  <string name="update_card_install">下載失敗：%1$s</string>
+  <string name="update_card_download_failed">下載失敗：%1$s</string>
+  <string name="update_card_install">安裝更新</string>
   <string name="update_card_new_version_found">發現新版本 %s</string>
   <string name="update_card_unknown_error">未知錯誤</string>
   <string name="upload_file">上傳檔案</string>

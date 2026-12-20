@@ -1124,8 +1124,8 @@
   <string name="update_card_check_failed">ตรวจสอบการอัปเดตไม่สำเร็จ</string>
   <string name="update_card_close">ปิด</string>
   <string name="update_card_downloading">กำลังดาวน์โหลด… %1$d%%</string>
-  <string name="update_card_download_failed">ติดตั้งการอัปเดต</string>
-  <string name="update_card_install">ดาวน์โหลดล้มเหลว: %1$s</string>
+  <string name="update_card_download_failed">ดาวน์โหลดล้มเหลว: %1$s</string>
+  <string name="update_card_install">ติดตั้งการอัปเดต</string>
   <string name="update_card_new_version_found">พบเวอร์ชันใหม่ %s</string>
   <string name="update_card_unknown_error">เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
   <string name="upload_file">อัปโหลดไฟล์</string>
