@@ -47,8 +47,114 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The local LLM runtime's native libraries (llama.cpp at LLAMA_CPP_REF + this repo's JNI
+  # bridge) build in their own job: when the app build fails, GitHub's "Re-run failed jobs"
+  # reruns only the failed job, so the ~8 min llama.cpp compile is not paid again. The libs
+  # reach the build job as a short-retention artifact (~90 MB of .so, fine for a few days).
+  llama:
+    name: llama.cpp native libraries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out this repo (full history - versionCode counts commits)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Skip if this commit is already released
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version_code=$((232 + $(git rev-list --count HEAD)))
+          if gh release view "aistack/$version_code" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "aistack/$version_code already published; skipping the llama build"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # llama.cpp at the pinned tag, built for the phone with the snapdragon toolchain image
+      # (CPU + Adreno OpenCL + Hexagon NPU backends - the combination the llama-exp experiment
+      # verified on the 8 Gen 2), plus this repo's small JNI bridge. The .so files become the
+      # llama-jni artifact; the build job drops them into llama-cpp's jniLibs (packaged by
+      # :app:assembleGithubRelease, useLegacyPackaging is on in app/build.gradle.kts so ggml
+      # can dlopen its sibling backend libraries from the native library dir).
+      - name: Build llama.cpp native libraries + JNI bridge
+        if: steps.version.outputs.skip != 'true'
+        env:
+          TOOLCHAIN_IMAGE: "ghcr.io/snapdragon-toolchain/arm64-android:v0.8"
+        run: |
+          {
+            set -euo pipefail
+            src="$RUNNER_TEMP/llama-src"
+            rm -rf "$src"
+            git clone --depth 1 --branch "$LLAMA_CPP_REF" https://github.com/ggml-org/llama.cpp.git "$src"
+            # Release assets: llama.cpp's MIT license and the pinned source archive (the
+            # AGPL corresponding source of the llama.cpp code shipped in the APK).
+            cp "$src/LICENSE" "$RUNNER_TEMP/LICENSE-llama.cpp"
+            git -C "$src" archive --format=tar.gz --prefix=llama.cpp/ \
+              -o "$RUNNER_TEMP/llama.cpp-$LLAMA_CPP_REF.tar.gz" HEAD
+            docker run --rm --platform linux/amd64 \
+              -u "$(id -u):$(id -g)" \
+              --volume "$src:/llama" \
+              --volume "$PWD/rikkahub/llama-cpp/src/main/cpp:/jni:ro" \
+              --workdir /llama \
+              "$TOOLCHAIN_IMAGE" \
+              bash -lc '
+                set -euo pipefail
+                cp docs/backend/snapdragon/CMakeUserPresets.json .
+                cmake --preset arm64-android-snapdragon-release -B build-snapdragon
+                cmake --build build-snapdragon -j"$(nproc)"
+                cmake --install build-snapdragon --prefix pkg
+                cmake -G Ninja -S /jni -B /tmp/jni-build \
+                  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
+                  -DANDROID_ABI=arm64-v8a \
+                  -DANDROID_PLATFORM=android-34 \
+                  -DLLAMA_PKG=/llama/pkg
+                cmake --build /tmp/jni-build -j"$(nproc)"
+                mkdir -p /llama/out
+                cp /tmp/jni-build/libllamajni.so /llama/out/
+                cp pkg/lib/libllama.so pkg/lib/libggml.so pkg/lib/libggml-base.so \
+                   pkg/lib/libggml-cpu.so pkg/lib/libggml-opencl.so pkg/lib/libggml-hexagon.so \
+                   pkg/lib/libggml-htp-v73.so pkg/lib/libadreno-opencl-kernels.so /llama/out/
+              '
+            mkdir -p llama-jni
+            cp "$src"/out/*.so llama-jni/
+            ls -l llama-jni
+          } > "$RUNNER_TEMP/llama.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/llama.log"
+          exit $status
+
+      - name: Upload the llama.cpp native libraries
+        if: steps.version.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: llama-jni
+          path: llama-jni/*.so
+          retention-days: 3
+
+      - name: Upload the llama build log and release assets
+        if: always() && steps.version.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: llama-log
+          path: |
+            ${{ runner.temp }}/llama.log
+            ${{ runner.temp }}/LICENSE-llama.cpp
+            ${{ runner.temp }}/llama.cpp-${{ env.LLAMA_CPP_REF }}.tar.gz
+          retention-days: 3
+          if-no-files-found: ignore
+
   build:
     name: Assemble, release
+    # Runs after the llama job even when it failed, so the log is still published; the resolve
+    # step then sets skip=true when the llama job did not succeed so nothing else runs.
+    needs: llama
+    if: always()
     # Pinned off ubuntu-latest while the 26.04 migration plays out (three runs on
     # 2026-12-13 died in Gradle 9.6.0's Kotlin-SSL evaluation on 26.04 runners).
     runs-on: ubuntu-24.04
@@ -66,6 +172,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM_BASE_TAG: ${{ env.UPSTREAM_BASE_TAG }}
+          LLAMA_RESULT: ${{ needs.llama.result }}
         run: |
           {
             # The upstream gate: this fork is vendored on UPSTREAM_BASE_TAG. If
@@ -99,6 +206,9 @@ jobs:
             if gh release view "$release" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
               echo "already published for this commit; nothing to do"
+            elif [ "${LLAMA_RESULT:-}" != "success" ] && [ "${LLAMA_RESULT:-}" != "skipped" ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "llama job result is '${LLAMA_RESULT:-}'; skipping the app build (the log is still published)"
             else
               echo "skip=false" >> "$GITHUB_OUTPUT"
             fi
@@ -244,58 +354,25 @@ jobs:
           print("placeholder ok: api_key present, package_name", pkg)
           PY
 
-      # The local LLM runtime: llama.cpp at the pinned tag, built for the phone with the
-      # snapdragon toolchain image (CPU + Adreno OpenCL + Hexagon NPU backends - the combination
-      # the llama-exp workflow verified on the 8 Gen 2), plus this repo's small JNI bridge
-      # (rikkahub/llama-cpp/src/main/cpp). The .so files land in llama-cpp's jniLibs and are
-      # packaged by :app:assembleGithubRelease (useLegacyPackaging is on in app/build.gradle.kts,
-      # so ggml can dlopen its sibling backend libraries from the native library dir).
-      - name: Build llama.cpp native libraries + JNI bridge
+      # The llama.cpp native libraries built by the llama job (artifact llama-jni): copied into
+      # llama-cpp's jniLibs so :app:assembleGithubRelease packages them.
+      - name: Download the llama.cpp native libraries
         if: steps.version.outputs.skip != 'true'
-        env:
-          TOOLCHAIN_IMAGE: "ghcr.io/snapdragon-toolchain/arm64-android:v0.8"
-        run: |
-          {
-            set -euo pipefail
-            src="$RUNNER_TEMP/llama-src"
-            rm -rf "$src"
-            git clone --depth 1 --branch "$LLAMA_CPP_REF" https://github.com/ggml-org/llama.cpp.git "$src"
-            # Release assets: llama.cpp's MIT license and the pinned source archive (the
-            # AGPL corresponding source of the llama.cpp code shipped in the APK).
-            cp "$src/LICENSE" "$RUNNER_TEMP/LICENSE-llama.cpp"
-            git -C "$src" archive --format=tar.gz --prefix=llama.cpp/ \
-              -o "$RUNNER_TEMP/llama.cpp-$LLAMA_CPP_REF.tar.gz" HEAD
-            docker run --rm --platform linux/amd64 \
-              -u "$(id -u):$(id -g)" \
-              --volume "$src:/llama" \
-              --volume "$PWD/rikkahub/llama-cpp/src/main/cpp:/jni:ro" \
-              --workdir /llama \
-              "$TOOLCHAIN_IMAGE" \
-              bash -lc '
-                set -euo pipefail
-                cp docs/backend/snapdragon/CMakeUserPresets.json .
-                cmake --preset arm64-android-snapdragon-release -B build-snapdragon
-                cmake --build build-snapdragon -j"$(nproc)"
-                cmake --install build-snapdragon --prefix pkg
-                cmake -G Ninja -S /jni -B /tmp/jni-build \
-                  -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
-                  -DANDROID_ABI=arm64-v8a \
-                  -DANDROID_PLATFORM=android-34 \
-                  -DLLAMA_PKG=/llama/pkg
-                cmake --build /tmp/jni-build -j"$(nproc)"
-                mkdir -p /llama/out
-                cp /tmp/jni-build/libllamajni.so /llama/out/
-                cp pkg/lib/libllama.so pkg/lib/libggml.so pkg/lib/libggml-base.so \
-                   pkg/lib/libggml-cpu.so pkg/lib/libggml-opencl.so pkg/lib/libggml-hexagon.so \
-                   pkg/lib/libggml-htp-v73.so pkg/lib/libadreno-opencl-kernels.so /llama/out/
-              '
-            mkdir -p rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a
-            cp "$src"/out/*.so rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a/
-            ls -l rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a
-          } > "$RUNNER_TEMP/llama.log" 2>&1
-          status=$?
-          cat "$RUNNER_TEMP/llama.log"
-          exit $status
+        uses: actions/download-artifact@v4
+        with:
+          name: llama-jni
+          path: rikkahub/llama-cpp/src/main/jniLibs/arm64-v8a
+
+      # The llama job's build log + the release assets it wrote (LICENSE-llama.cpp, the pinned
+      # source archive) for the log publisher and the release step; optional (the llama job may
+      # have been skipped).
+      - name: Download the llama build log and release assets
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: llama-log
+          path: ${{ runner.temp }}
 
       - name: Assemble the GitHub release APK
         if: steps.version.outputs.skip != 'true'
