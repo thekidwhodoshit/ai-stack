@@ -674,3 +674,25 @@ With the log in place the temporary UI markers are gone too (operator, 2026-12-1
 `ChatService.runTurn` no longer appends `(HTTP <code>, no failover)` or
 `(HTTP <code>, retried N times)` to the error text — the provider's error is rethrown
 as-is and the step/status/keyFailovers facts live in the `Log.w` line.)*
+
+## 9. In-app updater (operator request, 2026-12-20) — OPEN
+
+The fork removed upstream's update checks (the app never phones home about versions); the
+operator wants an AIStack updater back, "like the old updater from the author": detect a new
+version on GitHub, notify, download the APK from GitHub, install it in place (no more manual
+downloads). Verified facts to build on:
+
+- Repo `thekidwhodoshit/ai-stack` is public; `GET https://api.github.com/repos/thekidwhodoshit/ai-stack/releases/latest`
+  answers 200 without auth. Releases are tagged `aistack/<versionCode>` (`versionCode = 232 +
+  commits`), the APK asset is `aistack-3.4.0-<versionCode>.apk`, plus `SHA256SUMS`,
+  `mapping.txt`, the source tarball. Release body is empty (title + assets only).
+- The app has `BuildConfig.VERSION_CODE` / `VERSION_NAME` (`app/build.gradle.kts`), so "newer"
+  is simply the release tag number vs `VERSION_CODE`.
+- The APK is signed with the same key and the same applicationId (`dev.aistack`), so an
+  in-place update installs over the running app.
+- Installing needs `<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>`
+  plus the system "install unknown apps" grant (PackageInstaller session or ACTION_VIEW intent);
+  downloaded APK goes to app storage with a FileProvider URI.
+- Scope to settle before building: check on launch vs settings → About row (or both), a
+  notification like the old updater, whether to verify against `SHA256SUMS`, and where the
+  download lives (cacheDir vs filesDir, cleanup after install).
