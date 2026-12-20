@@ -374,8 +374,8 @@ the tool wrapper for every wrapped workspace call) counts tool calls and logs
 within 3 calls; older pointers are dropped. Use the follow rate per lane/score to set the
 floor.)*
 
-*(LOCAL EMBEDDING EXPERIMENT 2026-12-20 RESULT (`.github/workflows/llama-exp.yml`, release
-`llama-exp/b13527`): on the 8 Gen 2 the nomic-embed-text-v1.5
+*(LOCAL EMBEDDING EXPERIMENT 2026-12-20 RESULT (fire-and-forget workflow `llama-exp.yml`, since
+removed, release `llama-exp/b13527`): on the 8 Gen 2 the nomic-embed-text-v1.5
 embedding graph runs on Hexagon HTP — 0.391 s vs 3.266 s CPU for 480 tokens / 40 seqs (8.3×),
 180 tokens/s; cosine vs CPU 0.99888 and the top-3 retrieval ranking preserved; f16 and Q8_0
 agree; needs `search_query:`/`search_document:` prefixes, mean pooling, and outputs are not
