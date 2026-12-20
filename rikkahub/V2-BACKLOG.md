@@ -680,7 +680,7 @@ With the log in place the temporary UI markers are gone too (operator, 2026-12-1
 `(HTTP <code>, retried N times)` to the error text — the provider's error is rethrown
 as-is and the step/status/keyFailovers facts live in the `Log.w` line.)*
 
-## 9. In-app updater (operator request, 2026-12-20) — OPEN
+## 9. In-app updater (operator request, 2026-12-20) — IN SOURCE (`in-app-updater` branch)
 
 The fork removed upstream's update checks (the app never phones home about versions); the
 operator wants an AIStack updater back, "like the old updater from the author": detect a new
@@ -701,3 +701,22 @@ downloads). Verified facts to build on:
 - Scope to settle before building: check on launch vs settings → About row (or both), a
   notification like the old updater, whether to verify against `SHA256SUMS`, and where the
   download lives (cacheDir vs filesDir, cleanup after install).
+
+*(IN SOURCE 2026-12-20, branch `in-app-updater` — operator: look at upstream rikkahub's own
+updater and follow it. Upstream 3.4.0 (`app/.../utils/UpdateChecker.kt` +
+`ui/components/ui/UpdateCard.kt`) polls `updates.rikka-ai.com` for `UpdateInfo(version,
+publishedAt, changelog, downloads)`, shows the dismissal "new version found" card in
+`ChatDrawer` and `ProfilePage` (gated by `IS_PLAY_STORE`, `settings.init` and
+`displaySetting.updateCheckDisabledUntilEpochMillis`), and downloads the picked APK with
+`DownloadManager` into public Downloads (completed notification visible) — no install call
+of its own; the user taps the notification and the system installer updates over
+`dev.aistack`. The fork restores that flow with two changes: the source is
+`releases/latest` of this repo mapped into the same `UpdateInfo` (tag `aistack/<code>` →
+`versionCode`, release title → `version`, the `.apk` asset → the download), and "newer" is
+`info.versionCode > BuildConfig.VERSION_CODE` instead of the semver `Version` compare (our
+`3.4.0-<code>` versionName would sort as a prerelease). `AppModule` provides `UpdateChecker`,
+`ChatVM`/`ProfileVM` expose `updateState`, the drawer's empty update block and the profile
+page's tiles render `UpdateCard`; one new string `update_download_failed` in the nine
+catalogs. The AAB/Play flavor stays off. The APK still lands in public Downloads exactly as
+upstream does — private download + installer intent stays a follow-up if the folder clutter
+matters.)*

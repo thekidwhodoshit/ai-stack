@@ -1058,6 +1058,7 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="update_card_downloading">ダウンロード中です。進捗はステータスバーでご確認ください</string>
   <string name="update_card_new_version_found">新しいバージョンが見つかりました %s</string>
   <string name="update_card_unknown_error">不明なエラー</string>
+  <string name="update_download_failed">更新に失敗しました</string>
   <string name="upload_file">ファイルをアップロード</string>
   <string name="use_web_search">ウェブ検索を</string>
   <string name="user_default_name">ユーザー</string>
