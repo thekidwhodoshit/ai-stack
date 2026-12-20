@@ -521,3 +521,13 @@ classes. Fix: `-keep class com.google.ai.edge.litertlm.** { *; }` in
 `app/src/main/keepRules/rikkahub.keep` (AGP 9 combines that dir into R8's rules; pure carries
 the same rule for its local-llm). With the keep rule the JNI entry never ran on the NPU yet —
 the next build is the first real HTP compute test.)*
+
+*(LITE RT NPU EMBEDDING — FIRST SUCCESSFUL RUN + LENGTH LIMIT 2026-12-20: 517 with the keep
+rule: `embedding engine on NPU: …`, batches of 32 through the engine (`embedding 1/32 … 32/32
+ok (dims=768)`), ~24 batches in ~90 s (~3.5 s per 32 chunks, ~110 ms per ~500-token chunk),
+then `build failed … ComputeEmbedding failed: INVALID_ARGUMENT … Input sequence length (1652)
+exceeds maximum supported signature length (1024)`. LiteRT-LM's `EmbeddingMetadata.max_input_length`
+is 1024, so the engine loads only signatures up to 1024 (the bundle has 128…8192; issue
+#4179); dense 2000-char chunks exceed 1024 tokens. Fix: `EmbeddingEngineConfig(maxInputLength
+= 2048)` — attempts NPU, NPU without override, CPU with/without — and `embedOne` trims a text
+proportionally when the error still names a token overflow (then retries).)*

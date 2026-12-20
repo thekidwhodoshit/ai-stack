@@ -5,6 +5,7 @@ import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.EmbeddingEngine
 import com.google.ai.edge.litertlm.EmbeddingEngineConfig
 import com.google.ai.edge.litertlm.EmbeddingOptions
+import com.google.ai.edge.litertlm.EmbeddingResponse
 import com.google.ai.edge.litertlm.InputData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -69,16 +70,42 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
             "embedding ${params.input.size} inputs (type=${params.inputType}, maxChars=${params.input.maxOf { it.length }}): ${file.name}",
         )
         val embeddings = params.input.mapIndexed { index, text ->
-            val response = engine.computeEmbedding(
-                listOf(InputData.Text(prefix + text)),
-                EmbeddingOptions(normalize = true),
-            )
+            val response = embedOne(engine, prefix + text)
             if (index == 0 || (index + 1) % 8 == 0 || index + 1 == params.input.size) {
                 Log.i(TAG, "embedding ${index + 1}/${params.input.size} ok (dims=${response.embedding.size})")
             }
             response.embedding.toList()
         }
         EmbeddingGenerationResult(model = params.model.modelId, embeddings = embeddings)
+    }
+
+    /**
+     * One text through the engine. The engine refuses inputs longer than its largest loaded
+     * signature (the bundle's metadata caps it at 1024 tokens unless [MAX_INPUT_TOKENS] says
+     * otherwise, and a dense 2000-char chunk can still pass that); the error names both token
+     * counts, so trim the text proportionally and retry instead of failing the whole build.
+     */
+    private fun embedOne(engine: EmbeddingEngine, text: String): EmbeddingResponse {
+        var current = text
+        var lastError: Throwable? = null
+        repeat(4) {
+            try {
+                return engine.computeEmbedding(
+                    listOf(InputData.Text(current)),
+                    EmbeddingOptions(normalize = true),
+                )
+            } catch (e: Exception) {
+                val match = OVERFLOW.find(e.message.orEmpty()) ?: throw e
+                val tokens = match.groupValues[1].toInt()
+                val max = match.groupValues[2].toInt()
+                val keep = ((current.length.toLong() * max * 9) / (tokens * 10L)).toInt().coerceAtLeast(1)
+                if (keep >= current.length) throw e
+                Log.i(TAG, "embedding input over $max tokens ($tokens); trimming ${current.length} -> $keep chars")
+                lastError = e
+                current = current.take(keep)
+            }
+        }
+        throw lastError ?: error("embedding failed")
     }
 
     private val engines = ConcurrentHashMap<String, EmbeddingEngine>()
@@ -100,39 +127,45 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
 
     private fun createEngine(file: File): EmbeddingEngine {
         val nativeDir = context.applicationInfo.nativeLibraryDir
-        if (!nativeDir.isNullOrEmpty()) {
-            val npu = runCatching {
-                EmbeddingEngine(
-                    EmbeddingEngineConfig(
-                        modelPath = file.absolutePath,
-                        backend = Backend.NPU(nativeLibraryDir = nativeDir),
-                        cacheDir = context.cacheDir.path,
-                    )
-                ).also { engine ->
-                    engine.initialize()
-                    Log.i(TAG, "embedding engine on NPU: ${file.name}")
-                }
-            }
-            if (npu.isSuccess) return npu.getOrThrow()
-            Log.w(
-                TAG,
-                "NPU init failed for ${file.name} (${npu.exceptionOrNull()?.message}); falling back to CPU",
-            )
-        }
-        val cpu = EmbeddingEngine(
+        // The bundle's metadata caps the text encoder at 1024 tokens unless maxInputLength
+        // overrides it (its graphs go up to 8192; 2048 covers every 2000-char chunk bar the
+        // densest ones, which embedOne trims). Try NPU with the override, NPU without (a
+        // bundle without a 2048 signature would reject the override), then CPU the same way.
+        val base = { backend: Backend, maxInput: Int? ->
             EmbeddingEngineConfig(
                 modelPath = file.absolutePath,
-                backend = Backend.CPU(),
+                backend = backend,
                 cacheDir = context.cacheDir.path,
+                maxInputLength = maxInput,
             )
-        )
-        cpu.initialize()
-        Log.i(TAG, "embedding engine on CPU: ${file.name}")
-        return cpu
+        }
+        val attempts = buildList {
+            if (!nativeDir.isNullOrEmpty()) {
+                add("NPU" to base(Backend.NPU(nativeLibraryDir = nativeDir), MAX_INPUT_TOKENS))
+                add("NPU" to base(Backend.NPU(nativeLibraryDir = nativeDir), null))
+            }
+            add("CPU" to base(Backend.CPU(), MAX_INPUT_TOKENS))
+            add("CPU" to base(Backend.CPU(), null))
+        }
+        var lastError: Throwable? = null
+        for ((name, config) in attempts) {
+            val result = runCatching { EmbeddingEngine(config).also { it.initialize() } }
+            if (result.isSuccess) {
+                Log.i(TAG, "embedding engine on $name: ${file.name}")
+                return result.getOrThrow()
+            }
+            lastError = result.exceptionOrNull()
+            Log.w(TAG, "embedding engine init failed on $name (${lastError?.message}); trying next")
+        }
+        throw IllegalStateException("failed to create embedding engine for ${file.name}", lastError)
     }
 
     companion object {
         private const val QUERY_PREFIX = "task: search result | query: "
         private const val DOCUMENT_PREFIX = "title: none | text: "
+        private const val MAX_INPUT_TOKENS = 2048
+        private val OVERFLOW = Regex(
+            "Input sequence length \\((\\d+)\\) exceeds maximum supported signature length \\((\\d+)\\)"
+        )
     }
 }
