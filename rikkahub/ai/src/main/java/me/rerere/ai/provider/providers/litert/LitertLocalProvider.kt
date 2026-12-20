@@ -71,7 +71,7 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
         val requests = params.input.map { listOf(InputData.Text(prefix + it)) }
         var trimmed = 0
         val responses = try {
-            engine.computeEmbeddingBatch(requests, EmbeddingOptions(normalize = true))
+            engine.computeEmbeddingBatch(requests, EmbeddingOptions(normalize = true, outputSize = OUTPUT_DIMENSIONS))
         } catch (e: Exception) {
             if (!e.message.orEmpty().contains("exceeds maximum supported signature length")) throw e
             // A dense input over the loaded signature rejects the whole batch (overflow
@@ -105,7 +105,7 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
             try {
                 return engine.computeEmbedding(
                     listOf(InputData.Text(current)),
-                    EmbeddingOptions(normalize = true),
+                    EmbeddingOptions(normalize = true, outputSize = OUTPUT_DIMENSIONS),
                 ) to trimmed
             } catch (e: Exception) {
                 val match = OVERFLOW.find(e.message.orEmpty()) ?: throw e
@@ -140,25 +140,22 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
 
     private fun createEngine(file: File): EmbeddingEngine {
         val nativeDir = context.applicationInfo.nativeLibraryDir
-        // The bundle's metadata caps the text encoder at 1024 tokens unless maxInputLength
-        // overrides it (its graphs go up to 8192; 2048 covers every 2000-char chunk bar the
-        // densest ones, which embedOne trims). Try NPU with the override, NPU without (a
-        // bundle without a 2048 signature would reject the override), then CPU the same way.
-        val base = { backend: Backend, maxInput: Int? ->
+        // The bundle's EmbeddingMetadata.max_input_length is 1024, so the engine loads only
+        // signatures up to 1024 tokens (its graphs go to 8192); passing a larger maxInputLength
+        // is rejected ("Requested target capacity (2048) exceeds maximum available signature
+        // length (1024)"), so leave it to the metadata default. Try the NPU first, CPU after.
+        val base = { backend: Backend ->
             EmbeddingEngineConfig(
                 modelPath = file.absolutePath,
                 backend = backend,
                 cacheDir = context.cacheDir.path,
-                maxInputLength = maxInput,
             )
         }
         val attempts = buildList {
             if (!nativeDir.isNullOrEmpty()) {
-                add("NPU" to base(Backend.NPU(nativeLibraryDir = nativeDir), MAX_INPUT_TOKENS))
-                add("NPU" to base(Backend.NPU(nativeLibraryDir = nativeDir), null))
+                add("NPU" to base(Backend.NPU(nativeLibraryDir = nativeDir)))
             }
-            add("CPU" to base(Backend.CPU(), MAX_INPUT_TOKENS))
-            add("CPU" to base(Backend.CPU(), null))
+            add("CPU" to base(Backend.CPU()))
         }
         var lastError: Throwable? = null
         for ((name, config) in attempts) {
@@ -176,7 +173,12 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
     companion object {
         private const val QUERY_PREFIX = "task: search result | query: "
         private const val DOCUMENT_PREFIX = "title: none | text: "
-        private const val MAX_INPUT_TOKENS = 2048
+
+        // EmbeddingGemma 2's 768-dim vector is Matryoshka-trained; outputSize truncates it via
+        // EmbeddingOptions (the engine re-normalizes when normalize = true) — 256 dims makes the
+        // all-files index 3x smaller on disk and in RAM and 3x faster to scan for modest quality
+        // loss (operator, 2026-12-20, after the Gemini model survey).
+        private const val OUTPUT_DIMENSIONS = 256
         private val OVERFLOW = Regex(
             "Input sequence length \\((\\d+)\\) exceeds maximum supported signature length \\((\\d+)\\)"
         )

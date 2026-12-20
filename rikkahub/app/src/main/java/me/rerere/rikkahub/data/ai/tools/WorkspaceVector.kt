@@ -57,7 +57,7 @@ import kotlin.uuid.Uuid
 internal object WorkspaceVector {
     private const val TAG = "WorkspaceVector"
 
-    const val SCHEMA_VERSION = 4
+    const val SCHEMA_VERSION = 5
     const val CHUNK_LINES = 50
     const val CHUNK_OVERLAP = 10
     const val MAX_CHUNK_CHARS = 2_000

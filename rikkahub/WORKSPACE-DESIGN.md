@@ -339,6 +339,24 @@ chunks: 519's batched LiteRT call did not move the ~120 ms per-chunk NPU cost (1
 batches hit the 1024 signature and fell back to per-item, the rest cost the same), so the
 failover commit (stale=6, 20:17) and the updater commit (stale=15, 20:50) each cost ~12 min.)*
 
+*(2026-12-20, from the Gemini model survey: the LiteRT provider now asks EmbeddingGemma 2 for
+Matryoshka-truncated 256-dim vectors (`EmbeddingOptions(outputSize = 256)`, verified present in
+litertlm-android 0.21.0's EmbeddingConfig.kt; the engine re-normalizes when normalize = true) —
+the all-files index drops from ~120–170 MB to ~40–55 MB and scans 3× faster, for a small quality
+dip; `SCHEMA_VERSION` 4→5 so the index rebuilds at the new dims. The always-failing
+`maxInputLength = 2048` NPU/CPU attempts are gone (the bundle's metadata max_input_length is
+1024 — the engine picks the smallest signature ≥ the requested value and rejects anything above
+the metadata; the plain attempt succeeded in the 519 log after the 2048 one failed), which drops
+the `embedding engine init failed on NPU (...2048 exceeds...1024...)` W line. Also confirmed
+from the SDK source at v0.21.0: `computeEmbedding`/`computeEmbeddingBatch` are `synchronized`
+on the engine, so the background build and a query embed simply queue behind each other (that
+queue wait is the 1.5 s `timeout_fallback` seen during builds). Survey answers: on SM8550/HTP
+v73 the embeddinggemma-2 family has three `_Qualcomm_SM8550.litertlm` bundles (270m text, 440m
+text+vision, 740m text+vision+audio — ours is the smallest and fastest); the other community
+embeddings (LFM2.5-350M, granite-311m, Nemotron-3-1B) have no SM8550 NPU build; SM8550 chat
+bundles exist (Gemma3-1B-IT q4 ekv1280, gemma-3-270m-it q8, Gemma3-270m QAT Q8_S) but the local
+provider is embeddings-only today.)*
+
 *(2026-12-20, operator: index ALL files, and make the build gentle — the 6000-chunk cap is gone
 (`MAX_CHUNKS`, `MAX_CHUNKS_PER_FILE = 30`, `MAX_FILE_BYTES = 128 KB` removed; `SCHEMA_VERSION`
 3→4 so the old index rebuilds once). The only filter left is text-vs-not: `binaryPath` drops
