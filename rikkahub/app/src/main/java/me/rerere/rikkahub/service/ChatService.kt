@@ -38,7 +38,6 @@ import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.ai.ui.continuableReply
 import me.rerere.ai.ui.isEmptyInputMessage
 import me.rerere.ai.util.HttpException
 import me.rerere.common.android.Logging

@@ -25,7 +25,6 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
-import me.rerere.ai.ui.continuableReply
 import me.rerere.rikkahub.data.ai.FailoverStep
 import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
 import me.rerere.rikkahub.data.ai.classifyFailover
@@ -400,6 +399,9 @@ internal fun createSubAgentDispatchTool(
                     ).collect { event ->
                         when (event) {
                             is AgentEvent.MessageUpdated -> partial = event.message
+                            // 子代理内部的网络重试：父代理看不到，等下一次 MessageUpdated 带着
+                            // 续写的内容更新 partial
+                            is AgentEvent.Retrying -> Unit
                             is AgentEvent.Finished -> {
                                 final = event.message
                                 reason = event.reason
