@@ -173,9 +173,9 @@ fun SettingProviderQuotaQuery(
                         }
                         TextButton(
                             onClick = {
-                                // DEFAULT_PROVIDERS holds API key providers only, so the
-                                // lookup already has that type - no downcast needed.
-                                val builtIn = DEFAULT_PROVIDERS.find { it.id == provider.id }
+                                // Adding LiteRtLocal made DEFAULT_PROVIDERS a List<ProviderSetting>
+                                // (it used to infer to ApiKey), so go through ApiKey explicitly.
+                                val builtIn = DEFAULT_PROVIDERS.find { it.id == provider.id } as? ProviderSetting.ApiKey
                                 onEdit(builtIn?.quotaQuery ?: provider.defaultQuotaQuery())
                             },
                         ) {
