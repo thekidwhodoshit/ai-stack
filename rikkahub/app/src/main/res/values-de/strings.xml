@@ -1099,6 +1099,7 @@
   <string name="update_card_downloading">Wird heruntergeladen, den Fortschritt findest du in der Statusleiste</string>
   <string name="update_card_new_version_found">Neue Version gefunden: %s</string>
   <string name="update_card_unknown_error">Unbekannter Fehler</string>
+  <string name="update_download_failed">Update fehlgeschlagen</string>
   <string name="upload_file">Datei hochladen</string>
   <string name="use_web_search">Websuche</string>
   <string name="user_default_name">Benutzer</string>

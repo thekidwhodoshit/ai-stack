@@ -1130,6 +1130,7 @@
   <string name="update_card_downloading">กำลังดาวน์โหลด โปรดดูความคืบหน้าที่แถบสถานะ</string>
   <string name="update_card_new_version_found">พบเวอร์ชันใหม่ %s</string>
   <string name="update_card_unknown_error">เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
+  <string name="update_download_failed">อัปเดตไม่สำเร็จ</string>
   <string name="upload_file">อัปโหลดไฟล์</string>
   <string name="workspace_detail_tab_files">ไฟล์</string>
   <string name="workspace_detail_import_file">นำเข้าไฟล์</string>

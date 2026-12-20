@@ -27,8 +27,10 @@ old patch-script era is over.
   through a dispatch.
 - **Child output truncation**: tool results over 32KB park under `/tool_outputs`
   with a 4KB preview, armed when the child has a shell tool to read the spill files.
-- **Update checks removed**: the app never phones home about versions — releases
-  are the operator's decision.
+- **In-app updater (GitHub Releases)**: upstream's `UpdateChecker` / `UpdateCard` flow,
+  fed from this repo's `releases/latest` instead of the author's server — tag
+  `aistack/<versionCode>` vs `BuildConfig.VERSION_CODE`, card in the drawer and the
+  profile page, APK downloaded with `DownloadManager`. Play flavor stays off.
 - Package `dev.aistack`, launcher label `AIStack`: installs alongside the official
   RikkaHub app.
 
@@ -38,8 +40,6 @@ old patch-script era is over.
   `app/src/main/java/me/rerere/rikkahub/ui/pages/subagents/SubAgentsPage.kt`
   (superseded by the detail hub).
 - Rename the per-assistant toggle page to Sub Assistants.
-- Delete the dormant update machinery (`utils/UpdateChecker.kt`,
-  `ui/components/ui/UpdateCard.kt`, `ProfileVM.updateState`).
 - Performance pass — measure first, then optimize what the numbers name.
 - Deprecation cleanup — the build warnings name the offenders (Slider/ListItem
   overloads, `BasicTextField` → `TextFieldState`, `VisualTransformation`,
