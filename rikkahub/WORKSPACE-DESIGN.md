@@ -391,4 +391,6 @@ gains a step that builds pinned llama.cpp b13527 + the bridge with the snapdrago
 image (CPU + OpenCL + Hexagon) and copies libllama/libggml*/libggml-hexagon/libggml-htp-v73/
 libadreno-opencl-kernels/libllamajni into llama-cpp's jniLibs before assemble; `llama` is a new
 log section. No provider UI yet — next: local provider + model management tab (HF search/GGUF
-metadata, local import), then chat JNI.)*
+metadata, local import), then chat JNI. FOLLOW-UP (operator, 2026-12-20): cache the built
+llama.cpp .so files (jniLibs) keyed on LLAMA_CPP_REF + hash of llama-cpp/src/main/cpp so
+unchanged builds restore them instead of recompiling in docker every run.)*
