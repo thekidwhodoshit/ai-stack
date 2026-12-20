@@ -394,3 +394,14 @@ log section. No provider UI yet — next: local provider + model management tab 
 metadata, local import), then chat JNI. FOLLOW-UP (operator, 2026-12-20): cache the built
 llama.cpp .so files (jniLibs) keyed on LLAMA_CPP_REF + hash of llama-cpp/src/main/cpp so
 unchanged builds restore them instead of recompiling in docker every run.)*
+
+*(LOCAL LLM RUNTIME — STEP 2a 2026-12-20: the local GGUF embedding path end-to-end —
+`LlamaModelStore` (`filesDir/llama-models/*.gguf`, `local:<file>` ids, import/list/resolve/
+delete), `LlamaCppEmbedder(device=…)` selects a llama.cpp device by name substring (`HTP` for
+the Hexagon NPU, `GPUOpenCL` for Adreno; gpuLayers 99; empty = CPU) via a NULL-terminated
+`llama_model_params.devices`, `WorkspaceVector.embedTexts` branches on the `local:` prefix to
+`embedTextsLocal` (embedder cached per file name+mtime, nomic-embed models get the
+`search_query:`/`search_document:` prefixes, vectors L2-normalised in Kotlin), and the Workspace
+Retrieval card gains a "Local GGUF model" row: Import GGUF (SAF → importModel → selects
+`local:<name>`) + Clear (shown only when a local model is selected). Four new strings in all
+nine catalogs. Still missing: HuggingFace download tab, model list/delete UI, chat provider.)*

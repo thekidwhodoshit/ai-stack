@@ -2042,4 +2042,8 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval_desc">ワークスペースのツールを呼び出すたびに、ユーザーの言葉でこのワークスペースのファイルをキーワード検索し、一致した行をツールの結果に添えます（キーワード検索。PRoot と SSH の両方で動作）</string>
   <string name="workspace_detail_retrieval_embedding">埋め込みモデル</string>
   <string name="workspace_detail_retrieval_embedding_desc">このワークスペースの意味検索。未選択ならキーワード検索のみ</string>
+  <string name="workspace_detail_retrieval_local_model">ローカル GGUF モデル</string>
+  <string name="workspace_detail_retrieval_local_model_desc">オンデバイスの埋め込みモデル（llama.cpp）。インポートすると上のプロバイダーモデルより優先されます</string>
+  <string name="workspace_detail_retrieval_local_import">GGUF をインポート…</string>
+  <string name="workspace_detail_retrieval_local_clear">クリア</string>
 </resources>

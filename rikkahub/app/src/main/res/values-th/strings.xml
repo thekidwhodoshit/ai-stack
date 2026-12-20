@@ -2040,4 +2040,8 @@
   <string name="workspace_detail_retrieval_desc">ก่อนเรียกเครื่องมือของเวิร์กสเปซทุกครั้ง ให้ค้นหาไฟล์ในเวิร์กสเปซนี้ด้วยคำของผู้ใช้ แล้วแนบบรรทัดที่ตรงกันไว้ในผลลัพธ์ของเครื่องมือ (ค้นหาแบบคำสำคัญ ใช้ได้ทั้ง PRoot และ SSH)</string>
   <string name="workspace_detail_retrieval_embedding">โมเดล embedding</string>
   <string name="workspace_detail_retrieval_embedding_desc">การค้นหาเชิงความหมายสำหรับเวิร์กสเปซนี้ หากไม่เลือกจะใช้การค้นหาแบบคำสำคัญเท่านั้น</string>
+  <string name="workspace_detail_retrieval_local_model">โมเดล GGUF ในเครื่อง</string>
+  <string name="workspace_detail_retrieval_local_model_desc">โมเดล embedding บนอุปกรณ์ (llama.cpp) การนำเข้าจะแทนที่โมเดลผู้ให้บริการด้านบน</string>
+  <string name="workspace_detail_retrieval_local_import">นำเข้า GGUF…</string>
+  <string name="workspace_detail_retrieval_local_clear">ล้าง</string>
 </resources>

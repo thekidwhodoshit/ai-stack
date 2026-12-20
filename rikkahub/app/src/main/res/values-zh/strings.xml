@@ -2042,4 +2042,8 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="workspace_detail_retrieval_desc">每次调用工作区工具前，用用户的话在该工作区的文件里做关键词检索，并把匹配行附在工具结果前（关键词搜索，PRoot 与 SSH 均可用）</string>
   <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
   <string name="workspace_detail_retrieval_embedding_desc">该工作区的语义召回；不选则只用关键词检索</string>
+  <string name="workspace_detail_retrieval_local_model">本地 GGUF 模型</string>
+  <string name="workspace_detail_retrieval_local_model_desc">设备端嵌入模型（llama.cpp）；导入后会覆盖上面的服务商模型</string>
+  <string name="workspace_detail_retrieval_local_import">导入 GGUF…</string>
+  <string name="workspace_detail_retrieval_local_clear">清除</string>
 </resources>

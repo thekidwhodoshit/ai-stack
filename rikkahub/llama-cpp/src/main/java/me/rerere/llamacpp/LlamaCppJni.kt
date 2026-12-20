@@ -14,6 +14,7 @@ internal object LlamaCppJni {
         gpuLayers: Int,
         contextSize: Int,
         pooling: Int,
+        device: String,
     ): Long
 
     external fun nativeEmbedderDimensions(handle: Long): Int

@@ -12,8 +12,9 @@ import kotlin.math.sqrt
  * pooling (mean for nomic-embed, cls for BERT-class models). GGUF vectors are not unit norm,
  * so [embed] normalizes client-side — the app's cosine math assumes unit vectors.
  *
- * [gpuLayers] offloads the model to the accelerator the ggml backend registry picks (HTP on
- * Snapdragon with the Hexagon libs, GPUOpenCL on Adreno); 0 keeps it on the CPU.
+ * [gpuLayers] offloads the model to an accelerator; [device] picks it by name substring
+ * ("HTP" for the Hexagon NPU, "GPUOpenCL" for Adreno; empty = no device override, CPU).
+ * 0 gpu layers keeps everything on the CPU regardless.
  */
 class LlamaCppEmbedder(
     modelPath: String,
@@ -21,6 +22,7 @@ class LlamaCppEmbedder(
     gpuLayers: Int = 0,
     contextSize: Int = DEFAULT_CONTEXT_SIZE,
     pooling: Int = POOLING_UNSPECIFIED,
+    device: String = "",
 ) : AutoCloseable {
     private var handle: Long = LlamaCppJni.nativeEmbedderCreate(
         modelPath = modelPath,
@@ -28,6 +30,7 @@ class LlamaCppEmbedder(
         gpuLayers = gpuLayers,
         contextSize = contextSize,
         pooling = pooling,
+        device = device,
     )
 
     init {

@@ -2040,4 +2040,8 @@
   <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
   <string name="workspace_detail_retrieval_embedding">نموذج التضمين</string>
   <string name="workspace_detail_retrieval_embedding_desc">بحث دلالي لمساحة العمل هذه؛ بدون اختيار يبقى البحث بالكلمات المفتاحية فقط</string>
+  <string name="workspace_detail_retrieval_local_model">نموذج GGUF محلي</string>
+  <string name="workspace_detail_retrieval_local_model_desc">نموذج تضمين على الجهاز (llama.cpp)؛ الاستيراد يحل محل نموذج المزوّد أعلاه</string>
+  <string name="workspace_detail_retrieval_local_import">استيراد GGUF…</string>
+  <string name="workspace_detail_retrieval_local_clear">مسح</string>
 </resources>

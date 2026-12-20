@@ -9,6 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 import me.rerere.ai.provider.CustomBody
@@ -16,6 +17,8 @@ import me.rerere.ai.provider.EmbeddingGenerationParams
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.common.android.Log
+import me.rerere.llamacpp.LlamaCppEmbedder
+import me.rerere.llamacpp.LlamaModelStore
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findModelById
@@ -392,16 +395,66 @@ internal object WorkspaceVector {
         if (!text.contains("data:", ignoreCase = true)) text
         else DATA_COLON.replace(text) { match -> match.value.dropLast(1) + " :" }
 
+    // ------------------------------------------------------- local GGUF embedding model
+    // A workspace can point its embedding at an on-device GGUF (`local:<file.gguf>` in
+    // retrieval_embedding_model, stored under filesDir/llama-models). llama.cpp runs it on the
+    // Hexagon NPU when the HTP device registers, otherwise on the devices llama.cpp finds by
+    // default (the Adreno OpenCL backend or the CPU). The embedder is cached per file
+    // name+mtime; nomic-embed models get their task prefixes, other GGUFs take raw text.
+    private const val LOCAL_GPU_LAYERS = 99
+    private const val LOCAL_DEVICE = "HTP"
+    private const val LOCAL_CONTEXT_SIZE = 2048
+    private const val LOCAL_QUERY_PREFIX = "search_query: "
+    private const val LOCAL_DOC_PREFIX = "search_document: "
+    private val localEmbedders = ConcurrentHashMap<String, LlamaCppEmbedder>()
+
+    private fun localEmbedder(name: String): LlamaCppEmbedder {
+        val context = WorkspaceVectorSupport.appContext
+        val file = LlamaModelStore.resolve(context, name) ?: error("local embedding model not found: $name")
+        if (file.length() <= 0L) error("local embedding model file is empty: $name")
+        val key = "$name|${file.lastModified()}|${file.length()}"
+        return localEmbedders.getOrPut(key) {
+            LlamaCppEmbedder(
+                modelPath = file.absolutePath,
+                gpuLayers = LOCAL_GPU_LAYERS,
+                contextSize = LOCAL_CONTEXT_SIZE,
+                device = LOCAL_DEVICE,
+            )
+        }
+    }
+
+    private suspend fun embedTextsLocal(modelId: String, texts: List<String>, inputType: String): EmbedOutcome {
+        val name = LlamaModelStore.nameOf(modelId) ?: error("bad local embedding model id: $modelId")
+        val prefix = if (name.contains("nomic-embed", ignoreCase = true)) {
+            if (inputType == "query") LOCAL_QUERY_PREFIX else LOCAL_DOC_PREFIX
+        } else {
+            ""
+        }
+        return withContext(Dispatchers.IO) {
+            val embedder = localEmbedder(name)
+            val vectors = texts.map { embedder.embed(prefix + it) }
+            val dims = vectors.firstOrNull()?.size ?: 0
+            require(vectors.size == texts.size && dims > 0) {
+                "local embedding shape mismatch: ${vectors.size} vectors for ${texts.size} inputs, dims=$dims"
+            }
+            EmbedOutcome(vectors = vectors, dimensions = dims, inputType = "")
+        }
+    }
+
     /**
-     * Embeds [texts] with the workspace's model: one `/embeddings` request per [EMBED_BATCH]
-     * inputs, `dimensions = 1024` first (one retry without dimensions on any failure),
-     * `input_type` via custom body only for NVIDIA NIM hosts.
+     * Embeds [texts] with the workspace's model: a local GGUF (`local:<file>`) goes through
+     * llama.cpp ([embedTextsLocal]); provider models use one `/embeddings` request per
+     * [EMBED_BATCH] inputs, `dimensions = 1024` first (one retry without dimensions on any
+     * failure), `input_type` via custom body only for NVIDIA NIM hosts.
      */
     internal suspend fun embedTexts(
         modelId: String,
         texts: List<String>,
         inputType: String,
     ): EmbedOutcome {
+        if (modelId.startsWith(LlamaModelStore.PREFIX)) {
+            return embedTextsLocal(modelId, texts, inputType)
+        }
         val settings = currentSettings() ?: error("settings not ready")
         val uuid = runCatching { Uuid.parse(modelId) }.getOrNull() ?: error("bad embedding model id: $modelId")
         val model = settings.findModelById(uuid) ?: error("embedding model not found: $modelId")

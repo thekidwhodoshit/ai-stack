@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "llama.h"
+#include "ggml-backend.h"
 
 // The embedding half of the bundled llama.cpp runtime (see LlamaCppEmbedder.kt). Mirrors
 // llama.cpp's examples/embedding at the pinned tag: tokenize with the model's special tokens,
@@ -25,11 +26,29 @@ struct Embedder {
     llama_model * model = nullptr;
     llama_context * ctx = nullptr;
     const llama_vocab * vocab = nullptr;
+    // NULL-terminated device list handed to llama_model_params.devices; both null = default.
+    ggml_backend_dev_t devices[2] = {nullptr, nullptr};
     int n_embd_out = 0;
     int n_ctx = 0;
 };
 
 std::once_flag g_backend_once;
+
+// First registered device whose name contains `needle` (e.g. "HTP" for the Hexagon NPU,
+// "GPUOpenCL" for Adreno). Returns null when none matches - the caller then leaves the
+// device list unset and llama.cpp uses its default.
+ggml_backend_dev_t findDevice(const std::string & needle) {
+    if (needle.empty()) return nullptr;
+    const size_t count = ggml_backend_dev_count();
+    for (size_t i = 0; i < count; i++) {
+        ggml_backend_dev_t dev = ggml_backend_dev_get(i);
+        const char * name = ggml_backend_dev_name(dev);
+        if (name != nullptr && std::string(name).find(needle) != std::string::npos) {
+            return dev;
+        }
+    }
+    return nullptr;
+}
 
 void throwIllegalState(JNIEnv * env, const char * msg) {
     jclass cls = env->FindClass("java/lang/IllegalStateException");
@@ -60,15 +79,31 @@ Java_me_rerere_llamacpp_LlamaCppJni_nativeSystemInfo(JNIEnv * env, jobject) {
 
 extern "C" JNIEXPORT jlong JNICALL
 Java_me_rerere_llamacpp_LlamaCppJni_nativeEmbedderCreate(
-        JNIEnv * env, jobject, jstring pathIn, jint threads, jint gpuLayers, jint contextSize, jint pooling) {
+        JNIEnv * env, jobject, jstring pathIn, jint threads, jint gpuLayers, jint contextSize, jint pooling, jstring deviceIn) {
     std::call_once(g_backend_once, [] { llama_backend_init(); });
     const std::string path = fromJString(env, pathIn);
+    const std::string deviceNeedle = fromJString(env, deviceIn);
+
+    auto * e = new Embedder();
+    ggml_backend_dev_t selected = findDevice(deviceNeedle);
+    if (!deviceNeedle.empty()) {
+        if (selected != nullptr) {
+            LOGI("device '%s' selected for offload", ggml_backend_dev_name(selected));
+        } else {
+            LOGI("device '%s' not found; using llama.cpp's default device set", deviceNeedle.c_str());
+        }
+    }
 
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = gpuLayers;
+    if (selected != nullptr && gpuLayers > 0) {
+        e->devices[0] = selected;
+        mp.devices = e->devices;
+    }
 
     llama_model * model = llama_model_load_from_file(path.c_str(), mp);
     if (model == nullptr) {
+        delete e;
         throwIllegalState(env, ("failed to load model: " + path).c_str());
         return 0;
     }
@@ -87,11 +122,11 @@ Java_me_rerere_llamacpp_LlamaCppJni_nativeEmbedderCreate(
     llama_context * ctx = llama_init_from_model(model, cp);
     if (ctx == nullptr) {
         llama_model_free(model);
+        delete e;
         throwIllegalState(env, "failed to create llama context");
         return 0;
     }
 
-    auto * e = new Embedder();
     e->model = model;
     e->ctx = ctx;
     e->vocab = llama_model_get_vocab(model);

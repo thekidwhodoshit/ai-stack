@@ -78,6 +78,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import me.rerere.llamacpp.LlamaModelStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import me.rerere.hugeicons.HugeIcons
@@ -424,6 +425,45 @@ fun WorkspaceDetailPage(id: String) {
 }
 
 @Composable
+private fun LocalEmbeddingModelActions(
+    localModelName: String?,
+    onEmbeddingModelChange: (String?) -> Unit,
+) {
+    val context = LocalContext.current
+    var importError by remember { mutableStateOf<String?>(null) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                val displayName = context.contentResolver
+                    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    ?: "model.gguf"
+                val stored = context.contentResolver.openInputStream(uri)?.use { input ->
+                    LlamaModelStore.importModel(context, displayName, input)
+                } ?: error("cannot open the picked file")
+                onEmbeddingModelChange(LlamaModelStore.modelId(stored.name))
+            }
+            importError = result.exceptionOrNull()?.let { it.message ?: "import failed" }
+        }
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { importer.launch(arrayOf("*/*")) }) {
+                Text(stringResource(R.string.workspace_detail_retrieval_local_import))
+            }
+            if (localModelName != null) {
+                TextButton(onClick = { onEmbeddingModelChange(null) }) {
+                    Text(stringResource(R.string.workspace_detail_retrieval_local_clear))
+                }
+            }
+        }
+        importError?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
 private fun WorkspaceBasicPage(
     workspace: WorkspaceEntity?,
     installProgress: RootfsInstallProgress?,
@@ -552,6 +592,21 @@ private fun WorkspaceBasicPage(
                         onSelect = { model ->
                             onEmbeddingModelChange(if (model.modelId.isBlank()) null else model.id.toString())
                         },
+                    )
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_model)) },
+                    supportingContent = {
+                        Text(
+                            workspace?.retrievalEmbeddingModel?.let { LlamaModelStore.nameOf(it) }
+                                ?: stringResource(R.string.workspace_detail_retrieval_local_model_desc)
+                        )
+                    },
+                    leadingContent = { CardGroupIcon(HugeIcons.Folder01) },
+                ) {
+                    LocalEmbeddingModelActions(
+                        localModelName = workspace?.retrievalEmbeddingModel?.let { LlamaModelStore.nameOf(it) },
+                        onEmbeddingModelChange = onEmbeddingModelChange,
                     )
                 }
             }
