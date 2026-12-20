@@ -326,6 +326,19 @@ listed vs 588 indexed; a3d9b47b: 4,216 vs 580). `manifest.files` now gets a row 
 file — `chunkCount = 0` for cap/unreadable/minified/no-chunk files — and `updateIndexFiles`
 re-adds skipped changed files with `chunkCount = 0` under the same minified check.)*
 
+*(2026-12-20, operator: embed only the CHANGED files — the background build is now incremental
+too. `buildIndex` checks the saved index first: when its manifest is compatible (schema, model,
+chunk params) it diffs the fresh listing against `manifest.files` and re-chunks/re-embeds only
+the changed/new files' chunks, drops the deleted files and reuses every other row's saved vector
+(`updateIndexIncremental`; fresh chunks stop at `MAX_CHUNKS`, leftover files recorded with
+`chunkCount = 0`); the 3-file / 20-chunk inline budget (`updateIndexFiles`) stays as the
+synchronous small-diff path. The incremental run logs `update: … re-embedded N chunks (C
+changed, D deleted, kept K) in X ms`; `build: indexed …` is now only a missing/incompatible
+index. Before this any change touching >3 files fired `requestBuild` and re-embedded all 6000
+chunks: 519's batched LiteRT call did not move the ~120 ms per-chunk NPU cost (13 of 188
+batches hit the 1024 signature and fell back to per-item, the rest cost the same), so the
+failover commit (stale=6, 20:17) and the updater commit (stale=15, 20:50) each cost ~12 min.)*
+
 *(TUNED 2026-12-19, operator: semantic finds the right files better than term match — `SEMANTIC_SLOTS`
 2→3, `DISPLACE_MARGIN` 0.08→0.04 (a semantic hit now pushes out a 1-term keyword file from 0.49
 up), `MAX_CHUNKS` 3,000→6,000 (a3d9b47b had only 580 of its 4,216 listed files inside the 3,000

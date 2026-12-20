@@ -455,7 +455,14 @@ internal object WorkspaceVector {
 
     // ------------------------------------------------------------------ build
 
-    /** Chunks and embeds the whole workspace, then swaps the index in atomically. Fail-soft. */
+    /**
+     * Builds or refreshes the workspace index, then swaps it in atomically. Fail-soft.
+     *
+     * A compatible existing index is refreshed in place: only the files whose listing entry
+     * differs from the manifest (new, size or mtime changed) are re-chunked and re-embedded
+     * and the deleted ones are dropped — every other chunk keeps its saved vector. Only a
+     * missing or incompatible index (model, chunk params, schema) is embedded from scratch.
+     */
     suspend fun buildIndex(
         workspaceRepository: WorkspaceRepository,
         workspaceId: String,
@@ -468,6 +475,12 @@ internal object WorkspaceVector {
                 Log.i(TAG, "build: no files in $workspaceId")
                 return false
             }
+            val previous = loadedIndex(workspaceId)
+            if (previous != null && compatibleManifest(previous.manifest, modelId)) {
+                if (updateIndexIncremental(workspaceRepository, workspaceId, modelId, previous, listed, startedAt)) {
+                    return true
+                }
+            }
             val ordered = listed.sortedWith(compareBy<ListedFile> { filePriority(it.path) }.thenBy { it.path })
             val chunks = ArrayList<IndexedChunk>()
             val textsToEmbed = ArrayList<String>()
@@ -476,7 +489,7 @@ internal object WorkspaceVector {
                 // Every listed file gets a manifest row, with chunkCount = 0 when it produced no
                 // chunks (past the chunk cap, unreadable, minified, too short). Otherwise the
                 // pre-step's listing diff sees those files as "new" on every call (old == null),
-                // marks them stale and requests a background rebuild each time.
+                // marks them stale and requests a background update each time.
                 if (chunks.size >= MAX_CHUNKS) {
                     indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
                     continue
@@ -535,10 +548,128 @@ internal object WorkspaceVector {
 
     // -------------------------------------------------------------- incremental
 
+    private fun compatibleManifest(manifest: VectorManifest, modelId: String): Boolean =
+        manifest.schemaVersion == SCHEMA_VERSION &&
+            manifest.modelId == modelId &&
+            manifest.chunkLines == CHUNK_LINES &&
+            manifest.chunkOverlap == CHUNK_OVERLAP &&
+            manifest.maxChunkChars == MAX_CHUNK_CHARS &&
+            manifest.dimensions > 0
+
+    /**
+     * The background build's incremental path: re-chunks and re-embeds only the files whose
+     * listing entry differs from [index]'s manifest (new, size or mtime changed), drops the
+     * deleted files and reuses every other chunk's saved vector — a commit re-embeds its own
+     * files instead of the whole workspace. Fresh chunks stop at [MAX_CHUNKS] (their files are
+     * recorded with chunkCount = 0, like a full build's cap). Returns true when the manifest
+     * was saved; false when the change cannot be applied here (dimensions/inputType moved) and
+     * the caller should fall back to a full build.
+     */
+    private suspend fun updateIndexIncremental(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        modelId: String,
+        index: LoadedIndex,
+        listed: List<ListedFile>,
+        startedAt: Long,
+    ): Boolean {
+        val manifest = index.manifest
+        val dims = manifest.dimensions
+        val manifestFiles = manifest.files.associateBy { it.path }
+        val listedByPath = listed.associateBy { it.path }
+        val changed = listedByPath.values.filter { file ->
+            val old = manifestFiles[file.path]
+            old == null || old.size != file.size || old.mtimeMs != file.mtimeMs
+        }
+        val deleted = manifestFiles.keys - listedByPath.keys
+        if (changed.isEmpty() && deleted.isEmpty()) return true
+        val removed = deleted + changed.map { it.path }
+        val freshChunks = ArrayList<Pair<ListedFile, List<TextChunk>>>()
+        val skippedFresh = ArrayList<ListedFile>()
+        for (file in changed) {
+            val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull()
+            if (text == null || text.isEmpty() || text.contains('\u0000')) {
+                skippedFresh.add(file)
+                continue
+            }
+            val lineCount = text.count { it == '\n' } + 1
+            if (text.length / lineCount > 250) { // minified
+                skippedFresh.add(file)
+                continue
+            }
+            val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
+            if (fileChunks.isEmpty()) {
+                skippedFresh.add(file)
+                continue
+            }
+            freshChunks.add(file to fileChunks)
+        }
+        val newChunks = ArrayList<IndexedChunk>()
+        val newFiles = ArrayList<IndexedFile>()
+        val keptRows = ArrayList<Int>()
+        for (oldFile in manifest.files) {
+            if (oldFile.path in removed) continue
+            val start = newChunks.size
+            for (j in 0 until oldFile.chunkCount) {
+                val oldIndex = oldFile.chunkStart + j
+                newChunks.add(manifest.chunks[oldIndex])
+                keptRows.add(oldIndex)
+            }
+            newFiles.add(oldFile.copy(chunkStart = start))
+        }
+        val texts = ArrayList<String>()
+        for ((file, chunks) in freshChunks) {
+            val start = newChunks.size
+            var added = 0
+            for (chunk in chunks) {
+                if (newChunks.size >= MAX_CHUNKS) break
+                newChunks.add(IndexedChunk(file.path, chunk.start, chunk.end, chunk.preview))
+                texts.add(file.path + "\n" + chunk.text)
+                added++
+            }
+            if (added == 0) skippedFresh.add(file)
+            else newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, added))
+        }
+        for (file in skippedFresh) {
+            newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, newChunks.size, 0))
+        }
+        if (newChunks.isEmpty()) return false
+        val added = if (texts.isEmpty()) null else embedAll(modelId, texts)
+        if (added != null) {
+            if (added.dimensions != dims) return false
+            if (added.inputType != manifest.inputType) return false
+        }
+        val flat = FloatArray(newChunks.size * dims)
+        var row = 0
+        for (oldIndex in keptRows) {
+            System.arraycopy(index.vectors, oldIndex * dims, flat, row * dims, dims)
+            row++
+        }
+        for (vector in added?.vectors.orEmpty()) {
+            if (row >= newChunks.size) break
+            System.arraycopy(vector, 0, flat, row * dims, dims)
+            row++
+        }
+        if (row != newChunks.size) return false
+        val newManifest = manifest.copy(
+            files = newFiles,
+            chunks = newChunks,
+            builtAt = System.currentTimeMillis(),
+        )
+        saveIndex(WorkspaceVectorSupport.appContext, workspaceId, newManifest, flat)
+        Log.i(
+            TAG,
+            "update: $workspaceId re-embedded ${texts.size} chunks " +
+                "(${changed.size} changed, ${deleted.size} deleted, kept ${keptRows.size}) " +
+                "in ${System.currentTimeMillis() - startedAt} ms",
+        )
+        return true
+    }
+
     /**
      * The small-diff path of the pre-step: re-embeds the changed files (≤ [INLINE_MAX_CHUNKS] new
      * chunks) and drops the deleted ones, rewriting the index atomically. Returns null when the
-     * change does not fit the inline budget (the caller falls back to a background rebuild) or the
+     * change does not fit the inline budget (the caller falls back to a background update) or the
      * update fails.
      */
     suspend fun updateIndexFiles(
