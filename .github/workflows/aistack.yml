@@ -77,11 +77,11 @@ jobs:
           fi
 
       # llama.cpp at the pinned tag, built for the phone with the snapdragon toolchain image
-      # (CPU + Adreno OpenCL + Hexagon NPU backends - the combination the llama-exp experiment
-      # verified on the 8 Gen 2), plus this repo's small JNI bridge. The .so files become the
-      # llama-jni artifact; the build job drops them into llama-cpp's jniLibs (packaged by
-      # :app:assembleGithubRelease, useLegacyPackaging is on in app/build.gradle.kts so ggml
-      # can dlopen its sibling backend libraries from the native library dir).
+      # (CPU + Hexagon NPU backends; OpenCL is off - see the configure line below), plus this
+      # repo's small JNI bridge. The .so files become the llama-jni artifact; the build job
+      # drops them into llama-cpp's jniLibs (packaged by :app:assembleGithubRelease,
+      # useLegacyPackaging is on in app/build.gradle.kts so the linker can load the sibling
+      # llama/ggml libraries from the native library dir).
       - name: Build llama.cpp native libraries + JNI bridge
         if: steps.version.outputs.skip != 'true'
         env:
@@ -106,7 +106,11 @@ jobs:
               bash -lc '
                 set -euo pipefail
                 cp docs/backend/snapdragon/CMakeUserPresets.json .
-                cmake --preset arm64-android-snapdragon-release -B build-snapdragon
+                # OpenCL off for the APK: the preset's libggml-opencl.so has DT_NEEDED
+                # libOpenCL.so, which the app's linker namespace cannot see (the 501 APK
+                # crashed on 'dlopen failed: library "libOpenCL.so" not found: needed by
+                # .../libggml-opencl.so'). CPU + Hexagon stay.
+                cmake --preset arm64-android-snapdragon-release -B build-snapdragon -DGGML_OPENCL=OFF
                 cmake --build build-snapdragon -j"$(nproc)"
                 cmake --install build-snapdragon --prefix pkg
                 cmake -G Ninja -S /jni -B /tmp/jni-build \
@@ -118,8 +122,8 @@ jobs:
                 mkdir -p /llama/out
                 cp /tmp/jni-build/libllamajni.so /llama/out/
                 cp pkg/lib/libllama.so pkg/lib/libggml.so pkg/lib/libggml-base.so \
-                   pkg/lib/libggml-cpu.so pkg/lib/libggml-opencl.so pkg/lib/libggml-hexagon.so \
-                   pkg/lib/libggml-htp-v73.so pkg/lib/libadreno-opencl-kernels.so /llama/out/
+                   pkg/lib/libggml-cpu.so pkg/lib/libggml-hexagon.so \
+                   pkg/lib/libggml-htp-v73.so /llama/out/
               '
             mkdir -p llama-jni
             cp "$src"/out/*.so llama-jni/

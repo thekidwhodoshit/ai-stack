@@ -405,3 +405,15 @@ the Hexagon NPU, `GPUOpenCL` for Adreno; gpuLayers 99; empty = CPU) via a NULL-t
 Retrieval card gains a "Local GGUF model" row: Import GGUF (SAF → importModel → selects
 `local:<name>`) + Clear (shown only when a local model is selected). Four new strings in all
 nine catalogs. Still missing: HuggingFace download tab, model list/delete UI, chat provider.)*
+
+*(LOCAL LLM RUNTIME — STEP 2a FIX 2026-12-20: the first device run of the local GGUF path (501)
+crashed in `System.loadLibrary("llamajni")` — `UnsatisfiedLinkError: dlopen failed: library
+"libOpenCL.so" not found: needed by .../libggml-opencl.so`. With GGML_BACKEND_DL off, the
+snapdragon preset links every backend into libggml.so, and libggml-opencl.so has DT_NEEDED
+libOpenCL.so, which an app's linker namespace does not have (Termux worked because it is not an
+app-namespace 34 process and the vendor libs were copied into its lib dir). Decision: the in-app
+build configures with `-DGGML_OPENCL=OFF` and no longer packages libggml-opencl.so /
+libadreno-opencl-kernels.so; CPU stays, Hexagon stays in the build but its `dlopen("libcdsprpc.so")`
+is expected to fail the same way from the app namespace — the first run's logcat line
+`device 'HTP' not found; using llama.cpp's default device set` vs `device 'HTP' selected for
+offload` says which.)*

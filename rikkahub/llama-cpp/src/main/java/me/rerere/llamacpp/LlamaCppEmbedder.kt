@@ -3,7 +3,8 @@ package me.rerere.llamacpp
 import kotlin.math.sqrt
 
 /**
- * Embedding handle on the bundled llama.cpp runtime (CPU, Adreno OpenCL, Hexagon HTP): loads a
+ * Embedding handle on the bundled llama.cpp runtime (CPU, and Hexagon HTP if the HTP device
+ * registers; OpenCL is not built into the APK): loads a
  * GGUF embedding model and returns pooled, L2-normalized vectors.
  *
  * The native side mirrors llama.cpp's examples/embedding: tokenize with the model's special
