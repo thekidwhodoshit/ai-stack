@@ -719,4 +719,6 @@ of its own; the user taps the notification and the system installer updates over
 page's tiles render `UpdateCard`; one new string `update_download_failed` in the nine
 catalogs. The AAB/Play flavor stays off. The APK still lands in public Downloads exactly as
 upstream does — private download + installer intent stays a follow-up if the folder clutter
-matters.)*
+matters. Fixed after 523 showed "Check update failed … $.body": GitHub sends `"body": null`
+for the empty notes file, so `GitHubRelease.body` is nullable and the Json builder sets
+`coerceInputValues = true`.)*

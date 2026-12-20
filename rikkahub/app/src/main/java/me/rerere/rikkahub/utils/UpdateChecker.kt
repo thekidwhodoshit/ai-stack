@@ -41,7 +41,9 @@ class UpdateChecker(
     private val client: OkHttpClient,
     appScope: AppScope,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
+    // GitHub sends `"body": null` for a release published with an empty notes file, and may
+    // null other strings too — coerce nulls to the defaults instead of failing the check.
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
     val updateState: StateFlow<UiState<UpdateInfo>> = checkUpdate().stateIn(
         scope = appScope,
@@ -89,7 +91,7 @@ class UpdateChecker(
             version = release.name.removePrefix("AIStack ").trim().ifEmpty { "3.4.0-$versionCode" },
             versionCode = versionCode,
             publishedAt = release.publishedAt,
-            changelog = release.body,
+            changelog = release.body.orEmpty(),
             downloads = release.assets
                 .filter { it.name.endsWith(".apk") }
                 .map { UpdateDownload(name = it.name, url = it.browserDownloadUrl, size = formatSize(it.size)) },
@@ -139,7 +141,7 @@ data class UpdateInfo(
 private data class GitHubRelease(
     @SerialName("tag_name") val tagName: String = "",
     val name: String = "",
-    val body: String = "",
+    val body: String? = null,
     @SerialName("published_at") val publishedAt: String = "",
     val assets: List<GitHubAsset> = emptyList(),
 )
