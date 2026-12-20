@@ -488,3 +488,8 @@ no local branch: the workspace embedding model is an ordinary provider Model UUI
 `litert-gpu` for exactly this reason). Fix: drop the explicit `:litert` dependency; the
 `libLiteRt.so` that `liblitertlm_jni.so` links now comes from `litert-ynnpack`'s AAR. The
 `litert = "2.5.0"` version stays for `litert-npu-runtime-qualcomm`.)*
+
+*(LITE RT SLICE B FIX 2 2026-12-20: 508 failed in `:ai:compileReleaseKotlin` — the LiteRtLocal
+KDoc wrote `filesDir/litert-models/*.litertlm`, and Kotlin block comments nest, so the `/*` in
+`*.litertlm` opened a nested comment that swallowed the rest of ProviderSetting.kt (Unresolved
+reference `LiteRtLocal` everywhere, "Unclosed comment" at EOF). Reworded to `<name>.litertlm`.)*
