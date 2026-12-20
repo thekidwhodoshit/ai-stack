@@ -122,6 +122,9 @@ android {
     }
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
+        // Qualcomm NPU runtime files for LiteRT (QAIRT, extracted by the CI workflow into a
+        // gitignored dir; the plugin .so files come from the litert-npu-runtime-qualcomm AAR).
+        getByName("main").jniLibs.directories.add("$projectDir/src/main/jniLibs-qairt")
     }
     androidResources {
         generateLocaleConfig = true
@@ -351,6 +354,11 @@ dependencies {
 
     // sqlite-android (requery SQLite for Android)
     implementation(libs.sqlite.android)
+
+    // LiteRT Next: local embeddings on the Hexagon NPU (the Qualcomm NPU runtime AAR carries
+    // the compiler + dispatch plugins and declares uses-native-library libcdsprpc.so itself)
+    implementation(libs.litert)
+    implementation(libs.litert.npu.runtime.qualcomm)
 
     // modules
     implementation(project(":ai"))

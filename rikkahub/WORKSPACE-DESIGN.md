@@ -450,3 +450,17 @@ log section. Reasons: the 501 crash (libOpenCL.so not in the app namespace), CPU
 slow enough to lag the phone, and the NPU path is LiteRT now. A workspace still holding
 `local:…` in retrieval_embedding_model is ignored (not a UUID) and runs keyword-only until a
 provider model is picked.)*
+
+*(LITE RT SLICE A 2026-12-20: dependencies + CI plumbing only, no embedding code path yet.
+Pins: `com.google.ai.edge.litert:litert:2.4.1` + `:litert-npu-runtime-qualcomm:2.4.1` (Google
+Maven; the NPU AAR sha256 bcdb085afef54baea3624fa6effc98c0535a06aad97e969f7e87b25303e8599d
+ships libLiteRtCompilerPlugin_Qualcomm.so + libLiteRtDispatch_Qualcomm.so and its manifest
+declares `<uses-native-library android:name="libcdsprpc.so" android:required="false"/>`, so the
+manifest merge does that part) and QAIRT 2.52.0.261104 (sha256 e4c88416…, ~3 GB zip from
+softwarecenter.qualcomm.com — the pair flutter_litert validates on SM8550). The build job
+fetches QAIRT, extracts the seven HTP v73 files into gitignored
+`app/src/main/jniLibs-qairt/arm64-v8a` (added as a jniLibs srcDir; useLegacyPackaging is
+already on so everything extracts to nativeLibraryDir where LiteRT scans), caches that dir
+under `qairt-2.52.0.261104-htp-v73`, and adds a `qairt` log section. Next: the engine slice
+(embeddinggemma-300M_seq512_mixed-precision.qualcomm.sm8550.tflite + sentencepiece.model,
+provider tab).)*
