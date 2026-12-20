@@ -493,3 +493,8 @@ no local branch: the workspace embedding model is an ordinary provider Model UUI
 KDoc wrote `filesDir/litert-models/*.litertlm`, and Kotlin block comments nest, so the `/*` in
 `*.litertlm` opened a nested comment that swallowed the rest of ProviderSetting.kt (Unresolved
 reference `LiteRtLocal` everywhere, "Unclosed comment" at EOF). Reworded to `<name>.litertlm`.)*
+
+*(NVIDIA `data:` REWRITE REMOVED 2026-12-20 (operator): the content-screen workaround in
+WorkspaceVector — rewriting `data:` to `data :` in NVIDIA embedding inputs plus its
+`embedding: rewrote data: …` Diagnostics line — is gone; the NVIDIA `input_type` custom body
+stays.)*
