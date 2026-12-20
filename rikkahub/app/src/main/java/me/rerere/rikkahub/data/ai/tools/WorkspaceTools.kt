@@ -13,6 +13,7 @@ import me.rerere.ai.ui.DiffMetadata
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.toMetadata
 import me.rerere.common.android.Log
+import me.rerere.rikkahub.data.datastore.LITERT_EMBEDDING_MODEL_ID
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
@@ -82,9 +83,9 @@ suspend fun createWorkspaceTools(
     val userMessageProvider = latestUserMessage ?: return tools
     if (!workspace.retrievalEnabled) return tools
     val stateKey = conversationId?.toString()
-    // Only provider model ids (UUIDs) are embeddable now that the local GGUF path is gone;
-    // a workspace still holding a "local:…" id falls back to keyword-only until a model is picked.
-    val embeddingModelId = workspace.retrievalEmbeddingModel?.takeIf { runCatching { Uuid.parse(it) }.isSuccess }
+    // The local EmbeddingGemma 2 270m model is the only embedding model (operator, 2026-12-20):
+    // the workspace no longer picks one, so the built-in model id is used whenever retrieval is on.
+    val embeddingModelId = LITERT_EMBEDDING_MODEL_ID.toString()
     return tools.map { tool ->
         val retrieves = tool.name in RETRIEVAL_TOOL_NAMES
         val isWrite = tool.name in WorkspaceFileWriteToolNames

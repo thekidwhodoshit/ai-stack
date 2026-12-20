@@ -2041,7 +2041,7 @@
   <string name="workspace_detail_retrieval_switch">每次工具呼叫前檢索</string>
   <string name="workspace_detail_retrieval_desc">每次呼叫工作區工具前，用使用者的話在該工作區的檔案裡做關鍵字檢索，並把相符的行附在工具結果前（關鍵字搜尋，PRoot 與 SSH 皆可用）</string>
   <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
-  <string name="workspace_detail_retrieval_embedding_desc">此工作區的語意召回；不選則只用關鍵字檢索</string>
+  <string name="workspace_detail_retrieval_embedding_desc">語意檢索在本機 NPU 上以 EmbeddingGemma 2 270m 執行</string>
   <string name="workspace_detail_retrieval_local_missing">本機模型尚未下載</string>
   <string name="workspace_detail_retrieval_local_missing_desc">下載一次 EmbeddingGemma 2 270m（約 208 MB）即可在 NPU 上產生嵌入</string>
   <string name="workspace_detail_retrieval_local_download">下載模型</string>

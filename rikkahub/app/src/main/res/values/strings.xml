@@ -1256,7 +1256,7 @@
   <string name="workspace_detail_retrieval_switch">Retrieve before tool calls</string>
   <string name="workspace_detail_retrieval_desc">Before each workspace tool call, search this workspace\'s files for the user\'s words and add the matching lines to the tool result (keyword search, works over PRoot and SSH)</string>
   <string name="workspace_detail_retrieval_embedding">Embedding model</string>
-  <string name="workspace_detail_retrieval_embedding_desc">Semantic recall for this workspace; none = keyword search only</string>
+  <string name="workspace_detail_retrieval_embedding_desc">Semantic recall runs locally on the NPU with EmbeddingGemma 2 270m</string>
   <string name="workspace_detail_retrieval_local_missing">Local model not downloaded</string>
   <string name="workspace_detail_retrieval_local_missing_desc">Download EmbeddingGemma 2 270m (~208 MB) once to run embeddings on the NPU</string>
   <string name="workspace_detail_retrieval_local_download">Download model</string>

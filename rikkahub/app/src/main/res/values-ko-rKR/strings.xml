@@ -2043,7 +2043,7 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="workspace_detail_retrieval_switch">도구 호출 전 검색</string>
   <string name="workspace_detail_retrieval_desc">워크스페이스 도구를 호출할 때마다 사용자의 말로 이 워크스페이스의 파일을 키워드 검색하고 일치하는 줄을 도구 결과에 덧붙입니다 (키워드 검색, PRoot와 SSH 모두 동작)</string>
   <string name="workspace_detail_retrieval_embedding">임베딩 모델</string>
-  <string name="workspace_detail_retrieval_embedding_desc">이 워크스페이스의 시맨틱 검색. 선택하지 않으면 키워드 검색만 사용</string>
+  <string name="workspace_detail_retrieval_embedding_desc">시맨틱 검색은 EmbeddingGemma 2 270m로 NPU에서 로컬로 실행됩니다</string>
   <string name="workspace_detail_retrieval_local_missing">로컬 모델이 다운로드되지 않음</string>
   <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270m(~208MB)을 한 번 다운로드하면 NPU에서 임베딩을 실행합니다</string>
   <string name="workspace_detail_retrieval_local_download">모델 다운로드</string>

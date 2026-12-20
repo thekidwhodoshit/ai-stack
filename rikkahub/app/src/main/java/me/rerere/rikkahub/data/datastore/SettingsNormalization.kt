@@ -33,13 +33,11 @@ internal fun Settings.withBuiltInDefaults(): Settings {
             else -> provider
         }
     }.toMutableList()
-    // 本机 LiteRT 的嵌入模型是内置的那一个：老设置里没有同 modelId 的模型时补上；已经有了就保留原条目
-    // (工作区里存的 Model.id 因此不变)。
+    // 本机 LiteRT 只有内置的那一个嵌入模型：把 LiteRtLocal 的模型列表规整成它（老设置里导入过的
+    // 同 modelId 条目或旧版本留下的条目都被它替换；工作区不再记录自己的嵌入模型选择）。
     providers = providers.map { provider ->
-        if (provider is ProviderSetting.LiteRtLocal &&
-            provider.models.none { it.modelId == LITERT_EMBEDDING_MODEL.modelId }
-        ) {
-            provider.copyProvider(models = provider.models + LITERT_EMBEDDING_MODEL)
+        if (provider is ProviderSetting.LiteRtLocal && provider.models != listOf(LITERT_EMBEDDING_MODEL)) {
+            provider.copyProvider(models = listOf(LITERT_EMBEDDING_MODEL))
         } else {
             provider
         }

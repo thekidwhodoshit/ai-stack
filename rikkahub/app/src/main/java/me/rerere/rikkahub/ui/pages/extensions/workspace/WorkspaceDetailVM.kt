@@ -345,21 +345,6 @@ class WorkspaceDetailVM(
         }
     }
 
-    /** 每个工作区的向量检索嵌入模型 (Model.id 字符串); null = 只有关键词。 */
-    fun setRetrievalEmbeddingModel(modelId: String?) {
-        viewModelScope.launch {
-            try {
-                repository.setRetrievalEmbeddingModel(id, modelId)
-                val workspace = repository.getById(id)
-                _state.update { it.copy(workspace = workspace) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                _settingsError.value = error.message.orEmpty()
-            }
-        }
-    }
-
     fun setStorageMounts(mounts: List<WorkspaceStorageMount>) {
         viewModelScope.launch {
             try {

@@ -83,9 +83,7 @@ import kotlinx.coroutines.CancellationException
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Alert02
 import me.rerere.hugeicons.stroke.ArrowTurnBackward
-import me.rerere.ai.provider.ModelType
-import me.rerere.ai.provider.ProviderSetting
-import me.rerere.ai.provider.providers.litert.LitertModelStore
+import me.rerere.rikkahub.data.datastore.LITERT_EMBEDDING_MODEL
 import me.rerere.hugeicons.stroke.Bash
 import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.hugeicons.stroke.Cancel01
@@ -120,7 +118,6 @@ import me.rerere.rikkahub.data.model.WorkspaceStorageMount
 import androidx.compose.ui.res.stringResource
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.ai.ExtensionEmptyState
-import me.rerere.rikkahub.ui.components.ai.ModelSelector
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupIcon
@@ -134,7 +131,6 @@ import me.rerere.rikkahub.ui.components.ui.PagerTabs
 import me.rerere.rikkahub.ui.components.ui.cardGroupItemShape
 import me.rerere.rikkahub.ui.components.ui.switchItem
 import me.rerere.rikkahub.ui.context.LocalNavController
-import me.rerere.rikkahub.ui.pages.setting.SettingVM
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.fileSizeToString
 import me.rerere.rikkahub.utils.writeClipboardText
@@ -148,7 +144,6 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.io.File
 import kotlin.math.roundToInt
-import kotlin.uuid.Uuid
 
 private enum class WorkspaceDetailTab(
     override val icon: ImageVector,
@@ -165,8 +160,6 @@ private enum class WorkspaceDetailTab(
 fun WorkspaceDetailPage(id: String) {
     val navController = LocalNavController.current
     val vm: WorkspaceDetailVM = koinViewModel(parameters = { parametersOf(id) })
-    val settingVm: SettingVM = koinViewModel()
-    val settings by settingVm.settings.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val installProgress by vm.installProgress.collectAsStateWithLifecycle()
     val installError by vm.installError.collectAsStateWithLifecycle()
@@ -270,8 +263,6 @@ fun WorkspaceDetailPage(id: String) {
                         onToolApprovalChange = vm::setToolApproval,
                         onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
                         onRetrievalEnabledChange = vm::setRetrievalEnabled,
-                        embeddingProviders = settings.providers,
-                        onEmbeddingModelChange = vm::setRetrievalEmbeddingModel,
                         localModelDownloaded = state.localModelDownloaded,
                         localModelDownloading = state.localModelDownloading,
                         localModelProgress = state.localModelProgress,
@@ -440,8 +431,6 @@ private fun WorkspaceBasicPage(
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
     onRetrievalEnabledChange: (Boolean) -> Unit,
-    embeddingProviders: List<ProviderSetting>,
-    onEmbeddingModelChange: (String?) -> Unit,
     localModelDownloaded: Boolean,
     localModelDownloading: Boolean,
     localModelProgress: Float,
@@ -461,12 +450,7 @@ private fun WorkspaceBasicPage(
         rootfsReady -> stringResource(R.string.workspace_detail_reinstall_rootfs)
         else -> stringResource(R.string.workspace_detail_install_rootfs)
     }
-    // 本机的 LiteRT 嵌入模型是内置的一个：选中了它但文件还没下载时，这里负责按需下载
-    val retrievalModel = remember(workspace?.retrievalEmbeddingModel, embeddingProviders) {
-        val raw = workspace?.retrievalEmbeddingModel ?: return@remember null
-        embeddingProviders.flatMap { it.models }.firstOrNull { it.id.toString() == raw }
-    }
-    val localModelSelected = retrievalModel?.modelId?.startsWith(LitertModelStore.PREFIX) == true
+    // 本机的嵌入模型是内置的那一个 (EmbeddingGemma 2 270m)：打开检索时还没下载就先问用户
     var showLocalModelDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -551,7 +535,12 @@ private fun WorkspaceBasicPage(
             ) {
                 switchItem(
                     checked = workspace?.retrievalEnabled ?: false,
-                    onCheckedChange = onRetrievalEnabledChange,
+                    onCheckedChange = { enabled ->
+                        onRetrievalEnabledChange(enabled)
+                        if (enabled && !localModelDownloaded && !localModelDownloading) {
+                            showLocalModelDialog = true
+                        }
+                    },
                     enabled = workspace != null,
                     supportingContent = {
                         Text(stringResource(R.string.workspace_detail_retrieval_desc))
@@ -559,30 +548,23 @@ private fun WorkspaceBasicPage(
                     leadingContent = { CardGroupIcon(HugeIcons.Search01) },
                     headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_switch)) },
                 )
-                formItem(
-                    headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_embedding)) },
-                    supportingContent = { Text(stringResource(R.string.workspace_detail_retrieval_embedding_desc)) },
-                    leadingContent = { CardGroupIcon(HugeIcons.Brain02) },
-                ) {
-                    ModelSelector(
-                        modelId = workspace?.retrievalEmbeddingModel?.let { raw ->
-                            runCatching { Uuid.parse(raw) }.getOrNull()
+                when {
+                    localModelDownloading -> item(
+                        leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                        headlineContent = {
+                            Text(
+                                stringResource(
+                                    R.string.workspace_detail_retrieval_local_downloading,
+                                    (localModelProgress * 100).roundToInt(),
+                                )
+                            )
                         },
-                        providers = embeddingProviders,
-                        type = ModelType.EMBEDDING,
-                        allowClear = true,
-                        onSelect = { model ->
-                            onEmbeddingModelChange(if (model.modelId.isBlank()) null else model.id.toString())
-                            if (model.modelId.startsWith(LitertModelStore.PREFIX) &&
-                                !localModelDownloaded && !localModelDownloading
-                            ) {
-                                showLocalModelDialog = true
-                            }
+                        supportingContent = {
+                            Text(stringResource(R.string.workspace_detail_retrieval_embedding))
                         },
                     )
-                }
-                if (localModelSelected && localModelError != null && !localModelDownloading) {
-                    item(
+
+                    localModelError != null -> item(
                         onClick = onDismissLocalModelError,
                         leadingContent = { CardGroupIcon(HugeIcons.Alert02) },
                         headlineContent = {
@@ -592,36 +574,25 @@ private fun WorkspaceBasicPage(
                             )
                         },
                     )
-                } else if (localModelSelected && !localModelDownloaded) {
-                    if (localModelDownloading) {
-                        item(
-                            leadingContent = { CardGroupIcon(HugeIcons.Download01) },
-                            headlineContent = {
-                                Text(
-                                    stringResource(
-                                        R.string.workspace_detail_retrieval_local_downloading,
-                                        (localModelProgress * 100).roundToInt(),
-                                    )
-                                )
-                            },
-                            supportingContent = {
-                                Text(stringResource(R.string.workspace_detail_retrieval_local_missing))
-                            },
-                        )
-                    } else {
-                        item(
-                            onClick = { showLocalModelDialog = true },
-                            leadingContent = { CardGroupIcon(HugeIcons.Download01) },
-                            headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_missing)) },
-                            supportingContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_missing_desc)) },
-                            trailingContent = {
-                                Text(
-                                    text = stringResource(R.string.workspace_detail_retrieval_local_download),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                        )
-                    }
+
+                    !localModelDownloaded -> item(
+                        onClick = { showLocalModelDialog = true },
+                        leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                        headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_missing)) },
+                        supportingContent = { Text(stringResource(R.string.workspace_detail_retrieval_local_missing_desc)) },
+                        trailingContent = {
+                            Text(
+                                text = stringResource(R.string.workspace_detail_retrieval_local_download),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                    )
+
+                    else -> item(
+                        leadingContent = { CardGroupIcon(HugeIcons.Brain02) },
+                        headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_embedding)) },
+                        supportingContent = { Text(LITERT_EMBEDDING_MODEL.displayName) },
+                    )
                 }
             }
         }

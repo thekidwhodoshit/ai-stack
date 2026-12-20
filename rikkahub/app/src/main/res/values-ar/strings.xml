@@ -2041,7 +2041,7 @@
   <string name="workspace_detail_retrieval_switch">البحث قبل استدعاءات الأدوات</string>
   <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
   <string name="workspace_detail_retrieval_embedding">نموذج التضمين</string>
-  <string name="workspace_detail_retrieval_embedding_desc">بحث دلالي لمساحة العمل هذه؛ بدون اختيار يبقى البحث بالكلمات المفتاحية فقط</string>
+  <string name="workspace_detail_retrieval_embedding_desc">الاستدعاء الدلالي يعمل محليًا على NPU باستخدام EmbeddingGemma 2 270m</string>
   <string name="workspace_detail_retrieval_local_missing">النموذج المحلي غير مُنزَّل</string>
   <string name="workspace_detail_retrieval_local_missing_desc">نزّل EmbeddingGemma 2 270m (~208 م.ب) مرة واحدة لتشغيل التضمينات على NPU</string>
   <string name="workspace_detail_retrieval_local_download">تنزيل النموذج</string>

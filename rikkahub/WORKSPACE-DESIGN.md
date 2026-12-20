@@ -559,7 +559,16 @@ downloaded" row — asks first (`AlertDialog`), then
 `huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm` (207,896,576 bytes,
 Apache-2.0) into `filesDir/litert-models` through `.partial` + rename and reports progress; the
 row shows `Downloading… N%`, an error row on failure, and disappears once the file is in the
-store. Seven new `workspace_detail_retrieval_local_*` strings in the nine catalogs.)*
+store. Seven new `workspace_detail_retrieval_local_*` strings in the nine catalogs. Later the
+same day the picker itself is gone (operator: "the embedding model choosing is still there. It
+should be gone"): the Retrieval card has no `ModelSelector`; `WorkspaceTools` always uses
+`LITERT_EMBEDDING_MODEL_ID` when retrieval is on, `SettingsNormalization` sets LiteRtLocal's
+models to exactly `[LITERT_EMBEDDING_MODEL]` (replacing an old imported same-modelId entry so
+the fixed id exists in existing settings), flipping the retrieval switch on without the file
+opens the download dialog, and the card shows the model row ("Embedding model / EmbeddingGemma
+2 270m (NPU)") or the download / progress / error rows instead;
+`WorkspaceDetailVM.setRetrievalEmbeddingModel` removed, `workspace_detail_retrieval_embedding_desc`
+reworded in the nine catalogs.)*
 
 *(NVIDIA `data:` REWRITE REMOVED 2026-12-20 (operator): the content-screen workaround in
 WorkspaceVector — rewriting `data:` to `data :` in NVIDIA embedding inputs plus its
