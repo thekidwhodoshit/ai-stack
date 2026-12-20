@@ -64,8 +64,9 @@ apache-sshd = "2.20.1"
 # LiteRT for on-device embeddings on the Hexagon NPU. litertlm-android 0.21.0 is the
 # LiteRT-LM Kotlin API whose EmbeddingEngine runs the EmbeddingGemma 2 .litertlm bundles; its
 # WORKSPACE at the v0.21.0 tag pins LiteRT 2.5.0 and QAIRT 2.53.0.261127, so the
-# litert/litert-npu-runtime-qualcomm AARs and the QAIRT_VERSION in
-# .github/workflows/aistack.yml move together with it.
+# litert-npu-runtime-qualcomm AAR and the QAIRT_VERSION in .github/workflows/aistack.yml move
+# together with it. (No com.google.ai.edge.litert:litert dependency: litertlm's transitive
+# litert-ynnpack 2.5.0 already ships libLiteRt.so and a second copy fails the native merge.)
 litert = "2.5.0"
 litertlm = "0.21.0"
 diffutils = "4.18"
@@ -195,7 +196,6 @@ slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 slf4j-android = { module = "uk.uuid.slf4j:slf4j-android", version = "2.0.20-0" }
 sqlite-android = { module = "com.github.rikkahub:sqlite-android", version.ref = "sqlite-android" }
 termux-terminal-view = { module = "com.termux.termux-app:terminal-view", version.ref = "termux" }
-litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 litert-npu-runtime-qualcomm = { module = "com.google.ai.edge.litert:litert-npu-runtime-qualcomm", version.ref = "litert" }
 litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 guava-listenablefuture = { module = "com.google.guava:listenablefuture", version = "9999.0-empty-to-avoid-conflict-with-guava" }

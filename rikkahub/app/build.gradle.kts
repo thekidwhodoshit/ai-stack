@@ -356,9 +356,11 @@ dependencies {
     implementation(libs.sqlite.android)
 
     // LiteRT-LM: local embeddings on the Hexagon NPU (the Qualcomm NPU runtime AAR carries
-    // the compiler + dispatch plugins and declares uses-native-library libcdsprpc.so itself;
-    // litertlm-android pulls litert 2.5.0 for libLiteRt.so, which liblitertlm_jni.so links)
-    implementation(libs.litert)
+    // the compiler + dispatch plugins and declares uses-native-library libcdsprpc.so itself).
+    // No explicit com.google.ai.edge.litert:litert here: litertlm-android 0.21.0 brings
+    // litert-ynnpack 2.5.0, whose AAR already ships lib/arm64-v8a/libLiteRt.so (the library
+    // liblitertlm_jni.so links); adding :litert as well duplicates that path and
+    // :app:mergeGithubReleaseNativeLibs fails on it (507).
     implementation(libs.litert.npu.runtime.qualcomm)
     implementation(libs.litertlm.android)
 

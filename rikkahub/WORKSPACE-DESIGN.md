@@ -481,3 +481,10 @@ under `filesDir/litert-models/` (`LitertModelStore`; import via SAF in
 `ProviderConfigureLiteRt`); `EmbeddingGenerationParams.inputType` picks the EmbeddingGemma 2
 task prefix (`task: search result | query: ` / `title: none | text: `). WorkspaceVector needs
 no local branch: the workspace embedding model is an ordinary provider Model UUID.)*
+
+*(LITE RT SLICE B FIX 2026-12-20: 507 failed in `:app:mergeGithubReleaseNativeLibs` — two
+`lib/arm64-v8a/libLiteRt.so` inputs, from `litert-2.5.0` and `litert-ynnpack-2.5.0`, and
+`litert-ynnpack` is a transitive of `litertlm-android` 0.21.0 (its POM excludes `litert` from
+`litert-gpu` for exactly this reason). Fix: drop the explicit `:litert` dependency; the
+`libLiteRt.so` that `liblitertlm_jni.so` links now comes from `litert-ynnpack`'s AAR. The
+`litert = "2.5.0"` version stays for `litert-npu-runtime-qualcomm`.)*
