@@ -64,11 +64,18 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
             ?: error("LiteRT model file not found: $name")
         val prefix = if (params.inputType == "query") QUERY_PREFIX else DOCUMENT_PREFIX
         val engine = engineFor(file)
-        val embeddings = params.input.map { text ->
+        Log.i(
+            TAG,
+            "embedding ${params.input.size} inputs (type=${params.inputType}, maxChars=${params.input.maxOf { it.length }}): ${file.name}",
+        )
+        val embeddings = params.input.mapIndexed { index, text ->
             val response = engine.computeEmbedding(
                 listOf(InputData.Text(prefix + text)),
                 EmbeddingOptions(normalize = true),
             )
+            if (index == 0 || (index + 1) % 8 == 0 || index + 1 == params.input.size) {
+                Log.i(TAG, "embedding ${index + 1}/${params.input.size} ok (dims=${response.embedding.size})")
+            }
             response.embedding.toList()
         }
         EmbeddingGenerationResult(model = params.model.modelId, embeddings = embeddings)

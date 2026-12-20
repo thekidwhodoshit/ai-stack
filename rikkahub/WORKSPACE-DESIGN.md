@@ -498,3 +498,13 @@ reference `LiteRtLocal` everywhere, "Unclosed comment" at EOF). Reworded to `<na
 WorkspaceVector — rewriting `data:` to `data :` in NVIDIA embedding inputs plus its
 `embedding: rewrote data: …` Diagnostics line — is gone; the NVIDIA `input_type` custom body
 stays.)*
+
+*(LITE RT NPU EMBEDDING — FIRST DEVICE RUN 2026-12-20: 511 on the S23+ with
+`embeddinggemma-2-text-270m_Qualcomm_SM8550.litertlm` imported → `LitertLocalProvider:
+embedding engine on NPU: …` at 18:15:31.8 (NPU init passed: Backend.NPU(nativeLibraryDir),
+dispatch lib and QAIRT 2.53 matched), then ~4 s later the process died and restarted
+(`DiagnosticLog: ----- app started -----` 18:15:35.6) with no app-level error — a native
+crash or a process kill during the first embed batch (buildIndex → embedAll →
+computeEmbedding). No crash trace yet (Diagnostics ring only holds app Log). Added trace
+lines around computeEmbedding (inputs/type/maxChars, progress every 8) for the next run;
+the deciding evidence is `adb logcat -d -b crash` (signal + lib) and the litert/qnn lines.)*
