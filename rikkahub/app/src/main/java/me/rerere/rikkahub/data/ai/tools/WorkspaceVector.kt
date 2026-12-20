@@ -1,11 +1,15 @@
 package me.rerere.rikkahub.data.ai.tools
 
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,28 +45,45 @@ import kotlin.uuid.Uuid
  * rebuilt from the workspace when needed.
  *
  * Numbers are Gemini's defaults recorded in the design doc: 50-line chunks with 10-line overlap,
- * 2,000-char cap, 80 non-ws-char minimum, 128 KB file cap, 30 chunks/file, 3,000 chunks/workspace,
- * 32-input embedding batches, dimensions 1024 tried first with a one-shot fallback without
- * dimensions, `input_type` passage/query only for NVIDIA NIM hosts, vectors L2-normalized
- * client-side. No provider-limit handling: a failed embedding call is logged and the build/pre-step
- * just falls back to keyword-only.
+ * 2,000-char cap, 80 non-ws-char minimum, 32-input embedding batches, dimensions 1024 tried first
+ * with a one-shot fallback without dimensions, `input_type` passage/query only for NVIDIA NIM
+ * hosts, vectors L2-normalized client-side. Every text file in the workspace is indexed — no
+ * file-size or chunk caps (operator, 2026-12-20); non-text files are filtered out by extension
+ * (`binaryPath`) and a content check (`looksBinary`). The background build pauses between
+ * embedding batches, longer while the battery is warm (`buildBatchPauseMs`), so it does not
+ * cook the phone. No provider-limit handling: a failed embedding call is logged and the
+ * build/pre-step just falls back to keyword-only.
  */
 internal object WorkspaceVector {
     private const val TAG = "WorkspaceVector"
 
-    const val SCHEMA_VERSION = 3
+    const val SCHEMA_VERSION = 4
     const val CHUNK_LINES = 50
     const val CHUNK_OVERLAP = 10
     const val MAX_CHUNK_CHARS = 2_000
     const val MIN_CHUNK_CHARS = 80
-    const val MAX_FILE_BYTES = 128L * 1024L
-    const val MAX_CHUNKS_PER_FILE = 30
-    const val MAX_CHUNKS = 6_000
     const val EMBED_BATCH = 32
     const val PREFERRED_DIMENSIONS = 1024
     const val INLINE_MAX_CHUNKS = 20
     private const val LIST_TIMEOUT_MS = 20_000L
     private const val MAX_LIST_CHARS = 8 * 1024 * 1024
+
+    /** Pause between embedding batches of a background build — the NPU runs at ~120 ms/chunk. */
+    private const val BATCH_PAUSE_MS = 1_000L
+    private const val HOT_BATCH_PAUSE_MS = 8_000L
+    private const val COOLING_BATCH_PAUSE_MS = 30_000L
+    private const val HOT_TEMPERATURE_C = 40f
+    private const val COOLING_TEMPERATURE_C = 43f
+
+    /** Extensions that hold no text — never listed (no manifest row) or embedded. */
+    private val BINARY_EXTENSIONS = setOf(
+        "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "heic", "heif", "avif", "tiff", "tif",
+        "pdf", "zip", "gz", "tgz", "tar", "bz2", "xz", "7z", "rar", "jar", "aar", "apk", "aab",
+        "dex", "class", "so", "dylib", "dll", "exe", "bin", "o", "a", "wasm",
+        "mp3", "mp4", "wav", "ogg", "opus", "flac", "m4a", "aac", "webm", "mkv", "mov", "avi",
+        "ttf", "otf", "woff", "woff2", "eot", "ttc",
+        "db", "sqlite", "sqlite3", "p12", "pfx", "jks", "keystore", "der",
+    )
 
     @Serializable
     data class IndexedFile(
@@ -134,9 +155,14 @@ internal object WorkspaceVector {
         }.getOrNull()
     }
 
+    /** In-memory copy of the loaded index: vectors.bin is ~140 MB once every text file is in. */
+    private val loadedIndexes = ConcurrentHashMap<String, LoadedIndex>()
+
     /** Loads the workspace's current index (app-side), or null when there is none / it is unreadable. */
     fun loadedIndex(workspaceId: String): LoadedIndex? =
-        runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
+        loadedIndexes[workspaceId] ?: runCatching {
+            loadIndex(WorkspaceVectorSupport.appContext, workspaceId)
+        }.getOrNull()?.also { loadedIndexes[workspaceId] = it }
 
     private fun saveIndex(context: Context, workspaceId: String, manifest: VectorManifest, vectors: FloatArray) {
         val root = vectorRoot(context)
@@ -158,10 +184,12 @@ internal object WorkspaceVector {
             staging.deleteRecursively()
         }
         old.deleteRecursively()
+        loadedIndexes[workspaceId] = LoadedIndex(manifest, vectors)
     }
 
     /** Drops the workspace's index (workspace deleted or its embedding model changed). */
     fun deleteIndex(workspaceId: String) {
+        loadedIndexes.remove(workspaceId)
         val context = runCatching { WorkspaceVectorSupport.appContext }.getOrNull() ?: return
         val root = vectorRoot(context)
         File(root, workspaceId).deleteRecursively()
@@ -241,8 +269,8 @@ internal object WorkspaceVector {
             val size = line.substring(0, first).toLongOrNull() ?: continue
             val mtimeSec = line.substring(first + 1, second).toLongOrNull() ?: continue
             val path = line.substring(second + 1).trim().removePrefix("./")
-            if (path.isEmpty() || excludedPath(path)) continue
-            if (size <= 0 || size > MAX_FILE_BYTES) continue
+            if (path.isEmpty() || excludedPath(path) || binaryPath(path)) continue
+            if (size <= 0) continue
             files[path] = ListedFile(path, size, mtimeSec * 1000L)
         }
         Log.i(
@@ -265,6 +293,27 @@ internal object WorkspaceVector {
         if (name.startsWith(".env")) return true
         if (name == "hosts.yml" || name.endsWith(".lock") || name.endsWith(".pem") || name.endsWith(".key")) return true
         return false
+    }
+
+    /** Non-text file by extension: never listed (no manifest row) or embedded. */
+    internal fun binaryPath(path: String): Boolean {
+        val name = path.substringAfterLast('/').lowercase()
+        val dot = name.lastIndexOf('.')
+        if (dot <= 0) return false
+        return name.substring(dot + 1) in BINARY_EXTENSIONS
+    }
+
+    /** Non-text content check: NUL bytes, other control characters or a share of UTF-8 replacement chars. */
+    private fun looksBinary(text: String): Boolean {
+        if (text.isEmpty()) return false
+        if (text.indexOf('\u0000') >= 0) return true
+        val sample = minOf(text.length, 4096)
+        var bad = 0
+        for (i in 0 until sample) {
+            val c = text[i]
+            if (c == '\uFFFD' || (c < ' ' && c != '\n' && c != '\r' && c != '\t')) bad++
+        }
+        return bad * 20 > sample
     }
 
     /** Docs/src before everything else, tests last (Gemini: prioritize docs/src over tests). */
@@ -449,8 +498,28 @@ internal object WorkspaceVector {
             }
             vectors.addAll(outcome.vectors)
             offset += batch.size
+            // Pace the background build: one 32-chunk batch is ~4 s of NPU time; pause in
+            // between and back off a lot when the battery is already warm.
+            if (offset < texts.size) delay(buildBatchPauseMs())
         }
         return EmbedOutcome(vectors, dims, inputTypeUsed)
+    }
+
+    private fun batteryTemperatureC(): Float? = runCatching {
+        val context = WorkspaceVectorSupport.appContext
+        val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?: return null
+        val tenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+        if (tenths == Int.MIN_VALUE) null else tenths / 10f
+    }.getOrNull()
+
+    private fun buildBatchPauseMs(): Long {
+        val temp = batteryTemperatureC() ?: return BATCH_PAUSE_MS
+        return when {
+            temp >= COOLING_TEMPERATURE_C -> COOLING_BATCH_PAUSE_MS
+            temp >= HOT_TEMPERATURE_C -> HOT_BATCH_PAUSE_MS
+            else -> BATCH_PAUSE_MS
+        }
     }
 
     // ------------------------------------------------------------------ build
@@ -487,15 +556,12 @@ internal object WorkspaceVector {
             val indexedFiles = ArrayList<IndexedFile>()
             for (file in ordered) {
                 // Every listed file gets a manifest row, with chunkCount = 0 when it produced no
-                // chunks (past the chunk cap, unreadable, minified, too short). Otherwise the
-                // pre-step's listing diff sees those files as "new" on every call (old == null),
-                // marks them stale and requests a background update each time.
-                if (chunks.size >= MAX_CHUNKS) {
-                    indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
-                    continue
-                }
+                // chunks (unreadable, binary, minified, too short). Otherwise the pre-step's
+                // listing diff sees those files as "new" on every call (old == null), marks them
+                // stale and requests a background update each time. No chunk caps: every text
+                // file is indexed in full (operator, 2026-12-20).
                 val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull()
-                if (text == null || text.isEmpty() || text.contains('\u0000')) {
+                if (text == null || text.isEmpty() || looksBinary(text)) {
                     indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
                     continue
                 }
@@ -504,11 +570,10 @@ internal object WorkspaceVector {
                     indexedFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, chunks.size, 0))
                     continue
                 }
-                val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
+                val fileChunks = chunkFile(text)
                 val start = chunks.size
                 var added = 0
                 for (chunk in fileChunks) {
-                    if (chunks.size >= MAX_CHUNKS) break
                     chunks.add(IndexedChunk(path = file.path, start = chunk.start, end = chunk.end, preview = chunk.preview))
                     textsToEmbed.add(file.path + "\n" + chunk.text)
                     added++
@@ -560,10 +625,9 @@ internal object WorkspaceVector {
      * The background build's incremental path: re-chunks and re-embeds only the files whose
      * listing entry differs from [index]'s manifest (new, size or mtime changed), drops the
      * deleted files and reuses every other chunk's saved vector — a commit re-embeds its own
-     * files instead of the whole workspace. Fresh chunks stop at [MAX_CHUNKS] (their files are
-     * recorded with chunkCount = 0, like a full build's cap). Returns true when the manifest
-     * was saved; false when the change cannot be applied here (dimensions/inputType moved) and
-     * the caller should fall back to a full build.
+     * files instead of the whole workspace. Returns true when the manifest was saved; false
+     * when the change cannot be applied here (dimensions/inputType moved) and the caller should
+     * fall back to a full build.
      */
     private suspend fun updateIndexIncremental(
         workspaceRepository: WorkspaceRepository,
@@ -588,7 +652,7 @@ internal object WorkspaceVector {
         val skippedFresh = ArrayList<ListedFile>()
         for (file in changed) {
             val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull()
-            if (text == null || text.isEmpty() || text.contains('\u0000')) {
+            if (text == null || text.isEmpty() || looksBinary(text)) {
                 skippedFresh.add(file)
                 continue
             }
@@ -597,7 +661,7 @@ internal object WorkspaceVector {
                 skippedFresh.add(file)
                 continue
             }
-            val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
+            val fileChunks = chunkFile(text)
             if (fileChunks.isEmpty()) {
                 skippedFresh.add(file)
                 continue
@@ -620,15 +684,11 @@ internal object WorkspaceVector {
         val texts = ArrayList<String>()
         for ((file, chunks) in freshChunks) {
             val start = newChunks.size
-            var added = 0
             for (chunk in chunks) {
-                if (newChunks.size >= MAX_CHUNKS) break
                 newChunks.add(IndexedChunk(file.path, chunk.start, chunk.end, chunk.preview))
                 texts.add(file.path + "\n" + chunk.text)
-                added++
             }
-            if (added == 0) skippedFresh.add(file)
-            else newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, added))
+            newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, start, chunks.size))
         }
         for (file in skippedFresh) {
             newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, newChunks.size, 0))
@@ -690,7 +750,7 @@ internal object WorkspaceVector {
             var freshCount = 0
             for (file in changed) {
                 val text = runCatching { workspaceRepository.readText(workspaceId, file.path) }.getOrNull()
-                if (text == null || text.isEmpty() || text.contains('\u0000')) {
+                if (text == null || text.isEmpty() || looksBinary(text)) {
                     skippedFresh.add(file)
                     continue
                 }
@@ -699,7 +759,7 @@ internal object WorkspaceVector {
                     skippedFresh.add(file)
                     continue
                 }
-                val fileChunks = chunkFile(text).take(MAX_CHUNKS_PER_FILE)
+                val fileChunks = chunkFile(text)
                 if (fileChunks.isEmpty()) {
                     skippedFresh.add(file)
                     continue
@@ -733,7 +793,6 @@ internal object WorkspaceVector {
             for (file in skippedFresh) {
                 newFiles.add(IndexedFile(file.path, file.size, file.mtimeMs, newChunks.size, 0))
             }
-            if (newChunks.size > MAX_CHUNKS) return null
             val added = if (texts.isEmpty()) null else embedAll(modelId, texts)
             if (added != null) {
                 if (added.dimensions != dims) return null

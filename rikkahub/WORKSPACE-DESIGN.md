@@ -339,6 +339,21 @@ chunks: 519's batched LiteRT call did not move the ~120 ms per-chunk NPU cost (1
 batches hit the 1024 signature and fell back to per-item, the rest cost the same), so the
 failover commit (stale=6, 20:17) and the updater commit (stale=15, 20:50) each cost ~12 min.)*
 
+*(2026-12-20, operator: index ALL files, and make the build gentle — the 6000-chunk cap is gone
+(`MAX_CHUNKS`, `MAX_CHUNKS_PER_FILE = 30`, `MAX_FILE_BYTES = 128 KB` removed; `SCHEMA_VERSION`
+3→4 so the old index rebuilds once). The only filter left is text-vs-not: `binaryPath` drops
+non-text extensions from the listing (images, archives, fonts, `.so`/`.jar`/`.apk`, audio/video,
+db/keystore) and `looksBinary` skips content with NUL/control bytes or a UTF-8 replacement-char
+share; `excludedPath` (`.git`, `node_modules`, `dist`, `build`, `.ssh`, `.env*`, `.*lock`,
+`hosts.yml`, `.pem`, `.key`) and the minified check stay. The workspace's text corpus is ~4150
+files / 1.54M lines / 86 MB → an estimated ~40–60k chunks, ~120–170 MB of vectors.bin, ~80–120
+min of NPU time for the first build. The loaded index is now cached in memory
+(`loadedIndexes`, set by `saveIndex`, cleared by `deleteIndex`) — the pre-step used to re-read
+vectors.bin from disk on every call. The background build pauses between 32-chunk batches and
+backs off by battery temperature (`buildBatchPauseMs`: 1 s normally, 8 s at ≥40 °C, 30 s at
+≥43 °C, from the sticky `ACTION_BATTERY_CHANGED` `EXTRA_TEMPERATURE`) so the phone can stay in
+a pocket while it works.)*
+
 *(TUNED 2026-12-19, operator: semantic finds the right files better than term match — `SEMANTIC_SLOTS`
 2→3, `DISPLACE_MARGIN` 0.08→0.04 (a semantic hit now pushes out a 1-term keyword file from 0.49
 up), `MAX_CHUNKS` 3,000→6,000 (a3d9b47b had only 580 of its 4,216 listed files inside the 3,000
