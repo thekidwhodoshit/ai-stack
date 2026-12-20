@@ -1282,10 +1282,11 @@
   <string name="unpin_chat">إلغاء تثبيت الدردشة</string>
   <string name="update_card_check_failed">فشل التحقق من التحديث</string>
   <string name="update_card_close">إغلاق</string>
-  <string name="update_card_downloading">جارٍ التنزيل، يرجى التحقق من شريط الحالة لمتابعة التقدم</string>
+  <string name="update_card_downloading">جارٍ التنزيل… %1$d%%</string>
+  <string name="update_card_download_failed">تثبيت التحديث</string>
+  <string name="update_card_install">فشل التنزيل: %1$s</string>
   <string name="update_card_new_version_found">تم العثور على إصدار جديد %s</string>
   <string name="update_card_unknown_error">خطأ غير معروف</string>
-  <string name="update_download_failed">فشل التحديث</string>
   <string name="upload_file">رفع ملف</string>
   <string name="use_web_search">البحث في الويب</string>
   <string name="user_default_name">المستخدم</string>
@@ -2041,11 +2042,11 @@
   <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
   <string name="workspace_detail_retrieval_embedding">نموذج التضمين</string>
   <string name="workspace_detail_retrieval_embedding_desc">بحث دلالي لمساحة العمل هذه؛ بدون اختيار يبقى البحث بالكلمات المفتاحية فقط</string>
-  <string name="workspace_detail_retrieval_local_missing">Ø§ÙÙÙÙØ°Ø¬ Ø§ÙÙØ­ÙÙ ØºÙØ± ÙÙÙØ²ÙÙÙ</string>
-  <string name="workspace_detail_retrieval_local_missing_desc">ÙØ²ÙÙ EmbeddingGemma 2 270m (~208 Ù.Ø¨) ÙØ±Ø© ÙØ§Ø­Ø¯Ø© ÙØªØ´ØºÙÙ Ø§ÙØªØ¶ÙÙÙØ§Øª Ø¹ÙÙ NPU</string>
-  <string name="workspace_detail_retrieval_local_download">ØªÙØ²ÙÙ Ø§ÙÙÙÙØ°Ø¬</string>
-  <string name="workspace_detail_retrieval_local_confirm_title">ØªÙØ²ÙÙ ÙÙÙØ°Ø¬ Ø§ÙØªØ¶ÙÙÙ Ø§ÙÙØ­ÙÙØ</string>
-  <string name="workspace_detail_retrieval_local_confirm_text">ÙØªÙ Ø¬ÙØ¨ EmbeddingGemma 2 270m (208 Ù.Ø¨) ÙØ±Ø© ÙØ§Ø­Ø¯Ø© ÙÙ Hugging Face (litert-communityØ Apache-2.0) ÙÙØ¹ÙÙ ÙØ­ÙÙÙØ§ Ø¹ÙÙ NPU.</string>
-  <string name="workspace_detail_retrieval_local_downloading">Ø¬Ø§Ø±Ù Ø§ÙØªÙØ²ÙÙâ¦ %1$d%%</string>
-  <string name="workspace_detail_retrieval_local_failed">ÙØ´Ù Ø§ÙØªÙØ²ÙÙ: %1$s</string>
+  <string name="workspace_detail_retrieval_local_missing">النموذج المحلي غير مُنزَّل</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">نزّل EmbeddingGemma 2 270m (~208 م.ب) مرة واحدة لتشغيل التضمينات على NPU</string>
+  <string name="workspace_detail_retrieval_local_download">تنزيل النموذج</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">تنزيل نموذج التضمين المحلي؟</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">يتم جلب EmbeddingGemma 2 270m (208 م.ب) مرة واحدة من Hugging Face (litert-community، Apache-2.0) ويعمل محليًا على NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">جارٍ التنزيل… %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">فشل التنزيل: %1$s</string>
 </resources>

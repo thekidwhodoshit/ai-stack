@@ -1,14 +1,15 @@
 package me.rerere.rikkahub.utils
 
-import android.app.DownloadManager
-import android.content.Context
-import android.os.Environment
-import android.widget.Toast
-import androidx.core.net.toUri
+import android.app.Application
+import android.content.Intent
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -17,16 +18,17 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import me.rerere.common.http.await
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.BuildConfig
-import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.datastore.Settings
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.util.Locale
 
 // AIStack: upstream's checker polled the author's server (updates.rikka-ai.com); this fork
@@ -34,12 +36,20 @@ import java.util.Locale
 // UpdateCard flow fed from this repo's GitHub Releases instead (V2-BACKLOG §9): one release
 // per build, tag `aistack/<versionCode>`, title `AIStack 3.4.0-<versionCode>`, asset
 // `aistack-3.4.0-<versionCode>.apk`, empty body.
+//
+// The download is app-private and in-app (operator, 2026-12-20): the APK lands in
+// `cacheDir/updates/`, the card shows its progress, and the card's install row hands the file
+// to the system installer through the FileProvider (REQUEST_INSTALL_PACKAGES is declared) —
+// nothing is written to the public Downloads folder and no notification is relied on. The
+// cached APK is deleted by the next successful check once the installed version has caught up.
 private const val API_URL = "https://api.github.com/repos/thekidwhodoshit/ai-stack/releases/latest"
 private const val TAG_PREFIX = "aistack/"
+private const val UPDATES_DIR = "updates"
 
 class UpdateChecker(
     private val client: OkHttpClient,
-    appScope: AppScope,
+    private val appScope: AppScope,
+    private val context: Application,
 ) {
     // GitHub sends `"body": null` for a release published with an empty notes file, and may
     // null other strings too — coerce nulls to the defaults instead of failing the check.
@@ -50,6 +60,19 @@ class UpdateChecker(
         started = SharingStarted.Lazily,
         initialValue = UiState.Loading,
     )
+
+    /** In-app download state for the update card: progress while fetching, then Ready → install. */
+    sealed interface DownloadState {
+        object Idle : DownloadState
+        data class Running(val progress: Float) : DownloadState
+        data class Ready(val file: File) : DownloadState
+        data class Failed(val message: String) : DownloadState
+    }
+
+    private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
+    val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
+
+    private fun updatesDir(): File = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
 
     /**
      * 要展示给用户的更新状态：Play 版、设置还没加载完、用户暂时关闭了更新提醒时都不检查，保持 Loading。
@@ -87,6 +110,11 @@ class UpdateChecker(
         val release = json.decodeFromString<GitHubRelease>(response.body.string())
         val versionCode = release.tagName.removePrefix(TAG_PREFIX).toIntOrNull()
             ?: throw Exception("Unexpected release tag: ${release.tagName}")
+        val installedCode = BuildConfig.VERSION_CODE.toIntOrNull() ?: 0
+        if (versionCode <= installedCode) {
+            // Already on this version (or newer): the cached installer has done its job.
+            runCatching { updatesDir().listFiles()?.forEach { it.delete() } }
+        }
         return UpdateInfo(
             version = release.name.removePrefix("AIStack ").trim().ifEmpty { "3.4.0-$versionCode" },
             versionCode = versionCode,
@@ -94,30 +122,96 @@ class UpdateChecker(
             changelog = release.body.orEmpty(),
             downloads = release.assets
                 .filter { it.name.endsWith(".apk") }
-                .map { UpdateDownload(name = it.name, url = it.browserDownloadUrl, size = formatSize(it.size)) },
+                .map {
+                    UpdateDownload(
+                        name = it.name,
+                        url = it.browserDownloadUrl,
+                        size = formatSize(it.size),
+                        bytes = it.size,
+                    )
+                },
         )
     }
 
-    fun downloadUpdate(context: Context, download: UpdateDownload) {
-        runCatching {
-            val request = DownloadManager.Request(download.url.toUri()).apply {
-                // 设置下载时通知栏的标题和描述
-                setTitle(download.name)
-                setDescription(context.getString(R.string.update_card_downloading))
-                // 下载完成后通知栏可见
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                // 设置文件保存路径
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, download.name)
-                // 允许下载的文件类型
-                setMimeType("application/vnd.android.package-archive")
+    /** Downloads the APK into `cacheDir/updates/` (partial then rename), reporting progress. */
+    fun downloadUpdate(download: UpdateDownload) {
+        if (_downloadState.value is DownloadState.Running) return
+        _downloadState.value = DownloadState.Running(0f)
+        appScope.launch(Dispatchers.IO) {
+            val dir = updatesDir()
+            val target = File(dir, download.name)
+            val partial = File(dir, "${download.name}.partial")
+            try {
+                partial.delete()
+                // Keep only this download: stale APKs / half files from earlier attempts go.
+                dir.listFiles()?.filter { it != target && it != partial }?.forEach { it.delete() }
+                val request = Request.Builder().url(download.url).get().build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) error("Download failed: HTTP ${response.code}")
+                    val body = response.body
+                    val total = body.contentLength().takeIf { it > 0L } ?: download.bytes
+                    var read = 0L
+                    var lastPercent = -1
+                    body.byteStream().use { source ->
+                        partial.outputStream().use { sink ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = source.read(buffer)
+                                if (n < 0) break
+                                sink.write(buffer, 0, n)
+                                read += n
+                                if (total > 0L) {
+                                    val percent = ((read * 100) / total).toInt()
+                                    if (percent != lastPercent) {
+                                        lastPercent = percent
+                                        _downloadState.value =
+                                            DownloadState.Running((read.toFloat() / total).coerceIn(0f, 1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (download.bytes > 0L && partial.length() != download.bytes) {
+                        error("Download incomplete: ${partial.length()} of ${download.bytes} bytes")
+                    }
+                }
+                target.delete()
+                if (!partial.renameTo(target)) {
+                    partial.copyTo(target, overwrite = true)
+                    partial.delete()
+                }
+                _downloadState.value = DownloadState.Ready(target)
+            } catch (error: CancellationException) {
+                partial.delete()
+                _downloadState.value = DownloadState.Idle
+                throw error
+            } catch (error: Exception) {
+                partial.delete()
+                _downloadState.value = DownloadState.Failed(error.message ?: "download failed")
             }
-            // 获取系统的DownloadManager
-            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            dm.enqueue(request)
-        }.onFailure {
-            Toast.makeText(context, context.getString(R.string.update_download_failed), Toast.LENGTH_SHORT).show()
-            context.openUrl(download.url) // 跳转到下载页面
         }
+    }
+
+    /**
+     * Hands the downloaded APK to the system installer (FileProvider URI; REQUEST_INSTALL_PACKAGES
+     * is declared in the manifest, the system asks its own "install unknown apps" question the
+     * first time). The file is deleted by the next check once the installed version caught up.
+     */
+    fun installUpdate() {
+        val file = (_downloadState.value as? DownloadState.Ready)?.file ?: return
+        runCatching {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }.onFailure { error ->
+            _downloadState.value = DownloadState.Failed(error.message ?: "install failed")
+        }
+    }
+
+    fun clearDownloadState() {
+        if (_downloadState.value !is DownloadState.Running) _downloadState.value = DownloadState.Idle
     }
 }
 
@@ -125,7 +219,9 @@ class UpdateChecker(
 data class UpdateDownload(
     val name: String,
     val url: String,
-    val size: String
+    val size: String,
+    /** Exact asset size in bytes, from the release JSON (0 when unknown). */
+    val bytes: Long = 0,
 )
 
 @Serializable

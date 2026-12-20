@@ -1051,10 +1051,11 @@
   <string name="unpin_chat">Открепить чат</string>
   <string name="update_card_check_failed">Проверка обновления не удалась</string>
   <string name="update_card_close">Закрыть</string>
-  <string name="update_card_downloading">Идёт загрузка, следите за прогрессом в строке состояния</string>
+  <string name="update_card_downloading">Загрузка… %1$d%%</string>
+  <string name="update_card_download_failed">Установить обновление</string>
+  <string name="update_card_install">Ошибка загрузки: %1$s</string>
   <string name="update_card_new_version_found">Найдена новая версия %s</string>
   <string name="update_card_unknown_error">Неизвестная ошибка</string>
-  <string name="update_download_failed">Не удалось обновить</string>
   <string name="upload_file">Загрузить файл</string>
   <string name="use_web_search">Веб-поиск</string>
   <string name="user_default_name">Пользователь</string>
@@ -2043,11 +2044,11 @@
   <string name="workspace_detail_retrieval_desc">Перед каждым вызовом инструмента рабочего пространства искать по его файлам слова пользователя и добавлять найденные строки к результату инструмента (поиск по ключевым словам, работает в PRoot и SSH)</string>
   <string name="workspace_detail_retrieval_embedding">Модель эмбеддингов</string>
   <string name="workspace_detail_retrieval_embedding_desc">Семантический поиск по этому рабочему пространству; без выбора — только поиск по ключевым словам</string>
-  <string name="workspace_detail_retrieval_local_missing">ÐÐ¾ÐºÐ°Ð»ÑÐ½Ð°Ñ Ð¼Ð¾Ð´ÐµÐ»Ñ Ð½Ðµ Ð·Ð°Ð³ÑÑÐ¶ÐµÐ½Ð°</string>
-  <string name="workspace_detail_retrieval_local_missing_desc">ÐÐ´Ð¸Ð½ ÑÐ°Ð· ÑÐºÐ°ÑÐ°Ð¹ÑÐµ EmbeddingGemma 2 270m (~208 ÐÐ), ÑÑÐ¾Ð±Ñ ÑÑÐ¸ÑÐ°ÑÑ ÑÐ¼Ð±ÐµÐ´Ð´Ð¸Ð½Ð³Ð¸ Ð½Ð° NPU</string>
-  <string name="workspace_detail_retrieval_local_download">Ð¡ÐºÐ°ÑÐ°ÑÑ Ð¼Ð¾Ð´ÐµÐ»Ñ</string>
-  <string name="workspace_detail_retrieval_local_confirm_title">Ð¡ÐºÐ°ÑÐ°ÑÑ Ð»Ð¾ÐºÐ°Ð»ÑÐ½ÑÑ Ð¼Ð¾Ð´ÐµÐ»Ñ ÑÐ¼Ð±ÐµÐ´Ð´Ð¸Ð½Ð³Ð¾Ð²?</string>
-  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 ÐÐ) Ð¾Ð´Ð¸Ð½ ÑÐ°Ð· Ð·Ð°Ð³ÑÑÐ¶Ð°ÐµÑÑÑ Ñ Hugging Face (litert-community, Apache-2.0) Ð¸ ÑÐ°Ð±Ð¾ÑÐ°ÐµÑ Ð»Ð¾ÐºÐ°Ð»ÑÐ½Ð¾ Ð½Ð° NPU.</string>
-  <string name="workspace_detail_retrieval_local_downloading">ÐÐ°Ð³ÑÑÐ·ÐºÐ°â¦ %1$d%%</string>
-  <string name="workspace_detail_retrieval_local_failed">ÐÑÐ¸Ð±ÐºÐ° Ð·Ð°Ð³ÑÑÐ·ÐºÐ¸: %1$s</string>
+  <string name="workspace_detail_retrieval_local_missing">Локальная модель не загружена</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">Один раз скачайте EmbeddingGemma 2 270m (~208 МБ), чтобы считать эмбеддинги на NPU</string>
+  <string name="workspace_detail_retrieval_local_download">Скачать модель</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">Скачать локальную модель эмбеддингов?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 МБ) один раз загружается с Hugging Face (litert-community, Apache-2.0) и работает локально на NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">Загрузка… %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">Ошибка загрузки: %1$s</string>
 </resources>

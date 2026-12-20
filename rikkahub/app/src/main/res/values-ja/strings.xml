@@ -1051,10 +1051,11 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="unpin_chat">チャットのピン留めを解除</string>
   <string name="update_card_check_failed">更新チェックに失敗しました</string>
   <string name="update_card_close">閉じる</string>
-  <string name="update_card_downloading">ダウンロード中です。進捗はステータスバーでご確認ください</string>
+  <string name="update_card_downloading">ダウンロード中… %1$d%%</string>
+  <string name="update_card_download_failed">アップデートをインストール</string>
+  <string name="update_card_install">ダウンロードに失敗しました: %1$s</string>
   <string name="update_card_new_version_found">新しいバージョンが見つかりました %s</string>
   <string name="update_card_unknown_error">不明なエラー</string>
-  <string name="update_download_failed">更新に失敗しました</string>
   <string name="upload_file">ファイルをアップロード</string>
   <string name="use_web_search">ウェブ検索を</string>
   <string name="user_default_name">ユーザー</string>
@@ -2043,11 +2044,11 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval_desc">ワークスペースのツールを呼び出すたびに、ユーザーの言葉でこのワークスペースのファイルをキーワード検索し、一致した行をツールの結果に添えます（キーワード検索。PRoot と SSH の両方で動作）</string>
   <string name="workspace_detail_retrieval_embedding">埋め込みモデル</string>
   <string name="workspace_detail_retrieval_embedding_desc">このワークスペースの意味検索。未選択ならキーワード検索のみ</string>
-  <string name="workspace_detail_retrieval_local_missing">ã­ã¼ã«ã«ã¢ãã«ãæªãã¦ã³ã­ã¼ãã§ã</string>
-  <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270mï¼ç´208 MBï¼ãä¸åº¦ãã¦ã³ã­ã¼ãããã¨ãNPUã§åãè¾¼ã¿ãå®è¡ã§ãã¾ã</string>
-  <string name="workspace_detail_retrieval_local_download">ã¢ãã«ããã¦ã³ã­ã¼ã</string>
-  <string name="workspace_detail_retrieval_local_confirm_title">ã­ã¼ã«ã«åãè¾¼ã¿ã¢ãã«ããã¦ã³ã­ã¼ããã¾ããï¼</string>
-  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270mï¼208 MBï¼ã Hugging Faceï¼litert-communityãApache-2.0ï¼ããä¸åº¦åå¾ããNPU ä¸ã§ã­ã¼ã«ã«ã«å®è¡ãã¾ãã</string>
-  <string name="workspace_detail_retrieval_local_downloading">ãã¦ã³ã­ã¼ãä¸­â¦ %1$d%%</string>
-  <string name="workspace_detail_retrieval_local_failed">ãã¦ã³ã­ã¼ãã«å¤±æãã¾ãã: %1$s</string>
+  <string name="workspace_detail_retrieval_local_missing">ローカルモデルが未ダウンロードです</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270m（約208 MB）を一度ダウンロードすると、NPUで埋め込みを実行できます</string>
+  <string name="workspace_detail_retrieval_local_download">モデルをダウンロード</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ローカル埋め込みモデルをダウンロードしますか？</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）を Hugging Face（litert-community、Apache-2.0）から一度取得し、NPU 上でローカルに実行します。</string>
+  <string name="workspace_detail_retrieval_local_downloading">ダウンロード中… %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ダウンロードに失敗しました: %1$s</string>
 </resources>

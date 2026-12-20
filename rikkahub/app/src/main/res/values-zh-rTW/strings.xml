@@ -1049,10 +1049,11 @@
   <string name="unpin_chat">取消釘選聊天</string>
   <string name="update_card_check_failed">檢查更新失敗</string>
   <string name="update_card_close">關閉</string>
-  <string name="update_card_downloading">正在下載，請查看狀態列以瞭解進度</string>
+  <string name="update_card_downloading">下載中… %1$d%%</string>
+  <string name="update_card_download_failed">安裝更新</string>
+  <string name="update_card_install">下載失敗：%1$s</string>
   <string name="update_card_new_version_found">發現新版本 %s</string>
   <string name="update_card_unknown_error">未知錯誤</string>
-  <string name="update_download_failed">更新失敗</string>
   <string name="upload_file">上傳檔案</string>
   <string name="use_web_search">網路搜尋</string>
   <string name="user_default_name">用戶</string>
@@ -2041,11 +2042,11 @@
   <string name="workspace_detail_retrieval_desc">每次呼叫工作區工具前，用使用者的話在該工作區的檔案裡做關鍵字檢索，並把相符的行附在工具結果前（關鍵字搜尋，PRoot 與 SSH 皆可用）</string>
   <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
   <string name="workspace_detail_retrieval_embedding_desc">此工作區的語意召回；不選則只用關鍵字檢索</string>
-  <string name="workspace_detail_retrieval_local_missing">æ¬æ©æ¨¡åå°æªä¸è¼</string>
-  <string name="workspace_detail_retrieval_local_missing_desc">ä¸è¼ä¸æ¬¡ EmbeddingGemma 2 270mï¼ç´ 208 MBï¼å³å¯å¨ NPU ä¸ç¢çåµå¥</string>
-  <string name="workspace_detail_retrieval_local_download">ä¸è¼æ¨¡å</string>
-  <string name="workspace_detail_retrieval_local_confirm_title">ä¸è¼æ¬æ©åµå¥æ¨¡åï¼</string>
-  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270mï¼208 MBï¼æå¾ Hugging Faceï¼litert-communityï¼Apache-2.0ï¼ä¸è¼ä¸æ¬¡ï¼ä¸¦å¨æ¬æ© NPU ä¸å·è¡ã</string>
-  <string name="workspace_detail_retrieval_local_downloading">ä¸è¼ä¸­â¦ %1$d%%</string>
-  <string name="workspace_detail_retrieval_local_failed">ä¸è¼å¤±æï¼%1$s</string>
+  <string name="workspace_detail_retrieval_local_missing">本機模型尚未下載</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">下載一次 EmbeddingGemma 2 270m（約 208 MB）即可在 NPU 上產生嵌入</string>
+  <string name="workspace_detail_retrieval_local_download">下載模型</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">下載本機嵌入模型？</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）會從 Hugging Face（litert-community，Apache-2.0）下載一次，並在本機 NPU 上執行。</string>
+  <string name="workspace_detail_retrieval_local_downloading">下載中… %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">下載失敗：%1$s</string>
 </resources>

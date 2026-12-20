@@ -1092,10 +1092,11 @@
   <string name="unpin_chat">Chat loslösen</string>
   <string name="update_card_check_failed">Updateprüfung fehlgeschlagen</string>
   <string name="update_card_close">Schließen</string>
-  <string name="update_card_downloading">Wird heruntergeladen, den Fortschritt findest du in der Statusleiste</string>
+  <string name="update_card_downloading">Wird heruntergeladen… %1$d%%</string>
+  <string name="update_card_download_failed">Update installieren</string>
+  <string name="update_card_install">Download fehlgeschlagen: %1$s</string>
   <string name="update_card_new_version_found">Neue Version gefunden: %s</string>
   <string name="update_card_unknown_error">Unbekannter Fehler</string>
-  <string name="update_download_failed">Update fehlgeschlagen</string>
   <string name="upload_file">Datei hochladen</string>
   <string name="use_web_search">Websuche</string>
   <string name="user_default_name">Benutzer</string>
@@ -2045,7 +2046,7 @@
   <string name="workspace_detail_retrieval_local_missing_desc">EmbeddingGemma 2 270m (~208 MB) einmal herunterladen, um Embeddings auf der NPU laufen zu lassen</string>
   <string name="workspace_detail_retrieval_local_download">Modell herunterladen</string>
   <string name="workspace_detail_retrieval_local_confirm_title">Lokales Embedding-Modell herunterladen?</string>
-  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) wird einmal von Hugging Face (litert-community, Apache-2.0) geladen und lÃ¤uft lokal auf der NPU.</string>
-  <string name="workspace_detail_retrieval_local_downloading">Wird heruntergeladenâ¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) wird einmal von Hugging Face (litert-community, Apache-2.0) geladen und läuft lokal auf der NPU.</string>
+  <string name="workspace_detail_retrieval_local_downloading">Wird heruntergeladen… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Download fehlgeschlagen: %1$s</string>
 </resources>

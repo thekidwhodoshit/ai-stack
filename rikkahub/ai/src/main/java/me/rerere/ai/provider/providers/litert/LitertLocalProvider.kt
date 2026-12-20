@@ -149,7 +149,12 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
     private fun closeEnginesIfIdle() {
         if (engineHolds.get() > 0 || activeCalls.get() > 0) return
         synchronized(engines) {
-            engines.values.forEach { runCatching { it.close() } }
+            engines.values.forEach { engine ->
+                try {
+                    engine.close()
+                } catch (_: Exception) {
+                }
+            }
             engines.clear()
         }
     }
@@ -162,7 +167,14 @@ class LitertLocalProvider(private val context: Context) : Provider<ProviderSetti
             // A re-imported file leaves an engine on the old key; close it before replacing.
             engines.keys
                 .filter { it.startsWith("${file.name}|") }
-                .forEach { stale -> engines.remove(stale)?.let { runCatching { it.close() } } }
+                .forEach { stale ->
+                    engines.remove(stale)?.let { engine ->
+                        try {
+                            engine.close()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
             val engine = createEngine(file)
             engines[key] = engine
             return engine

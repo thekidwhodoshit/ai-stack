@@ -49,6 +49,7 @@ val appModule = module {
         UpdateChecker(
             client = get(),
             appScope = get(),
+            context = get(),
         )
     }
 

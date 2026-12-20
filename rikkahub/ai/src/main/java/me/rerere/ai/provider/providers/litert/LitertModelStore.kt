@@ -68,7 +68,10 @@ object LitertModelStore {
                         val n = super.read(b, off, len)
                         if (n > 0) {
                             read += n
-                            runCatching { onProgress((read.toFloat() / total).coerceIn(0f, 1f)) }
+                            try {
+                                onProgress((read.toFloat() / total).coerceIn(0f, 1f))
+                            } catch (_: Exception) {
+                            }
                         }
                         return n
                     }

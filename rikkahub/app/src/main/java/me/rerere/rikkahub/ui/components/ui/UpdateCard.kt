@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -26,17 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Download01
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
-import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.hooks.useThrottle
 import me.rerere.rikkahub.utils.UiState
 import me.rerere.rikkahub.utils.UpdateChecker
@@ -45,15 +45,14 @@ import me.rerere.rikkahub.utils.UpdateInfo
 import me.rerere.rikkahub.utils.onError
 import me.rerere.rikkahub.utils.onSuccess
 import me.rerere.rikkahub.utils.toLocalDateTime
-import me.rerere.ui.toast.ToastType
 import org.koin.compose.koinInject
 import java.time.Instant
+import kotlin.math.roundToInt
 
 @Composable
 fun UpdateCard(state: UiState<UpdateInfo>) {
     val updateChecker = koinInject<UpdateChecker>()
-    val context = LocalContext.current
-    val toaster = LocalToaster.current
+    val downloadState by updateChecker.downloadState.collectAsStateWithLifecycle()
     state.onError {
         Card {
             Column(
@@ -122,9 +121,7 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
         }
         if (showDetail) {
             val downloadHandler = useThrottle<UpdateDownload>(500) { item ->
-                updateChecker.downloadUpdate(context, item)
-                showDetail = false
-                toaster.show(context.getString(R.string.update_card_downloading), type = ToastType.Info)
+                updateChecker.downloadUpdate(item)
             }
             ModalBottomSheet(
                 onDismissRequest = { showDetail = false },
@@ -186,6 +183,51 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                                 )
                             }
                         }
+                    }
+                    when (val download = downloadState) {
+                        is UpdateChecker.DownloadState.Running -> {
+                            LinearProgressIndicator(
+                                progress = { download.progress },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.update_card_downloading,
+                                    (download.progress * 100).roundToInt(),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+
+                        is UpdateChecker.DownloadState.Ready -> {
+                            OutlinedCard(
+                                onClick = { updateChecker.installUpdate() },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                ListItem(
+                                    leadingContent = {
+                                        Icon(
+                                            imageVector = HugeIcons.Download01,
+                                            contentDescription = null
+                                        )
+                                    },
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.update_card_install),
+                                    )
+                                }
+                            }
+                        }
+
+                        is UpdateChecker.DownloadState.Failed -> {
+                            Text(
+                                text = stringResource(R.string.update_card_download_failed, download.message),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+
+                        UpdateChecker.DownloadState.Idle -> Unit
                     }
                 }
             }

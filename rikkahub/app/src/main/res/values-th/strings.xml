@@ -1123,10 +1123,11 @@
   <string name="unpin_chat">เลิกปักหมุดแชท</string>
   <string name="update_card_check_failed">ตรวจสอบการอัปเดตไม่สำเร็จ</string>
   <string name="update_card_close">ปิด</string>
-  <string name="update_card_downloading">กำลังดาวน์โหลด โปรดดูความคืบหน้าที่แถบสถานะ</string>
+  <string name="update_card_downloading">กำลังดาวน์โหลด… %1$d%%</string>
+  <string name="update_card_download_failed">ติดตั้งการอัปเดต</string>
+  <string name="update_card_install">ดาวน์โหลดล้มเหลว: %1$s</string>
   <string name="update_card_new_version_found">พบเวอร์ชันใหม่ %s</string>
   <string name="update_card_unknown_error">เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
-  <string name="update_download_failed">อัปเดตไม่สำเร็จ</string>
   <string name="upload_file">อัปโหลดไฟล์</string>
   <string name="workspace_detail_tab_files">ไฟล์</string>
   <string name="workspace_detail_import_file">นำเข้าไฟล์</string>
@@ -2041,11 +2042,11 @@
   <string name="workspace_detail_retrieval_desc">ก่อนเรียกเครื่องมือของเวิร์กสเปซทุกครั้ง ให้ค้นหาไฟล์ในเวิร์กสเปซนี้ด้วยคำของผู้ใช้ แล้วแนบบรรทัดที่ตรงกันไว้ในผลลัพธ์ของเครื่องมือ (ค้นหาแบบคำสำคัญ ใช้ได้ทั้ง PRoot และ SSH)</string>
   <string name="workspace_detail_retrieval_embedding">โมเดล embedding</string>
   <string name="workspace_detail_retrieval_embedding_desc">การค้นหาเชิงความหมายสำหรับเวิร์กสเปซนี้ หากไม่เลือกจะใช้การค้นหาแบบคำสำคัญเท่านั้น</string>
-  <string name="workspace_detail_retrieval_local_missing">à¹à¸¡à¹à¹à¸à¹à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¹à¸¡à¹à¸à¸¥à¹à¸à¹à¸à¸£à¸·à¹à¸­à¸</string>
-  <string name="workspace_detail_retrieval_local_missing_desc">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸ EmbeddingGemma 2 270m (~208 MB) à¸à¸£à¸±à¹à¸à¹à¸à¸µà¸¢à¸§à¹à¸à¸·à¹à¸­à¸£à¸±à¸à¸à¸²à¸£à¸à¸±à¸à¸à¸ NPU</string>
-  <string name="workspace_detail_retrieval_local_download">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¹à¸¡à¹à¸à¸¥</string>
-  <string name="workspace_detail_retrieval_local_confirm_title">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¹à¸¡à¹à¸à¸¥à¸à¸²à¸£à¸à¸±à¸à¹à¸à¹à¸à¸£à¸·à¹à¸­à¸à¸«à¸£à¸·à¸­à¹à¸¡à¹?</string>
-  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) à¸à¸°à¸à¸¹à¸à¸à¸¶à¸à¸à¸£à¸±à¹à¸à¹à¸à¸µà¸¢à¸§à¸à¸²à¸ Hugging Face (litert-community, Apache-2.0) à¹à¸¥à¸°à¸à¸³à¸à¸²à¸à¹à¸à¹à¸à¸£à¸·à¹à¸­à¸à¸à¸ NPU</string>
-  <string name="workspace_detail_retrieval_local_downloading">à¸à¸³à¸¥à¸±à¸à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸â¦ %1$d%%</string>
-  <string name="workspace_detail_retrieval_local_failed">à¸à¸²à¸§à¸à¹à¹à¸«à¸¥à¸à¸¥à¹à¸¡à¹à¸«à¸¥à¸§: %1$s</string>
+  <string name="workspace_detail_retrieval_local_missing">ไม่ได้ดาวน์โหลดโมเดลในเครื่อง</string>
+  <string name="workspace_detail_retrieval_local_missing_desc">ดาวน์โหลด EmbeddingGemma 2 270m (~208 MB) ครั้งเดียวเพื่อรันการฝังบน NPU</string>
+  <string name="workspace_detail_retrieval_local_download">ดาวน์โหลดโมเดล</string>
+  <string name="workspace_detail_retrieval_local_confirm_title">ดาวน์โหลดโมเดลการฝังในเครื่องหรือไม่?</string>
+  <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) จะถูกดึงครั้งเดียวจาก Hugging Face (litert-community, Apache-2.0) และทำงานในเครื่องบน NPU</string>
+  <string name="workspace_detail_retrieval_local_downloading">กำลังดาวน์โหลด… %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_failed">ดาวน์โหลดล้มเหลว: %1$s</string>
 </resources>

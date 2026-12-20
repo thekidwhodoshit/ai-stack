@@ -1201,10 +1201,11 @@
   <string name="unpin_chat">Unpin the Chat</string>
   <string name="update_card_check_failed">Check update failed</string>
   <string name="update_card_close">Close</string>
-  <string name="update_card_downloading">Downloading, please check status bar for progress</string>
+  <string name="update_card_downloading">Downloading… %1$d%%</string>
+  <string name="update_card_download_failed">Install update</string>
+  <string name="update_card_install">Download failed: %1$s</string>
   <string name="update_card_new_version_found">New version found %s</string>
   <string name="update_card_unknown_error">Unknown error</string>
-  <string name="update_download_failed">Failed to update</string>
   <string name="upload_file">Upload File</string>
   <string name="use_web_search">Web Search</string>
   <string name="user_default_name">User</string>
@@ -1261,7 +1262,7 @@
   <string name="workspace_detail_retrieval_local_download">Download model</string>
   <string name="workspace_detail_retrieval_local_confirm_title">Download the local embedding model?</string>
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) is fetched once from Hugging Face (litert-community, Apache-2.0) and runs locally on the NPU.</string>
-  <string name="workspace_detail_retrieval_local_downloading">Downloadingâ¦ %1$d%%</string>
+  <string name="workspace_detail_retrieval_local_downloading">Downloading… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Download failed: %1$s</string>
   <string name="workspace_detail_tool_approval">Tool Approval</string>
   <string name="workspace_detail_tool_approval_desc">When enabled, user confirmation is required before AI calls this tool</string>

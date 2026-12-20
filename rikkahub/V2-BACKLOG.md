@@ -717,8 +717,20 @@ of its own; the user taps the notification and the system installer updates over
 `3.4.0-<code>` versionName would sort as a prerelease). `AppModule` provides `UpdateChecker`,
 `ChatVM`/`ProfileVM` expose `updateState`, the drawer's empty update block and the profile
 page's tiles render `UpdateCard`; one new string `update_download_failed` in the nine
-catalogs. The AAB/Play flavor stays off. The APK still lands in public Downloads exactly as
-upstream does — private download + installer intent stays a follow-up if the folder clutter
-matters. Fixed after 523 showed "Check update failed … $.body": GitHub sends `"body": null`
-for the empty notes file, so `GitHubRelease.body` is nullable and the Json builder sets
-`coerceInputValues = true`.)*
+catalogs. The AAB/Play flavor stays off. Fixed after 523 showed "Check update failed …
+$.body": GitHub sends `"body": null` for the empty notes file, so `GitHubRelease.body` is
+nullable and the Json builder sets `coerceInputValues = true`. Later 2026-12-20 (operator:
+no Downloads clutter, no notifications to rely on): `downloadUpdate` no longer uses
+`DownloadManager` — it streams the APK into `cacheDir/updates/` itself (partial + rename)
+while `UpdateChecker.downloadState` drives an in-card `LinearProgressIndicator` /
+`Downloading… N%`; when done the card shows an **Install update** row whose
+`installUpdate()` hands the file to the system installer via the FileProvider
+(`FileProvider.getUriForFile`, `ACTION_VIEW` + `application/vnd.android.package-archive`,
+`REQUEST_INSTALL_PACKAGES` declared in the manifest; the system asks its own
+"install unknown apps" question the first time). The cached APK is deleted by the next
+successful check once `versionCode <= BuildConfig.VERSION_CODE` (and stale files go when a
+new download starts), so the file is discarded after the update. Strings:
+`update_card_downloading` reworded to `Downloading… %1$d%%`, `update_card_install` and
+`update_card_download_failed` added, `update_download_failed` dropped; the same pass fixed
+the mojibake the previous string insert (4e852a8) had written into the non-English
+`workspace_detail_retrieval_local_*` translations (perl without `use utf8`).)*

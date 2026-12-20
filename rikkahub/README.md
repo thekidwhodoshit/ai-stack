@@ -30,7 +30,9 @@ old patch-script era is over.
 - **In-app updater (GitHub Releases)**: upstream's `UpdateChecker` / `UpdateCard` flow,
   fed from this repo's `releases/latest` instead of the author's server — tag
   `aistack/<versionCode>` vs `BuildConfig.VERSION_CODE`, card in the drawer and the
-  profile page, APK downloaded with `DownloadManager`. Play flavor stays off.
+  profile page; the APK downloads to `cacheDir/updates/` with in-card progress and an
+  Install row that opens the system installer, and is dropped once the version is in.
+  Play flavor stays off.
 - Package `dev.aistack`, launcher label `AIStack`: installs alongside the official
   RikkaHub app.
 
