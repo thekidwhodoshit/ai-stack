@@ -106,10 +106,10 @@ jobs:
               bash -lc '
                 set -euo pipefail
                 cp docs/backend/snapdragon/CMakeUserPresets.json .
-                # OpenCL off for the APK: the preset's libggml-opencl.so has DT_NEEDED
-                # libOpenCL.so, which the app's linker namespace cannot see (the 501 APK
-                # crashed on 'dlopen failed: library "libOpenCL.so" not found: needed by
-                # .../libggml-opencl.so'). CPU + Hexagon stay.
+                # OpenCL off for the APK: the snapdragon preset links libggml-opencl.so
+                # (DT_NEEDED libOpenCL.so), which the app linker namespace cannot see -
+                # the 501 APK crashed with: dlopen failed: library libOpenCL.so not found.
+                # CPU + Hexagon stay.
                 cmake --preset arm64-android-snapdragon-release -B build-snapdragon -DGGML_OPENCL=OFF
                 cmake --build build-snapdragon -j"$(nproc)"
                 cmake --install build-snapdragon --prefix pkg
