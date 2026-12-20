@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import me.rerere.common.android.Log
 import me.rerere.common.http.await
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.BuildConfig
@@ -42,6 +43,7 @@ import java.util.Locale
 // to the system installer through the FileProvider (REQUEST_INSTALL_PACKAGES is declared) —
 // nothing is written to the public Downloads folder and no notification is relied on. The
 // cached APK is deleted by the next successful check once the installed version has caught up.
+private const val TAG = "UpdateChecker"
 private const val API_URL = "https://api.github.com/repos/thekidwhodoshit/ai-stack/releases/latest"
 private const val TAG_PREFIX = "aistack/"
 private const val UPDATES_DIR = "updates"
@@ -114,6 +116,7 @@ class UpdateChecker(
         if (versionCode <= installedCode) {
             // Already on this version (or newer): the cached installer has done its job.
             runCatching { updatesDir().listFiles()?.forEach { it.delete() } }
+                .onFailure { Log.w(TAG, "failed to delete cached update files", it) }
         }
         return UpdateInfo(
             version = release.name.removePrefix("AIStack ").trim().ifEmpty { "3.4.0-$versionCode" },
