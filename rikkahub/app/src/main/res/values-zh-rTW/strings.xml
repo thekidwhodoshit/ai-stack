@@ -866,6 +866,10 @@
   <string name="setting_provider_page_edit_model">編輯模型</string>
   <string name="setting_provider_page_embedding_model">嵌入</string>
   <string name="setting_provider_page_enable">是否啟用</string>
+  <string name="setting_provider_litert_models">嵌入模型</string>
+  <string name="setting_provider_litert_models_desc">在 Hexagon NPU（LiteRT-LM）上執行 EmbeddingGemma 2 的 .litertlm 套件，失敗時改用 CPU</string>
+  <string name="setting_provider_litert_empty">尚無模型 — 請先匯入 .litertlm 套件</string>
+  <string name="setting_provider_litert_import">匯入 .litertlm 模型…</string>
   <string name="setting_provider_page_enabled">啟用</string>
   <string name="setting_provider_page_filter_example">例如：GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">輸入模型名稱篩選</string>

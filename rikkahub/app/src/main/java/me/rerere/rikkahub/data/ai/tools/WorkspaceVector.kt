@@ -427,6 +427,7 @@ internal object WorkspaceVector {
                     input = inputs,
                     dimensions = dimensions,
                     customBody = extraBody,
+                    inputType = inputType,
                 ),
             )
             return result.embeddings

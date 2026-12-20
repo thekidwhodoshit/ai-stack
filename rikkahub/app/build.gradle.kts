@@ -355,10 +355,12 @@ dependencies {
     // sqlite-android (requery SQLite for Android)
     implementation(libs.sqlite.android)
 
-    // LiteRT Next: local embeddings on the Hexagon NPU (the Qualcomm NPU runtime AAR carries
-    // the compiler + dispatch plugins and declares uses-native-library libcdsprpc.so itself)
+    // LiteRT-LM: local embeddings on the Hexagon NPU (the Qualcomm NPU runtime AAR carries
+    // the compiler + dispatch plugins and declares uses-native-library libcdsprpc.so itself;
+    // litertlm-android pulls litert 2.5.0 for libLiteRt.so, which liblitertlm_jni.so links)
     implementation(libs.litert)
     implementation(libs.litert.npu.runtime.qualcomm)
+    implementation(libs.litertlm.android)
 
     // modules
     implementation(project(":ai"))

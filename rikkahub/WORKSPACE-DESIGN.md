@@ -464,3 +464,20 @@ already on so everything extracts to nativeLibraryDir where LiteRT scans), cache
 under `qairt-2.52.0.261104-htp-v73`, and adds a `qairt` log section. Next: the engine slice
 (embeddinggemma-300M_seq512_mixed-precision.qualcomm.sm8550.tflite + sentencepiece.model,
 provider tab).)*
+
+*(LITE RT SLICE B — EMBEDDING ENGINE + PROVIDER TAB 2026-12-20 (operator: "go ahead"): the
+engine is LiteRT-LM `com.google.ai.edge.litertlm:litertlm-android:0.21.0`, whose
+`EmbeddingEngine` runs EmbeddingGemma 2 `.litertlm` bundles (tokenizer inside); model picked
+for SM8550: `litert-community/embeddinggemma-2-text-270m-litert-lm` →
+`embeddinggemma-2-text-270m_Qualcomm_SM8550.litertlm` (HTP v73 precompiled, Apache-2.0; the
+CPU bundle is the universal fallback). v0.21.0's WORKSPACE pins LiteRT 2.5.0 + QAIRT
+2.53.0.261127, and its POM pulls litert-gpu/litert-ynnpack 2.5.0 with litert excluded — the
+app's `litert:2.5.0` supplies libLiteRt.so that liblitertlm_jni.so links; slice A's pins move
+2.4.1/2.52.0.261104 → 2.5.0/2.53.0.261127 (zip sha256 8984f54e…). Provider:
+`ProviderSetting.LiteRtLocal` (`@SerialName("litert_local")`, id `7a3f0c9e-…`, default entry
+"Local · LiteRT"), `LitertLocalProvider` registered as `litert_local` — `generateEmbedding`
+runs `Backend.NPU(nativeLibraryDir)` then falls back to CPU; `Model.modelId = litert:<file>`
+under `filesDir/litert-models/` (`LitertModelStore`; import via SAF in
+`ProviderConfigureLiteRt`); `EmbeddingGenerationParams.inputType` picks the EmbeddingGemma 2
+task prefix (`task: search result | query: ` / `title: none | text: `). WorkspaceVector needs
+no local branch: the workspace embedding model is an ordinary provider Model UUID.)*

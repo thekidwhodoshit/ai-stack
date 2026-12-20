@@ -2,9 +2,11 @@ package me.rerere.rikkahub.ui.pages.setting.components
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +24,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -36,7 +40,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.rerere.ui.toast.ToastType
 import me.rerere.ai.provider.ClaudePromptCacheTtl
+import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.ModelType
 import me.rerere.ai.provider.ProviderSetting
+import me.rerere.ai.provider.providers.litert.LitertModelStore
 import me.rerere.ai.provider.ProviderQuota
 import me.rerere.ai.provider.UsageWindow
 import me.rerere.ai.provider.supportsQuota
@@ -51,6 +58,7 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.DashboardSpeed02
+import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.hugeicons.stroke.Login03
 import me.rerere.hugeicons.stroke.Logout03
@@ -147,6 +155,8 @@ fun ProviderConfigure(
                 plan = null,
                 disclaimer = stringResource(R.string.setting_provider_page_grok_disclaimer),
             )
+
+            is ProviderSetting.LiteRtLocal -> ProviderConfigureLiteRt(provider, onEdit)
         }
     }
 }
@@ -824,6 +834,83 @@ private fun ProviderConfigureGoogle(
                 value = provider.projectId,
                 onValueChange = { onEdit(provider.copy(projectId = it.trim())) },
             )
+        }
+    }
+}
+
+/**
+ * 本机 LiteRT-LM 嵌入提供商：模型是导入到 filesDir/litert-models 的 `.litertlm` 文件，
+ * 每个文件在这里登记成一个 `ModelType.EMBEDDING` 模型（`modelId = litert:<文件名>`），
+ * 工作区检索的嵌入模型选择器就能像选云端模型一样选它（EmbeddingGemma 2 在 Hexagon NPU 上跑）。
+ */
+@Composable
+private fun ProviderConfigureLiteRt(
+    provider: ProviderSetting.LiteRtLocal,
+    onEdit: (provider: ProviderSetting) -> Unit,
+) {
+    val context = LocalContext.current
+    var importError by remember { mutableStateOf<String?>(null) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val result = runCatching {
+                val displayName = context.contentResolver
+                    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    ?: "model.litertlm"
+                val stored = context.contentResolver.openInputStream(uri)?.use { input ->
+                    LitertModelStore.importModel(context, displayName, input)
+                } ?: error("cannot open the picked file")
+                val model = Model(
+                    modelId = LitertModelStore.modelId(stored.name),
+                    displayName = stored.name,
+                    type = ModelType.EMBEDDING,
+                )
+                onEdit(provider.copy(models = provider.models.filterNot { it.modelId == model.modelId } + model))
+            }
+            importError = result.exceptionOrNull()?.let { it.message ?: "import failed" }
+        }
+    }
+    CardGroup {
+        nameItem(provider, onEdit)
+        formItem(
+            headlineContent = { Text(stringResource(R.string.setting_provider_litert_models)) },
+            supportingContent = { Text(stringResource(R.string.setting_provider_litert_models_desc)) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (provider.models.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.setting_provider_litert_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                provider.models.forEach { model ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = model.displayName.ifBlank { model.modelId },
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        IconButton(
+                            onClick = {
+                                LitertModelStore.nameOf(model.modelId)?.let { LitertModelStore.delete(context, it) }
+                                onEdit(provider.copy(models = provider.models - model))
+                            },
+                        ) {
+                            Icon(
+                                imageVector = HugeIcons.Delete01,
+                                contentDescription = stringResource(R.string.common_delete),
+                            )
+                        }
+                    }
+                }
+                TextButton(onClick = { importer.launch(arrayOf("*/*")) }) {
+                    Text(stringResource(R.string.setting_provider_litert_import))
+                }
+                importError?.let { message ->
+                    Text(message, color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
     }
 }

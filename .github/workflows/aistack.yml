@@ -240,27 +240,28 @@ jobs:
           print("placeholder ok: api_key present, package_name", pkg)
           PY
 
-      # LiteRT NPU runtime for the Hexagon HTP (v73, Snapdragon 8 Gen 2). LiteRT 2.4.1 pins
-      # QAIRT 2.52.0.261104 - the pair flutter_litert validates on SM8550. The two LiteRT
-      # Qualcomm plugins come from the litert-npu-runtime-qualcomm AAR (a Gradle dependency,
-      # whose manifest also declares uses-native-library libcdsprpc.so); the seven QAIRT
-      # files come from Qualcomm's ~3 GB archive and land in a gitignored jniLibs dir so
-      # :app:assembleGithubRelease packages them beside the plugin libs (useLegacyPackaging
-      # is on, so everything is extracted to nativeLibraryDir where LiteRT scans for it).
-      # The extracted dir is cached keyed on the version pair.
+      # LiteRT NPU runtime for the Hexagon HTP (v73, Snapdragon 8 Gen 2). LiteRT-LM
+      # (litertlm-android 0.21.0) pins LiteRT 2.5.0 and QAIRT 2.53.0.261127 - the pins in its
+      # WORKSPACE at the v0.21.0 tag. The two LiteRT Qualcomm plugins come from the
+      # litert-npu-runtime-qualcomm AAR (a Gradle dependency, whose manifest also declares
+      # uses-native-library libcdsprpc.so); the seven QAIRT files come from Qualcomm's ~3 GB
+      # archive and land in a gitignored jniLibs dir so :app:assembleGithubRelease packages
+      # them beside the plugin libs (useLegacyPackaging is on, so everything is extracted to
+      # nativeLibraryDir where LiteRT scans for it). The extracted dir is cached keyed on the
+      # version pair. (LiteRT 2.5.0 litert-npu-runtime-qualcomm AAR sha256 f7901259...)
       - name: Cache the Qualcomm NPU runtime files
         id: qairt-cache
         if: steps.version.outputs.skip != 'true'
         uses: actions/cache@v4
         with:
           path: rikkahub/app/src/main/jniLibs-qairt
-          key: qairt-2.52.0.261104-htp-v73
+          key: qairt-2.53.0.261127-htp-v73
 
       - name: Fetch the Qualcomm NPU runtime files
         if: steps.version.outputs.skip != 'true' && steps.qairt-cache.outputs.cache-hit != 'true'
         env:
-          QAIRT_VERSION: "2.52.0.261104"
-          QAIRT_SHA256: "e4c88416efa47eb8ed32fe2bd36fe63df58a3f4b48a347de5cf565a8c38e0961"
+          QAIRT_VERSION: "2.53.0.261127"
+          QAIRT_SHA256: "8984f54e1404afc04678dabb6cf4ee04d983143753061889da831f7ebadba580"
           HTP_VERSION: "73"
         run: |
           {
@@ -291,7 +292,7 @@ jobs:
         if: steps.version.outputs.skip != 'true'
         run: |
           {
-            echo "qairt 2.52.0.261104 / HTP v73 jniLibs:"
+            echo "qairt 2.53.0.261127 / HTP v73 jniLibs:"
             ls -l rikkahub/app/src/main/jniLibs-qairt/arm64-v8a
           } >> "$RUNNER_TEMP/qairt.log" 2>&1
           cat "$RUNNER_TEMP/qairt.log"

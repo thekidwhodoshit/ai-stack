@@ -868,6 +868,10 @@
   <string name="setting_provider_page_edit_model">Редактировать модель</string>
   <string name="setting_provider_page_embedding_model">Встраивание</string>
   <string name="setting_provider_page_enable">Включить</string>
+  <string name="setting_provider_litert_models">Модели эмбеддингов</string>
+  <string name="setting_provider_litert_models_desc">Запускает пакеты EmbeddingGemma 2 .litertlm на Hexagon NPU (LiteRT-LM) с откатом на CPU</string>
+  <string name="setting_provider_litert_empty">Модели ещё нет — сначала импортируйте пакет .litertlm</string>
+  <string name="setting_provider_litert_import">Импортировать модель .litertlm…</string>
   <string name="setting_provider_page_enabled">Включено</string>
   <string name="setting_provider_page_filter_example">например: GPT-3.5</string>
   <string name="setting_provider_page_filter_placeholder">Введите название модели для фильтрации</string>

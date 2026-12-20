@@ -106,6 +106,8 @@ data class EmbeddingGenerationParams(
     val dimensions: Int? = null,
     val customHeaders: List<CustomHeader> = emptyList(),
     val customBody: List<CustomBody> = emptyList(),
+    /** "query" 或 "passage"（工作区检索的调用方传入）；本机模型按它选任务前缀，云端模型不用 */
+    val inputType: String? = null,
 )
 
 @Serializable

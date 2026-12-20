@@ -46,6 +46,7 @@ val ProviderSetting.supportsBuiltInSearch: Boolean
         is ProviderSetting.Google -> true
         is ProviderSetting.Claude -> true
         is ProviderSetting.Account -> true
+        is ProviderSetting.LiteRtLocal -> false
     }
 
 @Serializable
@@ -349,6 +350,50 @@ sealed class ProviderSetting {
                 OpenAI::class,
                 Google::class,
                 Claude::class,
+            )
+        }
+    }
+
+    /**
+     * 本机 LiteRT-LM 嵌入模型（Hexagon NPU / CPU）。没有 key、没有地址：模型是
+     * `filesDir/litert-models/*.litertlm` 里导入的文件，`models` 列表里每个
+     * `Model.modelId` 是 `litert:<文件名>`，由 [me.rerere.ai.provider.providers.litert.LitertLocalProvider]
+     * 解析并跑 LiteRT-LM 的 EmbeddingEngine。只做嵌入（`ModelType.EMBEDDING`）。
+     */
+    @Serializable
+    @SerialName("litert_local")
+    data class LiteRtLocal(
+        override var id: Uuid = Uuid.random(),
+        override var enabled: Boolean = true,
+        override val fallbackEnabled: Boolean = false,
+        override var name: String = "Local · LiteRT",
+        override var models: List<Model> = emptyList(),
+        override val customHeaders: List<CustomHeader> = emptyList(),
+        @Transient override val builtIn: Boolean = false,
+        @Transient override val description: @Composable (() -> Unit) = {},
+        @Transient override val shortDescription: @Composable (() -> Unit) = {},
+    ) : ProviderSetting() {
+        override fun copyProvider(
+            id: Uuid,
+            enabled: Boolean,
+            fallbackEnabled: Boolean,
+            name: String,
+            models: List<Model>,
+            customHeaders: List<CustomHeader>,
+            builtIn: Boolean,
+            description: @Composable (() -> Unit),
+            shortDescription: @Composable (() -> Unit),
+        ): ProviderSetting {
+            return this.copy(
+                id = id,
+                enabled = enabled,
+                fallbackEnabled = fallbackEnabled,
+                name = name,
+                models = models,
+                customHeaders = customHeaders,
+                builtIn = builtIn,
+                description = description,
+                shortDescription = shortDescription,
             )
         }
     }

@@ -1010,6 +1010,10 @@
   <string name="setting_provider_page_edit_model">Edit Model</string>
   <string name="setting_provider_page_embedding_model">Embedding</string>
   <string name="setting_provider_page_enable">Enable</string>
+  <string name="setting_provider_litert_models">Embedding models</string>
+  <string name="setting_provider_litert_models_desc">Runs EmbeddingGemma 2 .litertlm bundles on the Hexagon NPU (LiteRT-LM), with CPU fallback</string>
+  <string name="setting_provider_litert_empty">No model yet — import a .litertlm bundle first</string>
+  <string name="setting_provider_litert_import">Import .litertlm model…</string>
   <string name="setting_provider_page_fallback_enable">Enable Fallback</string>
   <string name="setting_provider_page_fallback_enable_desc">Use the fallback key when this provider\'s main key is rate-limited or out of quota.</string>
   <string name="setting_provider_page_enabled">Enabled</string>

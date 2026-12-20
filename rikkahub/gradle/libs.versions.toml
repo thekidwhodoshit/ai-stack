@@ -61,10 +61,13 @@ termux = "0.118.0"
 jsch = "2.28.9"
 bouncycastle = "1.87"
 apache-sshd = "2.20.1"
-# LiteRT Next for on-device embeddings on the Hexagon NPU. 2.4.1 is the version validated on
-# SM8550 / HTP v73 (flutter_litert android-npu-testlab.yml) and it pins QAIRT 2.52.0.261104 —
-# move the two together with the QAIRT_VERSION in .github/workflows/aistack.yml.
-litert = "2.4.1"
+# LiteRT for on-device embeddings on the Hexagon NPU. litertlm-android 0.21.0 is the
+# LiteRT-LM Kotlin API whose EmbeddingEngine runs the EmbeddingGemma 2 .litertlm bundles; its
+# WORKSPACE at the v0.21.0 tag pins LiteRT 2.5.0 and QAIRT 2.53.0.261127, so the
+# litert/litert-npu-runtime-qualcomm AARs and the QAIRT_VERSION in
+# .github/workflows/aistack.yml move together with it.
+litert = "2.5.0"
+litertlm = "0.21.0"
 diffutils = "4.18"
 snakeyaml = "2.7"
 
@@ -194,6 +197,7 @@ sqlite-android = { module = "com.github.rikkahub:sqlite-android", version.ref = 
 termux-terminal-view = { module = "com.termux.termux-app:terminal-view", version.ref = "termux" }
 litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 litert-npu-runtime-qualcomm = { module = "com.google.ai.edge.litert:litert-npu-runtime-qualcomm", version.ref = "litert" }
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 guava-listenablefuture = { module = "com.google.guava:listenablefuture", version = "9999.0-empty-to-avoid-conflict-with-guava" }
 
 [plugins]

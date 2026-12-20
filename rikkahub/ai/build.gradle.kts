@@ -37,6 +37,9 @@ android {
 dependencies {
     implementation(project(":common"))
 
+    // LiteRT-LM 的 EmbeddingEngine：本机嵌入提供商（LitertLocalProvider）跑 EmbeddingGemma 2
+    implementation(libs.litertlm.android)
+
     // Compose
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.androidx.compose.bom))
