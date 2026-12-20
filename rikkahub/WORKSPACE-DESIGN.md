@@ -417,3 +417,26 @@ libadreno-opencl-kernels.so; CPU stays, Hexagon stays in the build but its `dlop
 is expected to fail the same way from the app namespace — the first run's logcat line
 `device 'HTP' not found; using llama.cpp's default device set` vs `device 'HTP' selected for
 offload` says which.)*
+
+*(LITE RT EMBEDDING — DIRECTION 2026-12-20 (operator): the NPU embedding engine goes to LiteRT,
+and its UI is a provider tab, not a Workspace Retrieval row ("like pure"). The Android 12+
+namespace block is per-library and lifted by `<uses-native-library>` in the app manifest —
+llama.rn/PocketPal declare `libOpenCL.so` + `libcdsprpc.so` there; the S23+ lists libOpenCL.so
+in /vendor/etc/public.libraries.txt, libcdsprpc.so still unconfirmed. Engine: LiteRT CompiledModel
+(`com.google.ai.edge.litert:litert` + `com.google.ai.edge.litert:litert-npu-runtime-qualcomm`,
+two plugins) + the seven QAIRT files for HTP v73 (libQnnHtp/QnnSystem/QnnHtpV73Skel/Stub/Prepare/
+QnnIr/QnnSaver, ~117 MB) from QAIRT 2.52.0.261104, the LiteRT 2.4.1 pin (flutter_litert
+`doc/android_compiled_model_npu.md`, validated on SM8550/v73); `useLegacyPackaging = true`
+(already on in app); alternative to compare: `com.qualcomm.qti:qnn-runtime` +
+`qnn-litert-delegate` (Maven Central, Interpreter + QnnDelegate). Model:
+litert-community/embeddinggemma-300m → `embeddinggemma-300M_seq512_mixed-precision.qualcomm.sm8550.tflite`
+(190 MB, int4+int8; input 512 int32 = bos text eos padded 0, output 768 floats) +
+`sentencepiece.model` (4.7 MB) — tokenizer is ours to supply. UI: provider entry/tab as in pure
+(`ProviderSetting.LiteRtLocal`: provider list → configure → models, `LiteRtCatalog` +
+`ModelInstall`); the current "Local GGUF model" row in the Retrieval card stays as is for now.
+Index identity: the model id must carry the backend (`litert:…-npu` vs `-cpu`) because NPU
+mixed-precision vectors drift from CPU; `IndexManifest.modelId` already forces the rebuild.
+Note: pure's `local-llm` is LiteRT-LM (`litertlm-android:0.13.1`, `.litertlm` chat bundles) —
+its AAR ships libLiteRt.so / libLiteRtClGlAccelerator.so / liblitertlm_jni.so, no QNN libs and
+no uses-native-library, so its `System.loadLibrary("qnn_delegate_jni")` probe cannot pick QNN:
+copy the provider-tab pattern, not the engine.)*
