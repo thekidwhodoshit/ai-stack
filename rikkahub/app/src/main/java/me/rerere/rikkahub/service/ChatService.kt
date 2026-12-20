@@ -38,6 +38,7 @@ import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.ui.continuableReply
 import me.rerere.ai.ui.isEmptyInputMessage
 import me.rerere.ai.util.HttpException
 import me.rerere.common.android.Logging
@@ -155,6 +156,13 @@ class ChatService(
             else -> Uuid.random()
         }
         return ReplyTarget(history, nodeId)
+    }
+
+    /** 失败时 replyNodeId 节点里已经写下的那条助手回复中能续写的部分；没有文字时为 null。 */
+    private fun partialReplyOf(session: ConversationSession, replyNodeId: Uuid): UIMessage? {
+        val node = session.state.value.messageNodes.firstOrNull { it.id == replyNodeId } ?: return null
+        val message = node.messages.getOrNull(node.selectIndex) ?: return null
+        return message.continuableReply()
     }
 
     /** 一轮生成的结果 */
@@ -813,7 +821,7 @@ class ChatService(
                         throw e
                     } catch (e: Throwable) {
                         // provider 失败：按 FAILOVER.md 的规则换 key，别的错误原样抛出去。
-                        // 失败的一步会从它开始时的消息重新合并，已经展示的半截回复不会被接上。
+                        // 已经展示的半截回复会带着重试（下面把它接进 target.history 接着写）。
                         val decision = classifyFailover(e)
                         val status = (e as? HttpException)?.statusCode
                         Log.w(
@@ -824,6 +832,19 @@ class ChatService(
                         // 诊断日志里已经有 step / status / keyFailovers；界面上的错误文本不再
                         // 追加 "(HTTP 429, ...)" 标记，原样把 provider 的错误抛出去。
                         if (decision.step == FailoverStep.NONE) throw e
+                        // 失败前已经输出的部分回复带上：换 key / fallback 模型后接着写，不从头重新
+                        // 生成；同一轮里再次失败时替换掉上一次带上的那条，不会越叠越多。
+                        partialReplyOf(session, replyNodeId)?.let { partial ->
+                            val history = target.history
+                            target = ReplyTarget(
+                                history = if (history.lastOrNull()?.role == MessageRole.ASSISTANT) {
+                                    history.dropLast(1) + partial
+                                } else {
+                                    history + partial
+                                },
+                                nodeId = target.nodeId,
+                            )
+                        }
                         // 轮转自己会换下一个 key；这里只限制次数，池子小的时候一定会停
                         if (keyFailovers < MAX_KEY_FAILOVERS) {
                             keyFailovers++

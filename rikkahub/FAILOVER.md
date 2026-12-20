@@ -175,9 +175,25 @@ before either shipped in a build that could be turned on.
   uses tool calls constantly, so that rule would make failover almost never fire. The
   history is the app's unified `UIMessagePart.Tool` shape, and every provider's adapter
   converts it — the same conversion a provider switch between turns already relies on.
-  The half-shown reply problem is already handled by the loop's retry semantics: each
-  attempt re-merges from the step's starting message, so a retried step never appends to
-  what was already displayed (see `AgentLoop.stream`'s comment).
+  The half-shown reply problem: since 2026-12-20 a retry CONTINUES the partial output instead
+  of regenerating it — see the next bullet. (Before that, each attempt re-merged from the
+  step's starting message and the half-shown reply was thrown away.)
+- **Retries continue the partial output (operator, 2026-12-20).** Providers were seen to
+  stream some output and only then fail (503/overloaded mid-stream, or the stream drops), and
+  the operator wants the retry to keep what is already written rather than start over. Both
+  retry layers now carry the partial text as a trailing assistant message:
+  `AgentLoop.stream` replaces `withRetry` with its own loop — on a retryable failure it keeps
+  the attempt's text (`continuableText`: the `Text` parts after `base`), resets usage/time on
+  the carried copy, and the next try sends `continuationMessages(messages, carried)` (appended
+  after the prepared messages, or merged into the prepared trailing assistant message when
+  one exists) — the new chunks merge onto the carried message so the reply continues in
+  place. `ChatService.runTurn` and `SubAgentTools` do the same at the failover layer: before
+  retrying on the next key / fallback model they put `UIMessage.continuableReply()` — text,
+  executed tools and notices only; partial reasoning (may lack signatures) and unfinished
+  tool calls are dropped, and a reply with no text falls back to a plain retry — into
+  `target.history` / `messages` (replacing a previously carried assistant message, never
+  appending twice). Prompt caching is not hurt: the history prefix is byte-identical to the
+  failed request (cache hits stay), only the partial text is new suffix input.
 - **The quarantine window is 1 hour for now**, configurable later (operator,
   2026-12-17). The `UsageLimits` path knows the real reset time and uses it; a bare 429
   does not.

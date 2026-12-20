@@ -66,6 +66,25 @@ data class UIMessage(
 
     fun getTools() = parts.filterIsInstance<UIMessagePart.Tool>()
 
+    /**
+     * 失败重试时能带着走的那部分助手输出：只留文字、执行完的工具和通知——半截的推理（可能还没有
+     * 签名）、没执行完的工具调用和附件不送回去（换一个模型/provider 时它们也读不懂）。没有文字时
+     * 返回 null，调用方按普通重试处理。
+     */
+    fun continuableReply(): UIMessage? {
+        if (role != MessageRole.ASSISTANT) return null
+        val kept = parts.filter { part ->
+            when (part) {
+                is UIMessagePart.Text -> part.text.isNotBlank()
+                is UIMessagePart.Tool -> part.isExecuted
+                is UIMessagePart.Notice -> true
+                else -> false
+            }
+        }
+        if (kept.none { it is UIMessagePart.Text }) return null
+        return copy(parts = kept)
+    }
+
     fun isValidToUpload() = parts.any { part ->
         when (part) {
             is UIMessagePart.Text -> part.text.isNotBlank()

@@ -1,6 +1,7 @@
 package me.rerere.ai.agent
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -122,14 +123,17 @@ internal class AgentLoop(
         // 多轮工具调用共用同一条助手消息，消息上已有的 usage 和耗时来自之前的步骤。
         // 本步从清空的统计开始（merge 只适合同一次请求内的快照），再与之前的步骤累加。
         val stepStart = base.copy(usage = null, generationTimeMs = null)
-        return try {
-            withRetry(request.retry, onRetry = { events.emit(AgentEvent.Retrying(it)) }) {
-                // 每次重试都从本步开始时的消息重新合并，不会把重试的响应接在已经展示的半截回复后面；
-                // 各次尝试共用同一个消息 id，调用方直接覆盖即可。
-                val handler = StreamChunkHandler(params.model)
-                var attempt = stepStart
-                var firstChunk: TimeMark? = null
-                request.provider.streamText(request.providerSetting, messages, params).collect { chunk ->
+        // 失败重试时把这一步已经产出的文字带上（operator, 2026-12-20）：下一次请求把它接在末尾
+        // 作为助手内容发出去，让模型接着写，而不是从头重新生成；重试出来的内容合并进同一条消息。
+        var carried: UIMessage? = null
+        var retries = 0
+        while (true) {
+            val handler = StreamChunkHandler(params.model)
+            var attempt = carried ?: stepStart
+            var firstChunk: TimeMark? = null
+            val requestMessages = carried?.let { continuationMessages(messages, it, base) } ?: messages
+            try {
+                request.provider.streamText(request.providerSetting, requestMessages, params).collect { chunk ->
                     try {
                         val mark = firstChunk ?: TimeSource.Monotonic.markNow().also { firstChunk = it }
                         attempt = handler.handle(listOf(attempt), chunk).single()
@@ -141,10 +145,44 @@ internal class AgentLoop(
                         throw StreamChunkHandlingException(e)
                     }
                 }
-                attempt.withStepStats(base, firstChunk?.elapsedNow() ?: Duration.ZERO)
+                return attempt.withStepStats(base, firstChunk?.elapsedNow() ?: Duration.ZERO)
+            } catch (e: StreamChunkHandlingException) {
+                throw e.cause
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // 失败前已经产出的文字：下一次尝试接着它写（没有文字时按普通重试从头来）
+                if (continuableText(attempt, base).isNotBlank()) {
+                    carried = attempt.copy(usage = null, generationTimeMs = null)
+                }
+                if (retries >= request.retry.maxRetries || !request.retry.retryOn(e)) throw e
+                retries++
+                val backoff = request.retry.initialDelay * (1 shl (retries - 1))
+                events.emit(AgentEvent.Retrying(RetryAttempt(e, retries, request.retry.maxRetries, backoff)))
+                delay(backoff)
             }
-        } catch (e: StreamChunkHandlingException) {
-            throw e.cause
+        }
+    }
+
+    /** 本步已经产出的文字（[base] 之后的 Text part）；重试续写用它。 */
+    private fun continuableText(attempt: UIMessage, base: UIMessage): String =
+        attempt.parts.drop(base.parts.size)
+            .filterIsInstance<UIMessagePart.Text>()
+            .joinToString("") { it.text }
+
+    /** 重试请求：把已经产出的文字接在末尾的助手内容里（末尾已是助手消息时接在它后面）。 */
+    private fun continuationMessages(
+        messages: List<UIMessage>,
+        carried: UIMessage,
+        base: UIMessage,
+    ): List<UIMessage> {
+        val text = continuableText(carried, base)
+        if (text.isBlank()) return messages
+        val last = messages.lastOrNull()
+        return if (last != null && last.role == MessageRole.ASSISTANT) {
+            messages.dropLast(1) + last.copy(parts = last.parts + UIMessagePart.Text(text))
+        } else {
+            messages + UIMessage(role = MessageRole.ASSISTANT, parts = listOf(UIMessagePart.Text(text)))
         }
     }
 

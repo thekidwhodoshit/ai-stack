@@ -25,6 +25,7 @@ import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
+import me.rerere.ai.ui.continuableReply
 import me.rerere.rikkahub.data.ai.FailoverStep
 import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
 import me.rerere.rikkahub.data.ai.classifyFailover
@@ -357,7 +358,7 @@ internal fun createSubAgentDispatchTool(
             var provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
             val systemPrompt = profile.systemPrompt?.takeIf { it.isNotBlank() }
                 ?: childSystemPrompt(shape)
-            val messages = listOf(
+            var messages = listOf(
                 UIMessage.system(systemPrompt),
                 UIMessage.user(brief),
             )
@@ -370,6 +371,7 @@ internal fun createSubAgentDispatchTool(
             while (true) {
                 final = null
                 reason = null
+                var partial: UIMessage? = null
                 try {
                     runAgent(
                         AgentRequest(
@@ -396,9 +398,12 @@ internal fun createSubAgentDispatchTool(
                                 )
                         },
                     ).collect { event ->
-                        if (event is AgentEvent.Finished) {
-                            final = event.message
-                            reason = event.reason
+                        when (event) {
+                            is AgentEvent.MessageUpdated -> partial = event.message
+                            is AgentEvent.Finished -> {
+                                final = event.message
+                                reason = event.reason
+                            }
                         }
                     }
                     break
@@ -409,6 +414,14 @@ internal fun createSubAgentDispatchTool(
                     // 再换定义里的 fallback 模型（同一模型在另一个 provider 上也算）
                     val decision = classifyFailover(e)
                     if (decision.step != FailoverStep.NEXT_KEY) throw e
+                    // 失败前已经输出的部分带上：换 key / fallback 模型后接着写（同聊天路径）
+                    partial?.continuableReply()?.let { reply ->
+                        messages = if (messages.lastOrNull()?.role == MessageRole.ASSISTANT) {
+                            messages.dropLast(1) + reply
+                        } else {
+                            messages + reply
+                        }
+                    }
                     if (keyFailovers < MAX_KEY_FAILOVERS) {
                         keyFailovers++
                         Log.w(TAG, "dispatch: worker key swapped, retrying (attempt $keyFailovers)")
@@ -436,7 +449,11 @@ internal fun createSubAgentDispatchTool(
                 worker = worker.displayName,
                 tools = servedTools.map { it.name },
                 reason = reason?.toString() ?: "unknown",
-                messages = finished?.let { messages + it } ?: messages,
+                messages = when {
+                    finished == null -> messages
+                    messages.lastOrNull()?.role == MessageRole.ASSISTANT -> messages.dropLast(1) + finished
+                    else -> messages + finished
+                },
             )
             Log.i(TAG, "dispatch done: reason=$reason steps=$steps report=${reportText.length} chars")
 
