@@ -1,8 +1,10 @@
 package me.rerere.rikkahub.data.ai.tools
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.BatteryManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -156,13 +158,51 @@ internal object WorkspaceVector {
     }
 
     /** In-memory copy of the loaded index: vectors.bin is ~140 MB once every text file is in. */
-    private val loadedIndexes = ConcurrentHashMap<String, LoadedIndex>()
+    private class CachedIndex(val index: LoadedIndex, @Volatile var lastUsedAt: Long)
+
+    private val loadedIndexes = ConcurrentHashMap<String, CachedIndex>()
+
+    /** An entry idle this long is dropped on the next lookup, so the vectors don't sit in RAM. */
+    private const val INDEX_CACHE_TTL_MS = 5 * 60 * 1000L
+
+    @Volatile
+    private var trimListenerRegistered = false
+
+    private fun registerTrimListener() {
+        if (trimListenerRegistered) return
+        trimListenerRegistered = true
+        runCatching {
+            WorkspaceVectorSupport.appContext.registerComponentCallbacks(object : ComponentCallbacks2 {
+                // 应用进后台 / 系统缺内存时把加载过的向量从内存里放掉，下次用到再从磁盘读
+                override fun onTrimMemory(level: Int) {
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) loadedIndexes.clear()
+                }
+
+                override fun onLowMemory() {
+                    loadedIndexes.clear()
+                }
+
+                override fun onConfigurationChanged(newConfig: Configuration) = Unit
+            })
+        }
+    }
 
     /** Loads the workspace's current index (app-side), or null when there is none / it is unreadable. */
-    fun loadedIndex(workspaceId: String): LoadedIndex? =
-        loadedIndexes[workspaceId] ?: runCatching {
-            loadIndex(WorkspaceVectorSupport.appContext, workspaceId)
-        }.getOrNull()?.also { loadedIndexes[workspaceId] = it }
+    fun loadedIndex(workspaceId: String): LoadedIndex? {
+        val now = System.currentTimeMillis()
+        loadedIndexes.entries
+            .filter { now - it.value.lastUsedAt > INDEX_CACHE_TTL_MS }
+            .forEach { loadedIndexes.remove(it.key) }
+        loadedIndexes[workspaceId]?.let { cached ->
+            cached.lastUsedAt = now
+            return cached.index
+        }
+        val loaded = runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
+            ?: return null
+        registerTrimListener()
+        loadedIndexes[workspaceId] = CachedIndex(loaded, now)
+        return loaded
+    }
 
     private fun saveIndex(context: Context, workspaceId: String, manifest: VectorManifest, vectors: FloatArray) {
         val root = vectorRoot(context)
@@ -184,7 +224,7 @@ internal object WorkspaceVector {
             staging.deleteRecursively()
         }
         old.deleteRecursively()
-        loadedIndexes[workspaceId] = LoadedIndex(manifest, vectors)
+        loadedIndexes[workspaceId] = CachedIndex(LoadedIndex(manifest, vectors), System.currentTimeMillis())
     }
 
     /** Drops the workspace's index (workspace deleted or its embedding model changed). */

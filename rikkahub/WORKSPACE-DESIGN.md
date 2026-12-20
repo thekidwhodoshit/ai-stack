@@ -365,9 +365,13 @@ db/keystore) and `looksBinary` skips content with NUL/control bytes or a UTF-8 r
 share; `excludedPath` (`.git`, `node_modules`, `dist`, `build`, `.ssh`, `.env*`, `.*lock`,
 `hosts.yml`, `.pem`, `.key`) and the minified check stay. The workspace's text corpus is ~4150
 files / 1.54M lines / 86 MB → an estimated ~40–60k chunks, ~120–170 MB of vectors.bin, ~80–120
-min of NPU time for the first build. The loaded index is now cached in memory
-(`loadedIndexes`, set by `saveIndex`, cleared by `deleteIndex`) — the pre-step used to re-read
-vectors.bin from disk on every call. The background build pauses between 32-chunk batches and
+min of NPU time for the first build. The loaded index is cached in memory (`loadedIndexes`,
+set by `saveIndex`, cleared by `deleteIndex`) — the pre-step used to re-read vectors.bin from
+disk on every call — and the cache lets go of RAM when the index is not in use: an entry idle
+5 min is dropped on the next lookup (`INDEX_CACHE_TTL_MS`), and a `ComponentCallbacks2`
+listener (registered on first load) clears the whole cache on `onTrimMemory` ≥
+`TRIM_MEMORY_UI_HIDDEN` or `onLowMemory`; the next lookup re-reads the file from disk. The
+background build pauses between 32-chunk batches and
 backs off by battery temperature (`buildBatchPauseMs`: 1 s normally, 8 s at ≥40 °C, 30 s at
 ≥43 °C, from the sticky `ACTION_BATTERY_CHANGED` `EXTRA_TEMPERATURE`) so the phone can stay in
 a pocket while it works.)*
