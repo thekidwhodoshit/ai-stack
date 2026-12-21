@@ -2,6 +2,7 @@ package me.rerere.workspace
 
 import java.io.File
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
@@ -11,15 +12,28 @@ import kotlin.concurrent.withLock
  * Workspace shell runner backed by a chroot when the device has root and a seeded chroot
  * rootfs (WORKSPACE-DESIGN.md, "The chroot runner").
  *
+ * Everything is opt-in per workspace ([WorkspaceShellContext.useChroot] /
+ * [WorkspaceTerminalContext.useChroot]): without the switch every call goes straight to
+ * [fallback] (PRoot) and `su` is never run.
+ *
  * Slice 2: the fixed root-owned wrapper (`/data/local/linux/chroot-run.sh`), the idempotent
- * bootstrap that seeds `/data/local/linux/root` from the workspace's PRoot rootfs (and fixes
- * the PRoot artefacts), and [execute] through the wrapper. The request arrives on the
- * wrapper's stdin as one line of base64 fields, so the AI command is data and never an
+ * bootstrap that seeds `/data/local/linux/ws/<root>/root` from the workspace's PRoot rootfs
+ * (and fixes the PRoot artefacts), and [execute] through the wrapper. The request arrives on
+ * the wrapper's stdin as one line of base64 fields, so the AI command is data and never an
  * argument to `su`; the `su -c` strings here are fixed constants.
  *
- * Everything falls back to [fallback] (PRoot) when root is not available, when the bootstrap
- * fails, or when the wrapper itself rejects a request. Background commands and the terminal
- * stay on PRoot until slice 3.
+ * Slice 3: [startBackground] and [terminalLaunch] go through the same wrapper. A long-lived
+ * consumer (a background command, a terminal tab) cannot share the per-workspace rootfs with
+ * a foreground call — the wrapper's mounts there are global and would be torn down by the
+ * next call — so it gets a private session root: a directory of symlinks into the shared
+ * rootfs (`/shared`) plus its own `/workspace`, `/tmp` (the workspace temp dir, so the app
+ * can read background logs), `/root` and `/dev` mounts. The session processes `exec` the
+ * jail, so the process pid is the jailed shell's; `execute` keeps the shared rootfs behind
+ * [execLock].
+ *
+ * Everything falls back to [fallback] when root is not available, when the bootstrap fails,
+ * or when the wrapper rejects a request it can answer synchronously (foreground calls always;
+ * a background start checks the pid file the wrapper writes once the jail is running).
  */
 class ChrootShellRunner(
     private val fallback: WorkspaceShellRunner,
@@ -37,16 +51,20 @@ class ChrootShellRunner(
     @Volatile
     private var cachedAvailability: Availability? = null
 
-    /** Per workspace root: true = wrapper installed + this workspace's rootfs seeded, false = failed. */
+    /** Per workspace rootfs: true = wrapper installed + this workspace's rootfs seeded, false = failed. */
     private val bootstrapStates = ConcurrentHashMap<String, Boolean>()
+
+    // One bootstrap at a time: foreground calls, background commands and the terminal can all
+    // be the first chroot call of a workspace, and the seed wipes and recopies the rootfs.
+    private val bootstrapLock = Any()
 
     // Workspaces whose file area has had the PRoot .l2s repair in this process (in-memory
     // only: the repair is content-driven, running it again or by hand is a no-op).
     private val repairedWorkspaces: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    // One chroot execution at a time: the wrapper binds the workspace at the rootfs's single
-    // /workspace mount point, so two concurrent calls would race that mount. The app is the
-    // only caller, so an in-process lock is the whole serialization.
+    // One chroot execution on the shared rootfs at a time: the wrapper binds the workspace at
+    // the rootfs's single /workspace mount point, so two concurrent calls would race that
+    // mount. Background commands and the terminal use their own session roots instead.
     private val execLock = ReentrantLock()
 
     /**
@@ -71,13 +89,8 @@ class ChrootShellRunner(
         val ready = availability()
         if (ready !is Availability.Ready) return fallback.execute(context)
         execLock.withLock {
-            var ok = bootstrapStates[context.root]
-            if (ok == null) {
-                ok = bootstrap(ready.su, context)
-                bootstrapStates[context.root] = ok
-            }
-            if (ok != true) return fallback.execute(context)
-            repairWorkspaceOnce(context)
+            if (!ensureBootstrapped(ready.su, context.linuxDir)) return fallback.execute(context)
+            repairWorkspaceOnce(context.filesDir, context.root)
             val result = try {
                 ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
                     .start()
@@ -100,13 +113,92 @@ class ChrootShellRunner(
         }
     }
 
-    // Slice 3 moves the terminal (and background commands) through the wrapper; until then
-    // they keep using PRoot (and they are PRoot too until the workspace opts in).
-    override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand =
-        fallback.startBackground(context, id)
+    override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand {
+        if (!context.useChroot) return fallback.startBackground(context, id)
+        val ready = availability()
+        if (ready !is Availability.Ready) return fallback.startBackground(context, id)
+        if (!ensureBootstrapped(ready.su, context.linuxDir)) return fallback.startBackground(context, id)
+        repairWorkspaceOnce(context.filesDir, context.root)
+        val session = "$BACKGROUND_SESSION_PREFIX$id"
+        return try {
+            // The wrapper writes the jailed shell's pid here once the session is set up: the
+            // app reads it to kill the tree and treats its appearance as "started".
+            val controlDir = File(context.tempDir, CONTROL_DIR).apply { mkdirs() }
+            val pidFile = File(controlDir, "$session.pid").apply { delete() }
+            val logDir = File(context.tempDir, BACKGROUND_LOG_DIR).apply { mkdirs() }
+            val logFile = File(logDir, "$id.log")
+            val line = buildRequestLine(
+                filesDir = context.filesDir.absolutePath,
+                cwd = context.cwd,
+                command = context.command,
+                stdin = null,
+                bindMounts = context.bindMounts,
+                mode = MODE_EXEC,
+                session = session,
+            )
+            val process = ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
+                .redirectErrorStream(true)
+                .redirectOutput(logFile)
+                .redirectInput(File("/dev/null"))
+                .start()
+            process.outputStream.use { out ->
+                out.write(line.toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            if (!awaitSessionStart(process, pidFile)) {
+                process.waitFor(REAP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                val detail = runCatching { logFile.readText().trim().takeLast(300) }.getOrDefault("")
+                logWarn("chroot: background wrapper rejected the call (${detail.replace("\n", " ")}); falling back to PRoot")
+                return fallback.startBackground(context, id)
+            }
+            ChrootBackgroundCommand(process, logFile, "$BACKGROUND_LOG_PATH_DIR/$id.log", pidFile)
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            logWarn("chroot: background exec failed (${e.message}); falling back to PRoot")
+            fallback.startBackground(context, id)
+        }
+    }
 
-    override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? =
-        fallback.terminalLaunch(context)
+    override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? {
+        if (!context.useChroot) return fallback.terminalLaunch(context)
+        val ready = availability()
+        if (ready !is Availability.Ready) return fallback.terminalLaunch(context)
+        if (!ensureBootstrapped(ready.su, context.linuxDir)) return fallback.terminalLaunch(context)
+        repairWorkspaceOnce(context.filesDir, workspaceRootOf(context.linuxDir, context.filesDir))
+        val session = TERMINAL_SESSION_PREFIX + UUID.randomUUID().toString().substring(0, 8)
+        val line = buildRequestLine(
+            filesDir = context.filesDir.absolutePath,
+            cwd = "",
+            command = "",
+            stdin = null,
+            bindMounts = context.bindMounts,
+            mode = MODE_TERM,
+            session = session,
+        )
+        // The process is `su` running the fixed wrapper on a pty: the wrapper silences the
+        // echo, prints the handshake marker and only then reads the request line, which the
+        // transport writes once it has seen the marker (ChrootTerminalTransport).
+        return WorkspaceTerminalLaunch(
+            executable = ready.su,
+            cwd = context.filesDir.absolutePath,
+            args = listOf("-c", WRAPPER_PATH),
+            env = SU_ENV,
+            startupRequest = line,
+            startupMarker = TERMINAL_READY_MARKER,
+        )
+    }
+
+    /** Waits until the wrapper wrote the session pid file or exited; true = the jail is coming up. */
+    private fun awaitSessionStart(process: Process, pidFile: File): Boolean {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SESSION_START_TIMEOUT_MS)
+        while (true) {
+            if (pidFile.isFile && pidFile.length() > 0) return true
+            if (!process.isAlive) return pidFile.isFile && pidFile.length() > 0
+            if (System.nanoTime() >= deadline) return true
+            Thread.sleep(20)
+        }
+    }
 
     private fun detect(): Availability {
         val su = suCandidates.firstOrNull { File(it).exists() }
@@ -147,7 +239,18 @@ class ChrootShellRunner(
      * process per workspace; a failure keeps the PRoot fallback for that workspace for the rest
      * of the process.
      */
-    private fun bootstrap(su: String, context: WorkspaceShellContext): Boolean {
+    private fun ensureBootstrapped(su: String, linuxDir: File): Boolean {
+        val key = linuxDir.absolutePath
+        bootstrapStates[key]?.let { return it }
+        synchronized(bootstrapLock) {
+            bootstrapStates[key]?.let { return it }
+            val ok = bootstrap(su, linuxDir)
+            bootstrapStates[key] = ok
+            return ok
+        }
+    }
+
+    private fun bootstrap(su: String, linuxDir: File): Boolean {
         return try {
             val install = ProcessBuilder(su, "-c", INSTALL_WRAPPER_COMMAND)
                 .start()
@@ -156,7 +259,7 @@ class ChrootShellRunner(
                 logWarn("chroot: wrapper install failed (exit=${install.exitCode}: ${install.stderr.trim().take(200)})")
                 return false
             }
-            val script = "SRC=" + context.linuxDir.absolutePath.shellQuote() + "\n" + BOOTSTRAP_SCRIPT
+            val script = "SRC=" + linuxDir.absolutePath.shellQuote() + "\n" + BOOTSTRAP_SCRIPT
             val seed = ProcessBuilder(su, "-c", "sh -s")
                 .start()
                 .readResult(BOOTSTRAP_TIMEOUT_MS, script.toByteArray(Charsets.UTF_8))
@@ -181,13 +284,13 @@ class ChrootShellRunner(
      * before the chroot uses it — a chroot cannot resolve proot's link2symlink targets
      * (WORKSPACE-DESIGN.md). Best-effort: a failure is logged and the call goes on.
      */
-    private fun repairWorkspaceOnce(context: WorkspaceShellContext) {
-        if (!repairedWorkspaces.add(context.filesDir.absolutePath)) return
+    private fun repairWorkspaceOnce(filesDir: File, root: String) {
+        if (!repairedWorkspaces.add(filesDir.absolutePath)) return
         try {
-            val result = WorkspaceL2sRepair.repair(context.filesDir, context.root)
+            val result = WorkspaceL2sRepair.repair(filesDir, root)
             if (result.fixed > 0 || result.removed > 0 || result.unresolved > 0) {
                 logInfo(
-                    "chroot: workspace l2s repair ${context.root}: fixed=${result.fixed} " +
+                    "chroot: workspace l2s repair $root: fixed=${result.fixed} " +
                         "removed=${result.removed} unresolved=${result.unresolved}"
                 )
             }
@@ -205,21 +308,56 @@ class ChrootShellRunner(
             bindMounts = context.bindMounts,
         )
 
+    private fun workspaceRootOf(linuxDir: File, filesDir: File): String =
+        linuxDir.parentFile?.name ?: filesDir.parentFile?.name ?: ""
+
     companion object {
         const val DEFAULT_ROOTFS = "/data/local/linux/root"
         const val WRAPPER_PATH = "/data/local/linux/chroot-run.sh"
         val DEFAULT_SU_PATHS = listOf("/system/bin/su", "/data/adb/ksu/bin/su")
         private const val PROBE_TIMEOUT_MS = 2_000L
         private const val BOOTSTRAP_TIMEOUT_MS = 120_000L
+        private const val SESSION_START_TIMEOUT_MS = 5_000L
+        private const val REAP_TIMEOUT_MS = 1_000L
         private const val WRAPPER_ERROR_EXIT = 125
         private const val WRAPPER_ERROR_PREFIX = "chroot-run:"
 
+        /** Request modes of the wrapper's `MODE` field. */
+        internal const val MODE_EXEC = "exec"
+        internal const val MODE_TERM = "term"
+
+        /** Session ids of background commands / terminal tabs (the wrapper validates the charset). */
+        internal const val BACKGROUND_SESSION_PREFIX = "bg-"
+        internal const val TERMINAL_SESSION_PREFIX = "term-"
+
+        /** Session control files live in the workspace temp dir (mounted at /tmp in the jail). */
+        internal const val CONTROL_DIR = "rikkahub/chroot"
+        internal const val BACKGROUND_LOG_DIR = "rikkahub/background"
+        private const val BACKGROUND_LOG_PATH_DIR = "/tmp/rikkahub/background"
+
         /**
-         * The fixed wrapper's request line: five space-separated base64 fields
-         * `FILES CWD CMD STDIN MOUNTS` ("-" = empty), decoded by the wrapper. Base64 keeps
-         * every field free of spaces and newlines, and the sync decoding keeps whitespace-only
-         * byte payloads intact. The line ends with "\n" (the wrapper's `read` sees a complete
-         * line; EOF without a newline makes `read` return nonzero on some shells).
+         * The interactive shell handshake: the wrapper prints it (an OSC title sequence, harmless
+         * if it ever shows) after silencing the pty echo and before reading the request line.
+         */
+        internal const val TERMINAL_READY_MARKER = "\u001b]0;chroot-ready\u0007"
+
+        /** Environment of the `su` process on the terminal's pty (the wrapper sets its own PATH). */
+        private val SU_ENV = listOf(
+            "PATH=/system/bin:/system/xbin:/sbin:/vendor/bin:/product/bin:/system_ext/bin",
+            "ANDROID_ROOT=/system",
+            "ANDROID_DATA=/data",
+            "HOME=/",
+            "TERM=xterm-256color",
+        )
+
+        /**
+         * The fixed wrapper's request line: seven space-separated base64 fields
+         * `FILES CWD CMD STDIN MOUNTS MODE SESSION` ("-" = empty), decoded by the wrapper.
+         * Base64 keeps every field free of spaces and newlines, and the sync decoding keeps
+         * whitespace-only byte payloads intact. The line ends with "\n" (the wrapper's `read`
+         * sees a complete line; EOF without a newline makes `read` return nonzero on some
+         * shells). MODE is "exec" or "term"; SESSION is "" for the shared rootfs (foreground
+         * calls) or a session id for a private session root.
          */
         internal fun buildRequestLine(
             filesDir: String,
@@ -227,6 +365,8 @@ class ChrootShellRunner(
             command: String,
             stdin: ByteArray?,
             bindMounts: List<WorkspaceBindMount>,
+            mode: String = MODE_EXEC,
+            session: String = "",
         ): String {
             val encoder = Base64.getEncoder()
             fun text(value: String): String =
@@ -239,6 +379,8 @@ class ChrootShellRunner(
                 text(command),
                 stdinField,
                 text(mounts),
+                text(mode),
+                text(session),
             ).joinToString(" ") + "\n"
         }
 
@@ -251,18 +393,30 @@ class ChrootShellRunner(
         // NOTE: the scripts below use '§' for the shell '$' (Kotlin raw strings interpolate '$').
 
         /**
-         * The root-owned wrapper at [WRAPPER_PATH]. Binds the workspace files dir at
-         * `<rootfs>/workspace` and the extra bind mounts, provides /dev/null, /dev/zero and
-         * /dev/urandom, then chroots and drops to 10408:10408 with setpriv. All mounts are
-         * undone by the EXIT trap; the next call unmounts before binding, so a killed wrapper
-         * cannot wedge the rootfs.
+         * The root-owned wrapper at [WRAPPER_PATH]. Reads one request line from stdin, binds the
+         * workspace files dir at `<rootfs>/workspace` (and the workspace temp dir at `/tmp`,
+         * the extra bind mounts, a tmpfs `/dev` with mknod'ed nodes, `/dev/tty` and `/dev/shm`)
+         * and runs the command in the jail as 10408:10408 through `setpriv`.
+         *
+         * MODE=exec on the shared rootfs (foreground calls): the wrapper unmounts everything in
+         * its EXIT trap and exits with the command's status. MODE=exec with a SESSION (background
+         * commands) and MODE=term (the terminal) get a private session root
+         * `sessions/<id>/root` whose top-level entries are symlinks into the shared rootfs
+         * (`/shared`) and whose mount points are real dirs; the wrapper writes the session's
+         * liveness pid (`sessions/<id>/pid`, this process, which execs the jail) and then
+         * `exec`s, so the process pid is the jailed shell's and the exit code is the command's.
+         * Session mounts are removed by the stale-session sweep at the start of a later call
+         * once the pid is gone.
          */
         internal val WRAPPER_SCRIPT: String = """
             #!/system/bin/sh
             # AIStack chroot runner — installed root-owned (0700) by the app; lives outside the jail.
-            # The request arrives on stdin as ONE line of 5 space-separated base64 fields:
-            #   FILES CWD CMD STDIN MOUNTS   ("-" = empty)
-            # so the AI command and paths are data, never arguments to su.
+            # The request arrives on stdin as ONE line of 7 space-separated base64 fields:
+            #   FILES CWD CMD STDIN MOUNTS MODE SESSION   ("-" = empty)
+            # MODE is "exec" (empty = exec) or "term"; SESSION is "-" (the shared per-workspace
+            # rootfs; exec only) or a session id (a private session root under sessions/<id>).
+            # On a tty (the terminal) the wrapper silences the echo, prints the handshake marker
+            # and only then reads the line, so typing cannot be read as the request.
             PATH=/system/bin
             TAB=§(printf '\t')
             NL='
@@ -273,8 +427,16 @@ class ChrootShellRunner(
 
             command -v base64 >/dev/null 2>&1 || die "base64 missing"
 
-            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64
-            if [ -z "§FILES_B64" ] || [ -z "§CWD_B64" ] || [ -z "§CMD_B64" ] || [ -z "§STDIN_B64" ] || [ -z "§MOUNTS_B64" ]; then
+            TTY=0
+            if [ -t 0 ]; then
+              TTY=1
+              stty -echo 2>/dev/null
+              printf '\033]0;chroot-ready\007'
+            fi
+
+            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64 MODE_B64 SESSION_B64
+            [ "§TTY" = 1 ] && stty echo 2>/dev/null
+            if [ -z "§FILES_B64" ] || [ -z "§CWD_B64" ] || [ -z "§CMD_B64" ] || [ -z "§STDIN_B64" ] || [ -z "§MOUNTS_B64" ] || [ -z "§MODE_B64" ] || [ -z "§SESSION_B64" ]; then
               die "incomplete request"
             fi
 
@@ -282,6 +444,15 @@ class ChrootShellRunner(
             CWD=§(dec "§CWD_B64") || die "bad cwd field"
             CMD=§(dec "§CMD_B64") || die "bad command field"
             MOUNTS=§(dec "§MOUNTS_B64") || die "bad mounts field"
+            MODE=§(dec "§MODE_B64"); [ -n "§MODE" ] || MODE=exec
+            SESSION=§(dec "§SESSION_B64")
+
+            case "§MODE" in
+              exec|term) ;;
+              *) die "mode rejected" ;;
+            esac
+            if [ "§MODE" = term ] && [ "§TTY" != 1 ]; then die "term needs a tty"; fi
+            if [ "§MODE" = term ] && [ -n "§CMD" ]; then die "term takes no command"; fi
 
             case "§FILES" in
               /data/*/files/workspaces/*/files) ;;
@@ -297,60 +468,174 @@ class ChrootShellRunner(
             case "§ROOTNAME" in
               ''|*[!A-Za-z0-9._-]*) die "workspace root rejected" ;;
             esac
-            ROOT="/data/local/linux/ws/§ROOTNAME/root"
+            WSDIR="/data/local/linux/ws/§ROOTNAME"
+            ROOT="§WSDIR/root"
+            WDIR=§{FILES%/files}
+            TMPDIR="§WDIR/tmp"
+            mkdir -p "§TMPDIR" 2>/dev/null && chmod 1777 "§TMPDIR" 2>/dev/null
 
             case "§CWD" in
-              /*|*..*|*"'"*) die "cwd rejected" ;;
+              /*|*..*|*"'") die "cwd rejected" ;;
             esac
             case "§CWD" in
               *"§NL"*) die "cwd rejected" ;;
             esac
 
+            if [ -n "§SESSION" ]; then
+              case "§SESSION" in
+                *[!A-Za-z0-9._-]*) die "session id rejected" ;;
+              esac
+              if [ "§SESSION" = . ] || [ "§SESSION" = .. ]; then die "session id rejected"; fi
+            fi
+            if [ "§MODE" = term ] && [ -z "§SESSION" ]; then die "term needs a session"; fi
+            if [ -n "§SESSION" ] && [ "§STDIN_B64" != "-" ]; then die "stdin not supported in a session"; fi
+
             [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
             [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
 
-            # Decoded stdin goes to /data/local/linux (0700 root, OUTSIDE the jail): the jail's
-            # /tmp is 1777 and agent-writable, so a symlink planted there for a guessed pid would
-            # turn the root redirection into a root write. The chrooted shell only needs fd 0.
+            # Removes a session dir: unmounts whatever the session mounted under it (deepest
+            # first), then removes the tree - never across a mount that is still active, so a
+            # stuck bind can never turn rm -rf into a delete of the workspace files.
+            purge_session() {
+              MS=""
+              while read -r m_dev m_mnt m_rest; do
+                case "§m_mnt" in
+                  "§1"/*) MS="§MS§m_mnt§NL" ;;
+                esac
+              done < /proc/mounts
+              if [ -n "§MS" ]; then
+                printf '%s' "§MS" | sort -r | while IFS= read -r m_mnt; do
+                  [ -n "§m_mnt" ] && umount "§m_mnt" 2>/dev/null
+                done
+              fi
+              LEFT=""
+              while read -r m_dev m_mnt m_rest; do
+                case "§m_mnt" in
+                  "§1"/*) LEFT=1 ;;
+                esac
+              done < /proc/mounts
+              if [ -n "§LEFT" ]; then
+                echo "chroot-run: session kept (mounts active): §1" >&2
+                return 1
+              fi
+              rm -rf "§1"
+              return 0
+            }
+
+            # Sessions of a dead process (a previous app run, a closed tab, an ended background
+            # command) left their mounts behind: sessions/<id>/pid is the wrapper pid that became
+            # the session's shell.
+            SESSIONS="§WSDIR/sessions"
+            if [ -d "§SESSIONS" ]; then
+              for d in "§SESSIONS"/*; do
+                [ -d "§d" ] || continue
+                p=§(cat "§d/pid" 2>/dev/null)
+                if [ -n "§p" ] && [ -d "/proc/§p" ]; then continue; fi
+                purge_session "§d"
+              done
+            fi
+
             IN=""
+            EXTRA_MOUNTS=""
+            SDIR=""
+            SROOT=""
+            CHROOT_ROOT="§ROOT"
+
+            if [ -n "§SESSION" ]; then
+              mkdir -p "§SESSIONS" || die "sessions dir failed"
+              chown 0:0 "§SESSIONS" 2>/dev/null
+              chmod 700 "§SESSIONS" 2>/dev/null
+              SDIR="§SESSIONS/§SESSION"
+              if [ -e "§SDIR" ]; then
+                p=§(cat "§SDIR/pid" 2>/dev/null)
+                if [ -n "§p" ] && [ -d "/proc/§p" ]; then die "session id in use"; fi
+                purge_session "§SDIR" || die "stale session not removable"
+              fi
+              # a failure between here and the exec unmounts and removes the session again;
+              # a successful exec replaces this shell, so the trap does not run then
+              trap 'purge_session "§SDIR"' EXIT
+              NEW="§SESSIONS/.new-§§-§SESSION"
+              rm -rf "§NEW" 2>/dev/null
+              mkdir -p "§NEW/root" || die "session dir failed"
+              chown 0:0 "§NEW" 2>/dev/null
+              chmod 700 "§NEW" 2>/dev/null
+              # liveness pid: this process execs the jail, so it becomes the session's shell
+              printf '%s\n' "§§" > "§NEW/pid" || die "session pid failed"
+              mv "§NEW" "§SDIR" || die "session move failed"
+              SROOT="§SDIR/root"
+              CHROOT_ROOT="§SROOT"
+              mkdir -p "§SROOT" "§SROOT/shared" "§SROOT/workspace" "§SROOT/dev" "§SROOT/tmp" "§SROOT/root" || die "session root failed"
+              mount --bind "§ROOT" "§SROOT/shared" || die "session shared bind failed"
+              # the shared rootfs is the system tree via /shared; the mount points are real dirs
+              for e in "§ROOT"/* "§ROOT"/.[!.]* "§ROOT"/..?*; do
+                [ -e "§e" ] || [ -L "§e" ] || continue
+                n=§{e##*/}
+                case "§n" in
+                  shared|workspace|dev|tmp|root) continue ;;
+                esac
+                ln -s "shared/§n" "§SROOT/§n" || die "session link failed"
+              done
+            else
+              cleanup() {
+                if [ -n "§EXTRA_MOUNTS" ]; then
+                  while IFS="§TAB" read -r m_src m_tgt; do
+                    [ -n "§m_tgt" ] && umount "§ROOT§m_tgt" 2>/dev/null
+                  done <<EOF
+            §EXTRA_MOUNTS
+            EOF
+                fi
+                umount "§ROOT/workspace" 2>/dev/null
+                umount "§ROOT/tmp" 2>/dev/null
+                umount "§ROOT/dev" 2>/dev/null
+                [ -n "§IN" ] && rm -f "§IN"
+                return 0
+              }
+              trap cleanup EXIT
+            fi
+
+            # Decoded stdin goes to /data/local/linux (0700 root, OUTSIDE the jail): the jail's
+            # /tmp is agent-writable, so a symlink planted there for a guessed pid would turn
+            # the root redirection into a root write. The chrooted shell only needs fd 0.
             if [ "§STDIN_B64" != "-" ]; then
               IN="/data/local/linux/.in.§§"
               dec "§STDIN_B64" > "§IN" || { rm -f "§IN"; die "bad stdin field"; }
             fi
 
-            EXTRA_MOUNTS=""
-            cleanup() {
-              if [ -n "§EXTRA_MOUNTS" ]; then
-                while IFS="§TAB" read -r m_src m_tgt; do
-                  [ -n "§m_tgt" ] && umount "§ROOT§m_tgt" 2>/dev/null
-                done <<EOF
-            §EXTRA_MOUNTS
-            EOF
+            mkdir -p "§CHROOT_ROOT/workspace" || die "mkdir workspace failed"
+            umount "§CHROOT_ROOT/workspace" 2>/dev/null
+            mount --bind "§FILES" "§CHROOT_ROOT/workspace" || die "workspace bind failed"
+
+            # /tmp in the jail is the workspace temp dir: the app can read background logs there
+            # (the root-owned rootfs is not reachable by the app) and it is wiped at app start
+            # like the PRoot rootfs's /tmp was.
+            mkdir -p "§CHROOT_ROOT/tmp" || die "mkdir tmp failed"
+            umount "§CHROOT_ROOT/tmp" 2>/dev/null
+            mount --bind "§TMPDIR" "§CHROOT_ROOT/tmp" || die "tmp bind failed"
+
+            if [ -n "§SESSION" ]; then
+              # the session's /root is the shared home, so files written there persist
+              if [ -d "§ROOT/root" ]; then
+                umount "§SROOT/root" 2>/dev/null
+                mount --bind "§ROOT/root" "§SROOT/root" || die "root bind failed"
               fi
-              umount "§ROOT/workspace" 2>/dev/null
-              umount "§ROOT/dev" 2>/dev/null
-              [ -n "§IN" ] && rm -f "§IN"
-              return 0
-            }
-            trap cleanup EXIT
+            fi
 
-            mkdir -p "§ROOT/workspace" || die "mkdir workspace failed"
-            umount "§ROOT/workspace" 2>/dev/null
-            mount --bind "§FILES" "§ROOT/workspace" || die "workspace bind failed"
-
-            mkdir -p "§ROOT/dev" || die "mkdir dev failed"
+            mkdir -p "§CHROOT_ROOT/dev" || die "mkdir dev failed"
+            umount "§CHROOT_ROOT/dev" 2>/dev/null
             # Android toybox mount only autodetects a bind for reg-on-reg / dir-on-dir, so a
             # char-device bind (/dev/null) falls into its losetup path; a minimal tmpfs with
             # mknod'ed nodes is the /dev the jail gets (needs CAP_MKNOD in the profile).
-            umount "§ROOT/dev" 2>/dev/null
-            mount -t tmpfs -o mode=755 tmpfs "§ROOT/dev" || die "dev tmpfs failed"
-            mknod "§ROOT/dev/null" c 1 3 || die "mknod null failed"
-            mknod "§ROOT/dev/zero" c 1 5 || die "mknod zero failed"
-            mknod "§ROOT/dev/full" c 1 7 || die "mknod full failed"
-            mknod "§ROOT/dev/random" c 1 8 || die "mknod random failed"
-            mknod "§ROOT/dev/urandom" c 1 9 || die "mknod urandom failed"
-            chmod 666 "§ROOT/dev/null" "§ROOT/dev/zero" "§ROOT/dev/full" "§ROOT/dev/random" "§ROOT/dev/urandom"
-            mkdir -p "§ROOT/dev/shm" && chmod 1777 "§ROOT/dev/shm" || die "dev shm failed"
+            mount -t tmpfs -o mode=755 tmpfs "§CHROOT_ROOT/dev" || die "dev tmpfs failed"
+            mknod "§CHROOT_ROOT/dev/null" c 1 3 || die "mknod null failed"
+            mknod "§CHROOT_ROOT/dev/zero" c 1 5 || die "mknod zero failed"
+            mknod "§CHROOT_ROOT/dev/full" c 1 7 || die "mknod full failed"
+            mknod "§CHROOT_ROOT/dev/random" c 1 8 || die "mknod random failed"
+            mknod "§CHROOT_ROOT/dev/urandom" c 1 9 || die "mknod urandom failed"
+            chmod 666 "§CHROOT_ROOT/dev/null" "§CHROOT_ROOT/dev/zero" "§CHROOT_ROOT/dev/full" "§CHROOT_ROOT/dev/random" "§CHROOT_ROOT/dev/urandom"
+            # /dev/tty (5:0) is the caller's controlling terminal: the interactive shell needs it
+            # to take the terminal over, and ssh/less/git prompts open it.
+            mknod "§CHROOT_ROOT/dev/tty" c 5 0 2>/dev/null && chmod 666 "§CHROOT_ROOT/dev/tty" || echo "chroot-run: mknod tty failed" >&2
+            mkdir -p "§CHROOT_ROOT/dev/shm" && chmod 1777 "§CHROOT_ROOT/dev/shm" || die "dev shm failed"
 
             if [ -n "§MOUNTS" ]; then
               while IFS="§TAB" read -r m_src m_tgt; do
@@ -366,13 +651,32 @@ class ChrootShellRunner(
                 case "§m_tgt" in
                   /|/workspace|/workspace/*|/dev|/dev/*) die "mount target rejected: §m_tgt" ;;
                 esac
-                mkdir -p "§ROOT§m_tgt" || die "mkdir target failed: §m_tgt"
-                umount "§ROOT§m_tgt" 2>/dev/null
-                mount --bind "§m_src" "§ROOT§m_tgt" || die "bind failed: §m_tgt"
+                # in a session root the top-level dirs are symlinks into /shared: a target below
+                # one of them gets a real dir so the bind never lands in the shared tree
+                if [ -n "§SESSION" ]; then
+                  top=§{m_tgt#/}
+                  top=§{top%%/*}
+                  if [ -L "§CHROOT_ROOT/§top" ]; then rm -f "§CHROOT_ROOT/§top"; fi
+                fi
+                mkdir -p "§CHROOT_ROOT§m_tgt" || die "mkdir target failed: §m_tgt"
+                umount "§CHROOT_ROOT§m_tgt" 2>/dev/null
+                mount --bind "§m_src" "§CHROOT_ROOT§m_tgt" || die "bind failed: §m_tgt"
                 EXTRA_MOUNTS="§EXTRA_MOUNTS§m_src§TAB§m_tgt§NL"
               done <<EOF
             §MOUNTS
             EOF
+            fi
+
+            if [ "§MODE" = term ]; then
+              # interactive terminal: the process becomes the jailed shell (exec keeps the pid),
+              # no EXIT trap - the stale-session sweep removes the mounts once the shell is gone
+              exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+                /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+                TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace \
+                /bin/sh -c 'cd /workspace || exit 1
+            if [ -x /bin/bash ]; then export SHELL=/bin/bash; exec /bin/bash -i; fi
+            export SHELL=/bin/sh; exec /bin/sh -i'
             fi
 
             SCRIPT="export HOME=/root
@@ -386,12 +690,23 @@ class ChrootShellRunner(
             cd -- '/workspace/§CWD' || exit 1
             §CMD"
 
+            if [ -n "§SESSION" ]; then
+              # background command: the wrapper replaces itself with the jail, so the pid it
+              # writes is the jailed shell's (the app kills the tree under it) and the process
+              # exit code is the command's.
+              mkdir -p "§TMPDIR/rikkahub/chroot" 2>/dev/null
+              printf '%s\n' "§§" > "§TMPDIR/rikkahub/chroot/§SESSION.pid" 2>/dev/null
+              exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+                /bin/sh -c "§SCRIPT" < /dev/null
+            fi
+
             if [ -n "§IN" ]; then
-              chroot "§ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+              chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
                 /bin/sh -c "§SCRIPT" < "§IN"
             else
-              chroot "§ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+              chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
                 /bin/sh -c "§SCRIPT" < /dev/null
             fi

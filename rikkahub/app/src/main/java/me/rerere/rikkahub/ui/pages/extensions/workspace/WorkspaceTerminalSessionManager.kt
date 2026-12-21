@@ -173,14 +173,21 @@ class WorkspaceTerminalSessionManager internal constructor(
             onTitleUpdated = { title -> updateTitle(root, tabId, title) },
             onFinished = { markFinished(root = root, tabId = tabId) },
         )
-        val result = runCatching {
-            createWorkspaceTerminalSession(
-                transport = terminalTransport(workspace),
-                root = root,
-                client = client,
+        val result: Result<TerminalSession> = try {
+            // terminalLaunch may bootstrap the chroot rootfs (blocking), keep it off the main thread
+            val transport = withContext(Dispatchers.IO) { terminalTransport(workspace) }
+            Result.success(
+                createWorkspaceTerminalSession(
+                    transport = transport,
+                    root = root,
+                    client = client,
+                )
             )
-        }.onFailure { error ->
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
             Log.e(TAG, "Failed to create terminal for workspace $root", error)
+            Result.failure(error)
         }
         val session = result.getOrNull()
 

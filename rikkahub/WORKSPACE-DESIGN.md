@@ -731,12 +731,12 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   — belongs in the PRoot rootfs, which is the seed source). Re-seeding after PRoot-side
   changes: delete `/data/local/linux/ws/<root>/` and restart (later slice automates it). The
   old shared `/data/local/linux/root` is obsolete.
-- **Execute**: the request is ONE stdin line of five base64 fields
-  `FILES CWD CMD STDIN MOUNTS` ("-" = empty) ending in `\n` (EOF without a newline makes the
+- **Execute**: the request is ONE stdin line of seven base64 fields
+  `FILES CWD CMD STDIN MOUNTS MODE SESSION` ("-" = empty) ending in `\n` (EOF without a newline makes the
   wrapper's `read` return nonzero); the `su -c` string is the constant wrapper path
   only, never AI input. The wrapper resolves the per-workspace rootfs from FILES
   (`/data/local/linux/ws/<root>/root`), binds the files dir at its `workspace/`, mounts a
-  minimal tmpfs on its `dev/` with `mknod`'ed null/zero/full/random/urandom and a 1777
+  minimal tmpfs on its `dev/` with `mknod`'ed null/zero/full/random/urandom (and `tty`, slice 3) and a 1777
   `dev/shm` (Android toybox `mount` only autodetects a bind for reg-on-reg / dir-on-dir, so
   binding `/dev/null` fell into its losetup path; this needs **CAP_MKNOD** in the profile),
   binds the context's
@@ -745,12 +745,21 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   --no-new-privs --reset-env /bin/sh -c <script>`, and an EXIT trap unmounts everything (the
   next call also unmounts before binding, so a killed wrapper cannot wedge the rootfs).
   `cwd` is validated (no leading `/`, no `..`, no quote or
-  newline); the app serializes calls with a lock because `/workspace` is one mount point.
+  newline); the app serializes foreground calls with a lock because `/workspace` is one
+  mount point on the shared rootfs (sessions get their own root, slice 3).
 - **Fallback**: PRoot when su is unavailable/refused, the bootstrap fails, the wrapper exits
   125 with the last stderr line starting `chroot-run:` (earlier noise on stderr is fine), or
-  the process cannot start. Background commands and the terminal stay on PRoot until slice
-  3; a timeout kills only the `su` process (children may finish on their own and the next
-  call cleans the mounts).
+  the process cannot start. A timeout kills only the `su` process (children may finish on
+  their own and the next call cleans the mounts). Background commands and the terminal are
+  on PRoot until the workspace opts in and until slice 3 (below); a background start that
+  does not get its session pid file falls back to PRoot too.
+- Logs: `chroot: root available (<su>)` / `chroot: unavailable (<reason>)`,
+  `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`,
+  `chroot: workspace l2s repair …`.
+  Unit tests in `workspace/src/test/.../ChrootShellRunnerTest.kt` cover detection, fallback
+  delegation, the request encoding and the script constants; `WorkspaceL2sRepairTest`
+  covers the workspace `.l2s` repair.
+
 **Opt-in (2026-12-21, operator).** The chroot runner is opt-in per workspace: the workspace's
 Basic page gains a "Chroot runner (experimental)" switch (next to Compatibility mode, inside
 the rootfs card) that is only shown while Developer mode is on (`Settings.developerMode`,
@@ -761,12 +770,65 @@ the rootfs card) that is only shown while Developer mode is on (`Settings.develo
 button stays: the chroot rootfs is seeded from the PRoot rootfs and PRoot is the fallback.
 Turning developer mode off only hides the switch; the stored flag keeps governing execution.
 
-- Logs: `chroot: root available (<su>)` / `chroot: unavailable (<reason>)`,
-  `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`,
-  `chroot: workspace l2s repair …`.
-  Unit tests in `workspace/src/test/.../ChrootShellRunnerTest.kt` cover detection, fallback
-  delegation, the request encoding and the script constants; `WorkspaceL2sRepairTest`
-  covers the workspace `.l2s` repair.
+**Slice 3 — background commands and the terminal in the jail (2026-12-21).** Source-verified
+(unit tests written, not run by CI); no device run yet. `execute` still uses the shared
+per-workspace rootfs under `execLock`, but the mounts there are global: the next foreground
+call's trap unmounts `/workspace` and `/dev` under a running consumer. So a background
+command or a terminal tab gets a **private session root**
+`/data/local/linux/ws/<root>/sessions/<id>/root`: real dirs for the mount points
+(`workspace`, `tmp`, `root`, `dev`) plus one relative symlink per top-level entry of the
+shared rootfs into `/shared` (a bind of `/data/local/linux/ws/<root>/root`). No copy: the
+system tree is the same root-owned files, `/root` is bound from the shared rootfs (writes
+persist), `/tmp` is the workspace temp dir and `/dev` is a fresh tmpfs. Session ids come
+from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wrapper.
+
+- **Request**: `MODE` is `exec` or `term`; `SESSION` is `-` (shared rootfs, foreground)
+  or a session id. `exec` + a session is a background command (same script as a foreground
+  call, no stdin).
+- **Long-lived process**: for session modes the wrapper writes the session's liveness pid
+  (`sessions/<id>/pid`, its own pid) and then `exec`s `chroot … setpriv … /bin/sh`, so the
+  process pid is the jailed shell's and the exit status is the command's. An EXIT trap
+  `purge_session`s the session if setup fails before the exec; a successful `exec` replaces
+  the shell, so the trap does not run. Session mounts stay attached after the shell exits
+  and are removed by the **stale-session sweep** at the start of every wrapper call: a
+  session whose `pid` is no longer alive is unmounted (all `/proc/mounts` entries under its
+  dir, deepest first) and `rm -rf`'d — only after re-reading `/proc/mounts` and finding
+  nothing left, so a stuck bind can never turn `rm -rf` into a delete of `/workspace`.
+- **Background command**: `ChrootShellRunner.startBackground` writes the request, waits for
+  the pid file the wrapper writes at `$TMPDIR/rikkahub/chroot/<session>.pid` right before
+  the `exec` (the app's handle; the jail's `/tmp` is the workspace temp dir, which the app
+  can read unlike the root-owned rootfs), and returns `ChrootBackgroundCommand`; no pid file
+  and an exited process means the wrapper rejected the call → PRoot fallback, the wrapper's
+  stderr (flattened to 300 chars) is logged. The log is `$TMPDIR/rikkahub/background/<id>.log`,
+  shown to the model as `/tmp/rikkahub/background/<id>.log` like PRoot's. `kill` →
+  `terminateChroot` (`ChrootTermination.kt`): the wrapper is root and the app cannot signal
+  it, so the app walks `/proc/<pid>/stat` PPid from the jail pid and sends SIGTERM (3 s
+  grace), then SIGKILL rounds to the same-uid tree; the wrapper exits when its child is
+  gone. The jail has no pid namespace: a command that daemonises (reparents to init) escapes
+  the tree walk, and `execute` timeouts still only kill `su` (slice 2 note).
+- **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in
+  `ChrootTerminalTransport`, app module). The wrapper sees `[ -t 0 ]`, runs `stty -echo`,
+  prints the handshake marker `ESC ] 0 ; chroot-ready BEL` and only then `read`s the request
+  line; it restores echo after the read. The transport (`ChrootTerminalTransport`) swallows
+  output up to and including the marker, writes the request line, then passes everything
+  through and lets user input through only after the request went out (input typed earlier
+  is queued, ≤ 4 KB) — so typing can never be read as the request and the request is never
+  echoed. If the marker does not appear within 4 KB (su refused, wrapper died) the captured
+  output is passed to the terminal and the request is never sent. Then the wrapper `exec`s
+  `setpriv … /usr/bin/env -i HOME=/root PATH=… TERM=xterm-256color LANG=C.UTF-8
+  LC_ALL=C.UTF-8 USER=workspace /bin/sh -c 'cd /workspace; exec /bin/bash -i'` (or `/bin/sh`
+  when the rootfs has no bash). `/dev/tty` (char 5:0) is now in the jail's `/dev` so the
+  interactive shell can take the terminal (`setpgid` + `tcsetpgrp` succeed because the shell
+  is still in the pty's session) and ssh/less/git prompts can open it. No automatic PRoot
+  fallback once the pty is up: a wrapper rejection shows in the terminal; `availability()`
+  and bootstrap failures at `terminalLaunch` time still fall back to the PRoot launch.
+  `terminalLaunch` may run the bootstrap, so the session manager calls it on
+  `Dispatchers.IO`.
+- **Bootstrap** is now entered from execute, background and terminal: `ensureBootstrapped`
+  serializes it (`bootstrapLock`) instead of relying on `execLock`; the `.l2s` repair runs
+  once per process per workspace for all three.
+- **Not verified on device**: the session symlink tree and `exec` chain, the pty handshake,
+  `/dev/tty` mknod, the background pid file/kill tree, interactive job control.
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =

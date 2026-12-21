@@ -32,6 +32,13 @@ data class WorkspaceTerminalLaunch(
     val cwd: String,
     val args: List<String>,
     val env: List<String>,
+    /**
+     * 非 null 时: 进程启动后先等它输出 [startupMarker] (握手标记, 会被吞掉), 再把这一行写进它的
+     * stdin — chroot 包装脚本用它来收请求行, 这样用户输入不会被当成请求, 请求也不会回显到终端。
+     * 标记一直没出现时 (包装脚本或 su 失败) 已输出的内容照常显示, 请求不发送。
+     */
+    val startupRequest: String? = null,
+    val startupMarker: String? = null,
 )
 
 data class WorkspaceShellContext(

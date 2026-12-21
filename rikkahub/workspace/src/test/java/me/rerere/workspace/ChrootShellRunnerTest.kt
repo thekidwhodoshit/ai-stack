@@ -119,7 +119,7 @@ class ChrootShellRunnerTest {
     }
 
     @Test
-    fun `request line carries five base64 fields`() {
+    fun `request line carries seven base64 fields`() {
         val skills = File(tmp.root, "skills").apply { mkdirs() }
         val line = ChrootShellRunner.buildRequestLine(
             filesDir = "/data/user/0/dev.aistack/files/workspaces/ws/files",
@@ -130,7 +130,7 @@ class ChrootShellRunnerTest {
         )
 
         val fields = line.trimEnd('\n').split(' ')
-        assertEquals(5, fields.size)
+        assertEquals(7, fields.size)
         assertTrue(line.endsWith("\n"))
         fun decode(field: String): String =
             if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
@@ -139,6 +139,8 @@ class ChrootShellRunnerTest {
         assertEquals("echo hi && ls 'a b'", decode(fields[2]))
         assertEquals("payload\n", decode(fields[3]))
         assertEquals("${skills.absolutePath}\t/skills", decode(fields[4]))
+        assertEquals(ChrootShellRunner.MODE_EXEC, decode(fields[5]))
+        assertEquals("", decode(fields[6]))
     }
 
     @Test
@@ -152,10 +154,37 @@ class ChrootShellRunnerTest {
         )
 
         val fields = line.trimEnd('\n').split(' ')
-        assertEquals(5, fields.size)
+        assertEquals(7, fields.size)
         assertEquals("-", fields[1])
         assertEquals("-", fields[3])
         assertEquals("-", fields[4])
+        assertEquals("-", fields[6])
+    }
+
+    @Test
+    fun `terminal request carries the term mode and its session id`() {
+        val line = ChrootShellRunner.buildRequestLine(
+            filesDir = "/data/user/0/dev.aistack/files/workspaces/ws/files",
+            cwd = "",
+            command = "",
+            stdin = null,
+            bindMounts = emptyList(),
+            mode = ChrootShellRunner.MODE_TERM,
+            session = "term-1a2b3c4d",
+        )
+
+        val fields = line.trimEnd('\n').split(' ')
+        assertEquals(7, fields.size)
+        assertEquals("term", String(Base64.getDecoder().decode(fields[5]), Charsets.UTF_8))
+        assertEquals("term-1a2b3c4d", String(Base64.getDecoder().decode(fields[6]), Charsets.UTF_8))
+        assertEquals("-", fields[2])
+    }
+
+    @Test
+    fun `background command reads its log range and gives up kill without a pid file`() {
+        val log = File(tmp.root, "bg.log").apply { writeText("line1\nline2\n") }
+        assertEquals("line2\n", String(readLogRange(log, 6, 64), Charsets.UTF_8))
+        assertEquals(0, readLogRange(File(tmp.root, "missing.log"), 0, 8).size)
     }
 
     @Test
@@ -170,6 +199,15 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$ROOT/dev/null\" c 1 3"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/.in."))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("MODE_B64 SESSION_B64"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stty -echo"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-ready"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$CHROOT_ROOT/dev/tty\" c 5 0"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("purge_session"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\$SESSIONS/\$SESSION"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("rikkahub/chroot/\$SESSION.pid"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("workspace:x:10408:10408::/root:/bin/bash"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))

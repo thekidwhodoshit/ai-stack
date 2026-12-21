@@ -28,8 +28,12 @@ internal fun createWorkspaceTerminalSession(
         mSessionName = root
     }
 
-internal fun WorkspaceTerminalLaunch.toTransport(): TerminalTransport =
-    LocalPtyTransport(executable, cwd, args.toTypedArray(), env.toTypedArray())
+internal fun WorkspaceTerminalLaunch.toTransport(): TerminalTransport {
+    val pty = LocalPtyTransport(executable, cwd, args.toTypedArray(), env.toTypedArray())
+    val request = startupRequest ?: return pty
+    val marker = startupMarker ?: return pty
+    return ChrootTerminalTransport(pty, request, marker.toByteArray(Charsets.UTF_8))
+}
 
 internal class WorkspaceTerminalSessionClient(
     private val context: Context,
