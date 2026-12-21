@@ -693,7 +693,7 @@ backend.
 without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespace, mounts).
 3. File access for the LINUX area + terminal launch through the launcher. 4. This doc.
 
-**Status (2026-12-21).** Slice 2 is in source (unbuilt):
+**Status (2026-12-21).** Slice 2 is built (557) and live on the device:
 `workspace/src/main/java/me/rerere/workspace/ChrootShellRunner.kt`, wired ahead of
 `ProotShellRunner` in `RepositoryModule` (Diagnostics tag `WorkspaceChroot`).
 
@@ -744,6 +744,22 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`.
   Unit tests in `workspace/src/test/.../ChrootShellRunnerTest.kt` cover detection, fallback
   delegation, the request encoding and the script constants.
+
+**557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
+end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
+`/workspace`, `/dev` is the tmpfs with the mknod'ed nodes, a probe file lands 10408:10408 in
+the bind, `/root` + `/skills` + `/upload` are 10408-owned, `/tmp` 1777, no `/proc`. Timings
+inside the jail: `rg -l` over rikkahub 74 ms, bash spawn ~1.2 ms, `git status` 15 ms (PRoot
+was ~700 / ~22 / ~877 ms).
+
+**PRoot `.l2s.*` artefacts in the workspace files.** The workspace repo's `.git/objects` was
+full of proot `--link2symlink` symlinks (6,890 links whose targets are absolute
+`/data/data/dev.aistack/files/...` paths, plus the hidden `.l2s.*` backing files); PRoot
+resolves them, a chroot cannot — `git log` in the jail failed with `bad object HEAD`.
+Repaired in place by dereferencing: each link replaced by a copy of its resolved `.l2s.*`
+target (`cp -p`), then the hidden files deleted; `git fsck` clean afterwards. Any workspace
+whose files were written by git under PRoot carries these, so the switch to chroot needs a
+one-time dereference pass over the workspace files — candidate for slice 3 or a helper.
 
 **Device findings (operator, 2026-12-21) that revise the plan above:**
 
