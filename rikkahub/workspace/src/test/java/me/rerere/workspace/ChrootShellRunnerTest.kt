@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.Base64
 
 class ChrootShellRunnerTest {
 
@@ -14,13 +15,12 @@ class ChrootShellRunnerTest {
     val tmp = TemporaryFolder()
 
     @Test
-    fun `missing rootfs is unavailable and never runs su`() {
+    fun `no su candidate is unavailable and never runs su`() {
         val marker = File(tmp.root, "su-ran")
         val su = fakeSu("touch '${marker.absolutePath}'\necho 0")
         val runner = ChrootShellRunner(
             fallback = HostShellRunner(),
-            rootfs = File(tmp.root, "absent"),
-            suCandidates = listOf(su.absolutePath),
+            suCandidates = listOf(File(tmp.root, "no-such-su").absolutePath, su.absolutePath + ".gone"),
         )
 
         val availability = runner.availability()
@@ -30,11 +30,10 @@ class ChrootShellRunnerTest {
     }
 
     @Test
-    fun `seeded rootfs and a su that answers uid 0 is ready`() {
+    fun `su that answers uid 0 is ready`() {
         val su = fakeSu("echo 0")
         val runner = ChrootShellRunner(
             fallback = HostShellRunner(),
-            rootfs = seededRootfs(),
             suCandidates = listOf(su.absolutePath),
         )
 
@@ -42,11 +41,10 @@ class ChrootShellRunnerTest {
     }
 
     @Test
-    fun `su that does not grant root is unavailable`() {
-        val su = fakeSu("echo 1")
+    fun `su that answers a non-zero uid is unavailable`() {
+        val su = fakeSu("echo 1000")
         val runner = ChrootShellRunner(
             fallback = HostShellRunner(),
-            rootfs = seededRootfs(),
             suCandidates = listOf(su.absolutePath),
         )
 
@@ -54,22 +52,21 @@ class ChrootShellRunnerTest {
     }
 
     @Test
-    fun `no su candidate is unavailable`() {
+    fun `su that fails is unavailable`() {
+        val su = fakeSu("exit 1")
         val runner = ChrootShellRunner(
             fallback = HostShellRunner(),
-            rootfs = seededRootfs(),
-            suCandidates = listOf(File(tmp.root, "no-such-su").absolutePath),
+            suCandidates = listOf(su.absolutePath),
         )
 
         assertTrue(runner.availability() is ChrootShellRunner.Availability.Unavailable)
     }
 
     @Test
-    fun `slice 1 delegates every call to the fallback runner`() {
+    fun `without root every call goes to the fallback runner`() {
         val fallback = RecordingRunner()
         val runner = ChrootShellRunner(
             fallback = fallback,
-            rootfs = File(tmp.root, "absent"),
             suCandidates = emptyList(),
         )
         val context = context()
@@ -91,11 +88,54 @@ class ChrootShellRunnerTest {
         assertEquals("launch", launch?.executable)
     }
 
-    private fun seededRootfs(): File {
-        val rootfs = tmp.newFolder("root")
-        File(rootfs, "bin").mkdirs()
-        File(rootfs, "bin/sh").writeText("#!/bin/sh\n")
-        return rootfs
+    @Test
+    fun `request line carries five base64 fields`() {
+        val skills = File(tmp.root, "skills").apply { mkdirs() }
+        val line = ChrootShellRunner.buildRequestLine(
+            filesDir = "/data/user/0/dev.aistack/files/workspaces/ws/files",
+            cwd = "repo/src",
+            command = "echo hi && ls 'a b'",
+            stdin = "payload\n".toByteArray(),
+            bindMounts = listOf(WorkspaceBindMount(source = skills, target = "/skills")),
+        )
+
+        val fields = line.split(' ')
+        assertEquals(5, fields.size)
+        fun decode(field: String): String =
+            if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
+        assertEquals("/data/user/0/dev.aistack/files/workspaces/ws/files", decode(fields[0]))
+        assertEquals("repo/src", decode(fields[1]))
+        assertEquals("echo hi && ls 'a b'", decode(fields[2]))
+        assertEquals("payload\n", decode(fields[3]))
+        assertEquals("${skills.absolutePath}\t/skills", decode(fields[4]))
+    }
+
+    @Test
+    fun `empty request fields use the dash sentinel`() {
+        val line = ChrootShellRunner.buildRequestLine(
+            filesDir = "/data/user/0/dev.aistack/files/workspaces/ws/files",
+            cwd = "",
+            command = "true",
+            stdin = null,
+            bindMounts = emptyList(),
+        )
+
+        val fields = line.split(' ')
+        assertEquals(5, fields.size)
+        assertEquals("-", fields[1])
+        assertEquals("-", fields[3])
+        assertEquals("-", fields[4])
+    }
+
+    @Test
+    fun `wrapper and bootstrap scripts are fully substituted`() {
+        for (script in listOf(ChrootShellRunner.WRAPPER_SCRIPT, ChrootShellRunner.BOOTSTRAP_SCRIPT)) {
+            assertFalse(script.contains('§'))
+        }
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.startsWith("#!/system/bin/sh\n"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-run:"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv --reuid=10408 --regid=10408"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
     }
 
     private fun fakeSu(body: String): File {

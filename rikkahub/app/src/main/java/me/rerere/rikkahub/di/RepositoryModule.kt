@@ -15,6 +15,7 @@ import me.rerere.rikkahub.data.repository.TranslationHistoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.data.sync.importer.DeepSeekMigrator
+import me.rerere.common.android.Log
 import me.rerere.workspace.ChrootShellRunner
 import me.rerere.workspace.ProotShellRunner
 import me.rerere.workspace.RootfsInstaller
@@ -62,12 +63,15 @@ val repositoryModule = module {
         val context: Context = get()
         WorkspaceManager(
             baseDir = File(context.filesDir, "workspaces"),
-            // Slice 1 of the chroot runner: probes root + the seeded rootfs, but still runs
-            // everything through the PRoot fallback until the bootstrap slice lands.
+            // The chroot runner (WORKSPACE-DESIGN.md): probes root, installs the fixed wrapper
+            // and seeds /data/local/linux from the workspace's PRoot rootfs; falls back to PRoot
+            // when root is missing, the bootstrap fails or the wrapper rejects a call.
             shellRunner = ChrootShellRunner(
                 fallback = ProotShellRunner(
                     nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir),
                 ),
+                logInfo = { Log.i("WorkspaceChroot", it) },
+                logWarn = { Log.w("WorkspaceChroot", it) },
             ),
             // 同一份挂载表同时用于 PRoot 的 -b 参数 (命令执行与终端)、文件工具的路径解析和写入审批, 避免多处漂移
             bindMounts = listOf(

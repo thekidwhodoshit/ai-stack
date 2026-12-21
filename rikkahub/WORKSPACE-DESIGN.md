@@ -693,16 +693,38 @@ backend.
 without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespace, mounts).
 3. File access for the LINUX area + terminal launch through the launcher. 4. This doc.
 
-**Status (2026-12-21).** Slice 1 is in source (unbuilt):
+**Status (2026-12-21).** Slice 2 is in source (unbuilt):
 `workspace/src/main/java/me/rerere/workspace/ChrootShellRunner.kt`, wired ahead of
-`ProotShellRunner` in `RepositoryModule`. `availability()` probes once per process:
-`/data/local/linux/root` must be a usable rootfs (`bin/sh`), then the first existing su
-candidate (`/system/bin/su`, `/data/adb/ksu/bin/su`) is asked `id -u` with a 2 s timeout
-(fixed probe command, never AI input). The su probe only runs when the rootfs directory
-exists — that directory is only on a device where root seeded it, so a stock device never
-invokes `su` and never gets a root-manager prompt. Every call still delegates to the PRoot
-fallback; a rooted device behaves exactly as today until slice 2 lands. Unit tests in
-`workspace/src/test/.../ChrootShellRunnerTest.kt`.
+`ProotShellRunner` in `RepositoryModule` (Diagnostics tag `WorkspaceChroot`).
+
+- **Detection**: `availability()` asks the first existing `su` candidate
+  (`/system/bin/su`, `/data/adb/ksu/bin/su`) for `id -u` (fixed probe, 2 s timeout) once per
+  process; a device without a su binary never runs anything.
+- **Bootstrap** (once per process, idempotent): a constant `su -c` command reads the wrapper
+  from stdin and writes the root-owned 0700 `/data/local/linux/chroot-run.sh`; then
+  `su -c 'sh -s'` gets the seed script, which exits early when `/data/local/linux/root/bin/sh`
+  exists and otherwise copies the workspace's PRoot rootfs there, replaces the `.l2s.*` links
+  that point back into the app rootfs with real copies, chowns root and chmods: directories
+  755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700. The chroot rootfs is shared by all
+  workspaces and seeded from the first workspace that runs; re-seeding after PRoot-side
+  changes is a later slice.
+- **Execute**: the request is ONE stdin line of five base64 fields
+  `FILES CWD CMD STDIN MOUNTS` ("-" = empty); the `su -c` string is the constant wrapper path
+  only, never AI input. The wrapper binds the files dir at `<root>/workspace`, binds
+  `/dev/null|zero|urandom`, binds the context's extra bind mounts (`/skills`, `/upload`, …),
+  runs `chroot /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups --inh-caps=-all
+  --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env /bin/sh -c <script>`, and
+  an EXIT trap unmounts everything (the next call also unmounts before binding, so a killed
+  wrapper cannot wedge the rootfs). `cwd` is validated (no leading `/`, no `..`, no quote or
+  newline); the app serializes calls with a lock because `/workspace` is one mount point.
+- **Fallback**: PRoot when su is unavailable/refused, the bootstrap fails, the wrapper exits
+  125 with `chroot-run:` on stderr, or the process cannot start. Background commands and the
+  terminal stay on PRoot until slice 3; a timeout kills only the `su` process (children may
+  finish on their own and the next call cleans the mounts).
+- Logs: `chroot: root available (<su>)` / `chroot: unavailable (<reason>)`,
+  `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`.
+  Unit tests in `workspace/src/test/.../ChrootShellRunnerTest.kt` cover detection, fallback
+  delegation, the request encoding and the script constants.
 
 **Device findings (operator, 2026-12-21) that revise the plan above:**
 
@@ -740,9 +762,20 @@ fallback; a rooted device behaves exactly as today until slice 2 lands. Unit tes
   traverse `/` — glibc reports `libc.so.6: cannot open shared object file: Permission denied`
   (the chroot shell as root works; it just has Android's PATH, so it needs its own). Fix after
   seeding: `find <root> -type d -exec chmod 755 {} +` and `chmod 1777 <root>/tmp
-  <root>/var/tmp`; keep `/data/local/linux` itself 0700 root:root.
-- Seeded rootfs at `/data/local/linux/root` from workspace `a3d9b47b-a23c-47f6-81f5-84d6d47a662d`
-  (held `ai-stack`); `setpriv` present at `/usr/bin/setpriv` (util-linux, 68 KB).
+  <root>/var/tmp`; keep `/data/local/linux` itself 0700 root:root. The slice-2 bootstrap
+  does all of this.
+- **Smoke test passed** (operator, 2026-12-21): after the directory chmod,
+  `chroot /usr/bin/setpriv --reuid=10408 --regid=10408 … /bin/sh` printed
+  `uid=10408 gid=10408 groups=10408` and created `10408:10408 u:object_r:app_data_file:s0`
+  (no MCS categories) in the workspace; the device was then cleaned back (rootfs, temp
+  scripts and mounts removed), and slice-2 bootstrap recreates the rootfs from workspace
+  `a3d9b47b-a23c-47f6-81f5-84d6d47a662d` (the one holding `ai-stack`). `setpriv` is present
+  at `/usr/bin/setpriv` (util-linux, 68 KB).
+- KernelSU applies the profile in the kernel: UID/GID, SELinux domain, and
+  `cap_effective = cap_permitted = cap_bset = profile caps`; the NO_NEW_PRIVS flag is
+  `TIF_KSU_DISABLE_ESCAPE_WITH_ROOT` (only blocks a second `su`, not Linux NNP) — so a uid-0
+  shell keeps the profile caps across exec (app_profile.c), and the inner `setpriv
+  --no-new-privs` gives the agent shell real NNP with no caps.
 
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)

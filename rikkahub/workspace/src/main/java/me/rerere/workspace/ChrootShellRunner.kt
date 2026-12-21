@@ -1,21 +1,31 @@
 package me.rerere.workspace
 
 import java.io.File
+import java.util.Base64
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Workspace shell runner backed by a chroot when the device has root and a seeded chroot
  * rootfs (WORKSPACE-DESIGN.md, "The chroot runner").
  *
- * Slice 1 is detection + fallback only: [availability] reports whether root and the rootfs
- * are present, and every call still goes to [fallback] (PRoot), so a rooted device behaves
- * exactly like today until the bootstrap slice lands.
+ * Slice 2: the fixed root-owned wrapper (`/data/local/linux/chroot-run.sh`), the idempotent
+ * bootstrap that seeds `/data/local/linux/root` from the workspace's PRoot rootfs (and fixes
+ * the PRoot artefacts), and [execute] through the wrapper. The request arrives on the
+ * wrapper's stdin as one line of base64 fields, so the AI command is data and never an
+ * argument to `su`; the `su -c` strings here are fixed constants.
+ *
+ * Everything falls back to [fallback] (PRoot) when root is not available, when the bootstrap
+ * fails, or when the wrapper itself rejects a request. Background commands and the terminal
+ * stay on PRoot until slice 3.
  */
 class ChrootShellRunner(
     private val fallback: WorkspaceShellRunner,
-    private val rootfs: File = File(DEFAULT_ROOTFS),
     private val suCandidates: List<String> = DEFAULT_SU_PATHS,
     private val probeTimeoutMs: Long = PROBE_TIMEOUT_MS,
+    private val logInfo: (String) -> Unit = {},
+    private val logWarn: (String) -> Unit = {},
 ) : WorkspaceShellRunner {
 
     sealed class Availability {
@@ -26,10 +36,20 @@ class ChrootShellRunner(
     @Volatile
     private var cachedAvailability: Availability? = null
 
+    /** null = bootstrap not attempted yet, true = wrapper installed + rootfs seeded, false = failed. */
+    @Volatile
+    private var bootstrapState: Boolean? = null
+
+    // One chroot execution at a time: the wrapper binds the workspace at the rootfs's single
+    // /workspace mount point, so two concurrent calls would race that mount. The app is the
+    // only caller, so an in-process lock is the whole serialization.
+    private val execLock = ReentrantLock()
+
     /**
-     * Probes once per process. The `su` probe only runs when the chroot rootfs directory
-     * exists — that directory is only there on a device where root seeded it, so a stock
-     * device never invokes `su` and never sees a root-manager prompt.
+     * Probes once per process whether the app can use `su`: the first existing candidate is
+     * asked `id -u` (fixed probe, 2 s timeout) and must answer 0. A device without a su
+     * binary never runs anything and never gets a root-manager prompt; on a rooted device a
+     * refused grant reads as [Availability.Unavailable] and the PRoot fallback stays in use.
      */
     fun availability(): Availability {
         cachedAvailability?.let { return it }
@@ -41,10 +61,39 @@ class ChrootShellRunner(
         }
     }
 
-    // Slice 1: the chroot path is not wired yet; PRoot does the work.
-    override fun execute(context: WorkspaceShellContext): WorkspaceCommandResult =
-        fallback.execute(context)
+    override fun execute(context: WorkspaceShellContext): WorkspaceCommandResult {
+        val ready = availability()
+        if (ready !is Availability.Ready) return fallback.execute(context)
+        execLock.withLock {
+            var ok = bootstrapState
+            if (ok == null) {
+                ok = bootstrap(ready.su, context)
+                bootstrapState = ok
+            }
+            if (ok != true) return fallback.execute(context)
+            val result = try {
+                ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
+                    .start()
+                    .readResult(context.timeoutMillis, requestLine(context).toByteArray(Charsets.UTF_8))
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                logWarn("chroot: exec failed (${e.message}); falling back to PRoot")
+                return fallback.execute(context)
+            }
+            if (result.exitCode == WRAPPER_ERROR_EXIT &&
+                result.stdout.isEmpty() &&
+                result.stderr.startsWith(WRAPPER_ERROR_PREFIX)
+            ) {
+                logWarn("chroot: wrapper rejected the call (${result.stderr.trim().take(200)}); falling back to PRoot")
+                return fallback.execute(context)
+            }
+            return result
+        }
+    }
 
+    // Slice 3 moves the terminal (and background commands) through the wrapper; until then
+    // they keep using PRoot.
     override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand =
         fallback.startBackground(context, id)
 
@@ -52,16 +101,17 @@ class ChrootShellRunner(
         fallback.terminalLaunch(context)
 
     private fun detect(): Availability {
-        if (!rootfs.isDirectory) return Availability.Unavailable("rootfs missing: ${rootfs.absolutePath}")
-        if (!WorkspaceManager.isUsableRootfs(rootfs)) {
-            return Availability.Unavailable("rootfs has no bin/sh: ${rootfs.absolutePath}")
-        }
-        val su = suCandidates.firstOrNull { candidate ->
-            candidate.contains('/') && File(candidate).exists()
-        } ?: return Availability.Unavailable("no su binary found (${suCandidates.joinToString(", ")})")
-        val uid = probeUid(su) ?: return Availability.Unavailable("su did not grant root ($su)")
-        if (uid != 0) return Availability.Unavailable("su returned uid $uid ($su)")
+        val su = suCandidates.firstOrNull { File(it).exists() }
+            ?: return unavailable("no su binary (${suCandidates.joinToString(", ")})")
+        val uid = probeUid(su) ?: return unavailable("su did not grant root ($su)")
+        if (uid != 0) return unavailable("su returned uid $uid ($su)")
+        logInfo("chroot: root available ($su)")
         return Availability.Ready(su)
+    }
+
+    private fun unavailable(reason: String): Availability.Unavailable {
+        logInfo("chroot: unavailable ($reason)")
+        return Availability.Unavailable(reason)
     }
 
     /** Fixed probe command (never AI input): `id -u` through [su]; null on timeout/failure. */
@@ -83,9 +133,258 @@ class ChrootShellRunner(
         }
     }
 
+    /**
+     * Installs the fixed wrapper (its text is the stdin of a constant command) and seeds the
+     * chroot rootfs from this workspace's PRoot rootfs when it is not there yet. Runs once per
+     * process; a failure keeps the PRoot fallback for the rest of it.
+     */
+    private fun bootstrap(su: String, context: WorkspaceShellContext): Boolean {
+        return try {
+            val install = ProcessBuilder(su, "-c", INSTALL_WRAPPER_COMMAND)
+                .start()
+                .readResult(BOOTSTRAP_TIMEOUT_MS, WRAPPER_SCRIPT.toByteArray(Charsets.UTF_8))
+            if (install.exitCode != 0) {
+                logWarn("chroot: wrapper install failed (exit=${install.exitCode}: ${install.stderr.trim().take(200)})")
+                return false
+            }
+            val script = "SRC=" + context.linuxDir.absolutePath.shellQuote() + "\n" + BOOTSTRAP_SCRIPT
+            val seed = ProcessBuilder(su, "-c", "sh -s")
+                .start()
+                .readResult(BOOTSTRAP_TIMEOUT_MS, script.toByteArray(Charsets.UTF_8))
+            if (seed.exitCode != 0) {
+                val detail = seed.stderr.ifBlank { seed.stdout }.trim().take(200)
+                logWarn("chroot: rootfs seed failed (exit=${seed.exitCode}: $detail)")
+                return false
+            }
+            val line = seed.stdout.trim().lineSequence().lastOrNull().orEmpty()
+            logInfo(line.ifEmpty { "chroot: bootstrap ok" })
+            true
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            logWarn("chroot: bootstrap failed (${e.message})")
+            false
+        }
+    }
+
+    private fun requestLine(context: WorkspaceShellContext): String =
+        buildRequestLine(
+            filesDir = context.filesDir.absolutePath,
+            cwd = context.cwd,
+            command = context.command,
+            stdin = context.stdin,
+            bindMounts = context.bindMounts,
+        )
+
     companion object {
         const val DEFAULT_ROOTFS = "/data/local/linux/root"
+        const val WRAPPER_PATH = "/data/local/linux/chroot-run.sh"
         val DEFAULT_SU_PATHS = listOf("/system/bin/su", "/data/adb/ksu/bin/su")
         private const val PROBE_TIMEOUT_MS = 2_000L
+        private const val BOOTSTRAP_TIMEOUT_MS = 120_000L
+        private const val WRAPPER_ERROR_EXIT = 125
+        private const val WRAPPER_ERROR_PREFIX = "chroot-run:"
+
+        /**
+         * The fixed wrapper's request line: five space-separated base64 fields
+         * `FILES CWD CMD STDIN MOUNTS` ("-" = empty), decoded by the wrapper. Base64 keeps
+         * every field free of spaces and newlines, and the sync decoding keeps whitespace-only
+         * byte payloads intact.
+         */
+        internal fun buildRequestLine(
+            filesDir: String,
+            cwd: String,
+            command: String,
+            stdin: ByteArray?,
+            bindMounts: List<WorkspaceBindMount>,
+        ): String {
+            val encoder = Base64.getEncoder()
+            fun text(value: String): String =
+                if (value.isEmpty()) "-" else encoder.encodeToString(value.toByteArray(Charsets.UTF_8))
+            val mounts = bindMounts.joinToString("\n") { "${it.source.absolutePath}\t${it.target}" }
+            val stdinField = if (stdin == null || stdin.isEmpty()) "-" else encoder.encodeToString(stdin)
+            return listOf(
+                text(filesDir),
+                text(cwd),
+                text(command),
+                stdinField,
+                text(mounts),
+            ).joinToString(" ")
+        }
+
+        // Fixed app constant: reads the wrapper text from stdin and installs it root-owned.
+        private const val INSTALL_WRAPPER_COMMAND =
+            "umask 077 && mkdir -p /data/local/linux && chown 0:0 /data/local/linux && " +
+                "chmod 700 /data/local/linux && cat > /data/local/linux/chroot-run.sh && " +
+                "chmod 700 /data/local/linux/chroot-run.sh && chown 0:0 /data/local/linux/chroot-run.sh"
+
+        // NOTE: the scripts below use '§' for the shell '$' (Kotlin raw strings interpolate '$').
+
+        /**
+         * The root-owned wrapper at [WRAPPER_PATH]. Binds the workspace files dir at
+         * `<rootfs>/workspace` and the extra bind mounts, provides /dev/null, /dev/zero and
+         * /dev/urandom, then chroots and drops to 10408:10408 with setpriv. All mounts are
+         * undone by the EXIT trap; the next call unmounts before binding, so a killed wrapper
+         * cannot wedge the rootfs.
+         */
+        internal val WRAPPER_SCRIPT: String = """
+            #!/system/bin/sh
+            # AIStack chroot runner — installed root-owned (0700) by the app; lives outside the jail.
+            # The request arrives on stdin as ONE line of 5 space-separated base64 fields:
+            #   FILES CWD CMD STDIN MOUNTS   ("-" = empty)
+            # so the AI command and paths are data, never arguments to su.
+            PATH=/system/bin
+            ROOT=/data/local/linux/root
+            TAB=§(printf '\t')
+            NL='
+            '
+
+            die() { echo "chroot-run: §*" >&2; exit 125; }
+            dec() { [ "§1" = "-" ] && return 0; printf '%s' "§1" | base64 -d; }
+
+            command -v base64 >/dev/null 2>&1 || die "base64 missing"
+
+            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64 || die "no request"
+            if [ -z "§FILES_B64" ] || [ -z "§CWD_B64" ] || [ -z "§CMD_B64" ] || [ -z "§STDIN_B64" ] || [ -z "§MOUNTS_B64" ]; then
+              die "incomplete request"
+            fi
+
+            FILES=§(dec "§FILES_B64") || die "bad files field"
+            CWD=§(dec "§CWD_B64") || die "bad cwd field"
+            CMD=§(dec "§CMD_B64") || die "bad command field"
+            MOUNTS=§(dec "§MOUNTS_B64") || die "bad mounts field"
+
+            case "§FILES" in
+              /data/*/files/workspaces/*/files) ;;
+              *) die "files dir rejected" ;;
+            esac
+            [ -d "§FILES" ] || die "files dir missing"
+
+            case "§CWD" in
+              /*|*..*|*"'"*) die "cwd rejected" ;;
+            esac
+            case "§CWD" in
+              *"§NL"*) die "cwd rejected" ;;
+            esac
+
+            [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
+            [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
+
+            IN=""
+            if [ "§STDIN_B64" != "-" ]; then
+              IN="§ROOT/tmp/rikkahub-in.§§"
+              dec "§STDIN_B64" > "§IN" || { rm -f "§IN"; die "bad stdin field"; }
+              chmod 644 "§IN" || { rm -f "§IN"; die "stdin file failed"; }
+            fi
+
+            EXTRA_MOUNTS=""
+            cleanup() {
+              if [ -n "§EXTRA_MOUNTS" ]; then
+                while IFS="§TAB" read -r m_src m_tgt; do
+                  [ -n "§m_tgt" ] && umount "§ROOT§m_tgt" 2>/dev/null
+                done <<EOF
+            §EXTRA_MOUNTS
+            EOF
+              fi
+              umount "§ROOT/workspace" 2>/dev/null
+              for d in null zero urandom; do
+                umount "§ROOT/dev/§d" 2>/dev/null
+              done
+              [ -n "§IN" ] && rm -f "§IN"
+              return 0
+            }
+            trap cleanup EXIT
+
+            mkdir -p "§ROOT/workspace" || die "mkdir workspace failed"
+            umount "§ROOT/workspace" 2>/dev/null
+            mount --bind "§FILES" "§ROOT/workspace" || die "workspace bind failed"
+
+            mkdir -p "§ROOT/dev" || die "mkdir dev failed"
+            for d in null zero urandom; do
+              [ -e "§ROOT/dev/§d" ] || : > "§ROOT/dev/§d"
+              umount "§ROOT/dev/§d" 2>/dev/null
+              mount --bind "/dev/§d" "§ROOT/dev/§d" || die "dev bind failed: §d"
+            done
+
+            if [ -n "§MOUNTS" ]; then
+              while IFS="§TAB" read -r m_src m_tgt; do
+                [ -n "§m_src" ] || continue
+                case "§m_src" in
+                  /data/*|/storage/*) ;;
+                  *) die "mount source rejected: §m_src" ;;
+                esac
+                case "§m_tgt" in
+                  /*) ;;
+                  *) die "mount target rejected: §m_tgt" ;;
+                esac
+                case "§m_tgt" in
+                  /|/workspace|/workspace/*|/dev|/dev/*) die "mount target rejected: §m_tgt" ;;
+                esac
+                mkdir -p "§ROOT§m_tgt" || die "mkdir target failed: §m_tgt"
+                umount "§ROOT§m_tgt" 2>/dev/null
+                mount --bind "§m_src" "§ROOT§m_tgt" || die "bind failed: §m_tgt"
+                EXTRA_MOUNTS="§EXTRA_MOUNTS§m_src§TAB§m_tgt§NL"
+              done <<EOF
+            §MOUNTS
+            EOF
+            fi
+
+            SCRIPT="export HOME=/root
+            export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            cd -- '/workspace/§CWD' || exit 1
+            §CMD"
+
+            if [ -n "§IN" ]; then
+              chroot "§ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+                /bin/sh -c "§SCRIPT" < "§IN"
+            else
+              chroot "§ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+                /bin/sh -c "§SCRIPT" < /dev/null
+            fi
+            exit §?
+        """.trimIndent().replace('§', '$')
+
+        /**
+         * Seeds [DEFAULT_ROOTFS] from `$SRC` (the workspace's PRoot rootfs) when `bin/sh` is not
+         * there yet: copies preserving symlinks, replaces the PRoot `.l2s.*` links that point
+         * back into the app rootfs with real copies, makes every directory 755 (RootfsInstaller
+         * leaves them 0700, which blocks the dropped uid), tmp 1777, root-owned, with
+         * `/data/local/linux` itself 0700.
+         */
+        internal val BOOTSTRAP_SCRIPT: String = """
+            PATH=/system/bin
+            ROOT=/data/local/linux/root
+            if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
+              echo "chroot-bootstrap: rootfs present"
+              exit 0
+            fi
+            [ -d "§SRC" ] || { echo "chroot-bootstrap: no PRoot rootfs at §SRC" >&2; exit 1; }
+            umask 077
+            mkdir -p /data/local/linux && chown 0:0 /data/local/linux && chmod 700 /data/local/linux || exit 1
+            rm -rf "§ROOT" && mkdir -p "§ROOT" || exit 1
+            cp -a "§SRC/." "§ROOT/" || { echo "chroot-bootstrap: copy failed" >&2; exit 1; }
+            SRC_DATA=§(printf '%s' "§SRC" | sed 's#^/data/user/0/#/data/data/#')
+            cd "§ROOT" || exit 1
+            find . -type l | while IFS= read -r l; do
+              t=§(readlink "§l")
+              r=""
+              case "§t" in
+                §SRC/*) r="§{t#§SRC/}" ;;
+                §SRC_DATA/*) r="§{t#§SRC_DATA/}" ;;
+              esac
+              if [ -n "§r" ] && [ -e "§SRC/§r" ]; then
+                rm -f "§l"
+                cp "§SRC/§r" "§l"
+              fi
+            done
+            mkdir -p "§ROOT/workspace" || exit 1
+            find "§ROOT" -type d -exec chmod 755 {} + || exit 1
+            chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" 2>/dev/null
+            chown -R 0:0 "§ROOT" || exit 1
+            chmod 700 /data/local/linux
+            echo "chroot-bootstrap: seeded §ROOT from §SRC"
+        """.trimIndent().replace('§', '$')
     }
 }
