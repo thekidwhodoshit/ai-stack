@@ -802,6 +802,32 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   `mount --bind /dev/null <file>` went down its losetup path — the wrapper now mounts a
   tmpfs and `mknod`s the device nodes (profile needs `CAP_MKNOD`).
 
+**Jail boundary — what holds and what does not (2026-12-21).** The jail is a chroot plus a
+uid drop, not a kernel sandbox:
+
+- Holds: the shell runs as 10408:10408 with no supplementary groups (no inet → no network),
+  `setpriv` clears inheritable/ambient/bounding caps and sets real `no_new_privs` (setuid
+  files and file caps gain nothing); the system tree inside the rootfs is root-owned, so the
+  agent cannot replace `setpriv`, `/bin/sh`, the loader or libc that the wrapper executes as
+  root; the jail's `/root` and the tmpfs `/tmp` are the only writable places besides the
+  `/workspace` bind; no `/proc`, `/sys` or `/dev/block` inside (an empty rootfs `/proc`, a
+  tmpfs `/dev` with five nodes); no fd or cwd pointing outside the chroot is inherited, and
+  the wrapper's request is data on stdin with validated fields (fixed `FILES` pattern, cwd
+  without `/`, `..`, quote, newline; fixed mount targets). The stdin temp file lives in
+  `/data/local/linux/` (0700 root, outside the jail) because the jail's `/tmp` is 1777 — a
+  planted symlink there named for a guessed `$$` would have turned the root redirection
+  into a root write.
+- Does not hold: **SELinux stays `u:r:ksu:s0`** (setuid does not change the domain), so
+  SELinux is not a second wall — the boundary is DAC + chroot + the root-owned rootfs. A
+  kernel bug reachable from uid 10408 is still root (the phone keeps temporary root on an
+  unpatched 5.15.197); untrusted code goes to the homelab over SSH. A host `/proc` must
+  never be mounted into the jail (a uid-matching dumpable process's `/proc/PID/root` is a
+  chroot escape); the jail has no procfs. The seed trusts the PRoot rootfs as its source,
+  and under PRoot the fake root can write that tree — a tampered `/usr/bin/setpriv`/libc
+  would be copied root-owned and later run as root by the wrapper; hardening to schedule:
+  verify (hash) the handful of executables/libs the wrapper runs against known copies
+  before seeding, or seed from the original rootfs archive.
+
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
 and the workspace shares the app's netns, so a server on 127.0.0.1 in the workspace can be

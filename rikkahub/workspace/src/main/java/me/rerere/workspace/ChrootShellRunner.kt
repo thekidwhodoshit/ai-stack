@@ -272,11 +272,13 @@ class ChrootShellRunner(
             [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
             [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
 
+            # Decoded stdin goes to /data/local/linux (0700 root, OUTSIDE the jail): the jail's
+            # /tmp is 1777 and agent-writable, so a symlink planted there for a guessed pid would
+            # turn the root redirection into a root write. The chrooted shell only needs fd 0.
             IN=""
             if [ "§STDIN_B64" != "-" ]; then
-              IN="§ROOT/tmp/rikkahub-in.§§"
+              IN="/data/local/linux/.in.§§"
               dec "§STDIN_B64" > "§IN" || { rm -f "§IN"; die "bad stdin field"; }
-              chmod 644 "§IN" || { rm -f "§IN"; die "stdin file failed"; }
             fi
 
             EXTRA_MOUNTS=""
