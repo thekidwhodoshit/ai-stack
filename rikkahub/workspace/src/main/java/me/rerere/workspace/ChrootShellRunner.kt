@@ -373,7 +373,7 @@ class ChrootShellRunner(
         internal val BOOTSTRAP_SCRIPT: String = """
             PATH=/system/bin
             ROOT=/data/local/linux/root
-            MARKER=/data/local/linux/.seeded
+            MARKER=/data/local/linux/.seeded.v2
             if [ -e "§MARKER" ]; then
               if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
                 if [ -d "§ROOT/tmp" ] && [ -d "§ROOT/var/tmp" ]; then
@@ -399,7 +399,7 @@ class ChrootShellRunner(
               esac
               if [ -n "§r" ] && [ -e "§SRC/§r" ]; then
                 rm -f "§l"
-                cp "§SRC/§r" "§l"
+                cp -p "§SRC/§r" "§l"
               fi
             done
             mkdir -p "§ROOT/workspace" "§ROOT/tmp" "§ROOT/var/tmp" || exit 1

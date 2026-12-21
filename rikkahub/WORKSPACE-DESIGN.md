@@ -703,7 +703,7 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
 - **Bootstrap** (once per process, idempotent): a constant `su -c` command reads the wrapper
   from stdin and writes the root-owned 0700 `/data/local/linux/chroot-run.sh`; then
   `su -c 'sh -s'` gets the seed script, which exits early only when the completion marker
-  `/data/local/linux/.seeded` and `<root>/{bin/sh,tmp,var/tmp}` all exist (a killed or
+  `/data/local/linux/.seeded.v2` and `<root>/{bin/sh,tmp,var/tmp}` all exist (a killed or
   partial copy is wiped and redone) and otherwise copies the workspace's PRoot rootfs
   there, replaces the `.l2s.*` links that point back into the app rootfs with real copies,
   creates `tmp`/`var/tmp` when the source has none (`WorkspaceManager.cleanupAllTempDirs`
@@ -801,6 +801,12 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   them. And toybox `mount` only autodetects file binds for reg-on-reg / dir-on-dir, so
   `mount --bind /dev/null <file>` went down its losetup path — the wrapper now mounts a
   tmpfs and `mknod`s the device nodes (profile needs `CAP_MKNOD`).
+- **556 run** (with `CAP_MKNOD` finally in dev.aistack's profile): the wrapper got through
+  tmpfs, mknod and chroot; dash ran inside the jail and wrote into the `/workspace` bind,
+  but `/usr/bin/{id,ls,head,cat}` were `Permission denied` while `grep` ran. The seed's
+  `.l2s.*` replacement loop used plain `cp` under `umask 077`, so the files it dereferenced
+  ended up 0700 root-owned and 10408 could not exec them. The loop now uses `cp -p` and the
+  marker moved to `.seeded.v2` so the already-seeded rootfs is redone once.
 
 **Jail boundary — what holds and what does not (2026-12-21).** The jail is a chroot plus a
 uid drop, not a kernel sandbox:
