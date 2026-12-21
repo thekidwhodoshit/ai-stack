@@ -99,8 +99,9 @@ class ChrootShellRunnerTest {
             bindMounts = listOf(WorkspaceBindMount(source = skills, target = "/skills")),
         )
 
-        val fields = line.split(' ')
+        val fields = line.trimEnd('\n').split(' ')
         assertEquals(5, fields.size)
+        assertTrue(line.endsWith("\n"))
         fun decode(field: String): String =
             if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
         assertEquals("/data/user/0/dev.aistack/files/workspaces/ws/files", decode(fields[0]))
@@ -120,7 +121,7 @@ class ChrootShellRunnerTest {
             bindMounts = emptyList(),
         )
 
-        val fields = line.split(' ')
+        val fields = line.trimEnd('\n').split(' ')
         assertEquals(5, fields.size)
         assertEquals("-", fields[1])
         assertEquals("-", fields[3])
@@ -135,6 +136,8 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.startsWith("#!/system/bin/sh\n"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-run:"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv --reuid=10408 --regid=10408"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("incomplete request"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/.seeded"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
     }
 

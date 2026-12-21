@@ -189,7 +189,8 @@ class ChrootShellRunner(
          * The fixed wrapper's request line: five space-separated base64 fields
          * `FILES CWD CMD STDIN MOUNTS` ("-" = empty), decoded by the wrapper. Base64 keeps
          * every field free of spaces and newlines, and the sync decoding keeps whitespace-only
-         * byte payloads intact.
+         * byte payloads intact. The line ends with "\n" (the wrapper's `read` sees a complete
+         * line; EOF without a newline makes `read` return nonzero on some shells).
          */
         internal fun buildRequestLine(
             filesDir: String,
@@ -209,7 +210,7 @@ class ChrootShellRunner(
                 text(command),
                 stdinField,
                 text(mounts),
-            ).joinToString(" ")
+            ).joinToString(" ") + "\n"
         }
 
         // Fixed app constant: reads the wrapper text from stdin and installs it root-owned.
@@ -244,7 +245,7 @@ class ChrootShellRunner(
 
             command -v base64 >/dev/null 2>&1 || die "base64 missing"
 
-            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64 || die "no request"
+            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64
             if [ -z "§FILES_B64" ] || [ -z "§CWD_B64" ] || [ -z "§CMD_B64" ] || [ -z "§STDIN_B64" ] || [ -z "§MOUNTS_B64" ]; then
               die "incomplete request"
             fi
@@ -353,21 +354,26 @@ class ChrootShellRunner(
         """.trimIndent().replace('§', '$')
 
         /**
-         * Seeds [DEFAULT_ROOTFS] from `$SRC` (the workspace's PRoot rootfs) when `bin/sh` is not
-         * there yet: copies preserving symlinks, replaces the PRoot `.l2s.*` links that point
-         * back into the app rootfs with real copies, makes every directory 755 (RootfsInstaller
-         * leaves them 0700, which blocks the dropped uid), tmp 1777, root-owned, with
-         * `/data/local/linux` itself 0700.
+         * Seeds [DEFAULT_ROOTFS] from `$SRC` (the workspace's PRoot rootfs) unless a completed
+         * seed is recorded in `/data/local/linux/.seeded` (a partial tree from a killed copy is
+         * wiped and redone): copies preserving symlinks, replaces the PRoot `.l2s.*` links that
+         * point back into the app rootfs with real copies, makes every directory 755
+         * (RootfsInstaller leaves them 0700, which blocks the dropped uid), tmp 1777,
+         * root-owned, with `/data/local/linux` itself 0700.
          */
         internal val BOOTSTRAP_SCRIPT: String = """
             PATH=/system/bin
             ROOT=/data/local/linux/root
-            if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
-              echo "chroot-bootstrap: rootfs present"
-              exit 0
+            MARKER=/data/local/linux/.seeded
+            if [ -e "§MARKER" ]; then
+              if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
+                echo "chroot-bootstrap: rootfs present"
+                exit 0
+              fi
             fi
             [ -d "§SRC" ] || { echo "chroot-bootstrap: no PRoot rootfs at §SRC" >&2; exit 1; }
             umask 077
+            rm -f "§MARKER"
             mkdir -p /data/local/linux && chown 0:0 /data/local/linux && chmod 700 /data/local/linux || exit 1
             rm -rf "§ROOT" && mkdir -p "§ROOT" || exit 1
             cp -a "§SRC/." "§ROOT/" || { echo "chroot-bootstrap: copy failed" >&2; exit 1; }
@@ -393,6 +399,7 @@ class ChrootShellRunner(
             # replaced by the agent; the home dir stays the agent's like PRoot's /root.
             if [ -d "§ROOT/root" ]; then chown -R 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
             chmod 700 /data/local/linux
+            echo ok > "§MARKER" || exit 1
             echo "chroot-bootstrap: seeded §ROOT from §SRC"
         """.trimIndent().replace('§', '$')
     }

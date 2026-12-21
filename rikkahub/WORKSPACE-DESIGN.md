@@ -702,10 +702,14 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   process; a device without a su binary never runs anything.
 - **Bootstrap** (once per process, idempotent): a constant `su -c` command reads the wrapper
   from stdin and writes the root-owned 0700 `/data/local/linux/chroot-run.sh`; then
-  `su -c 'sh -s'` gets the seed script, which exits early when `/data/local/linux/root/bin/sh`
-  exists and otherwise copies the workspace's PRoot rootfs there, replaces the `.l2s.*` links
-  that point back into the app rootfs with real copies, chowns root and chmods: directories
-  755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700. Ownership: the **system tree stays
+  `su -c 'sh -s'` gets the seed script, which exits early only when the completion marker
+  `/data/local/linux/.seeded` and `<root>/bin/sh` both exist (a killed/partial copy has no
+  marker and is wiped and redone) and otherwise copies the workspace's PRoot rootfs there,
+  replaces the `.l2s.*` links that point back into the app rootfs with real copies, chowns
+  root and chmods: directories 755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700, then
+  writes the marker (needs CAP_CHOWN + CAP_FOWNER in the KernelSU profile for `cp -a`'s
+  chown, the directory chmod on app-owned files and the final chown).
+  Ownership: the **system tree stays
   root-owned** (the wrapper runs `<root>/usr/bin/setpriv` as root, so an agent-writable rootfs
   would let the shell replace it); the jail's `/root` home, `/tmp` and the bind-mounted
   `/workspace` are writable by 10408 like PRoot was. Consequence: `apk add`/`apt` into the
@@ -714,7 +718,8 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   workspaces and seeded from the first workspace that runs; re-seeding after PRoot-side
   changes is a later slice.
 - **Execute**: the request is ONE stdin line of five base64 fields
-  `FILES CWD CMD STDIN MOUNTS` ("-" = empty); the `su -c` string is the constant wrapper path
+  `FILES CWD CMD STDIN MOUNTS` ("-" = empty) ending in `\n` (EOF without a newline makes the
+  wrapper's `read` return nonzero); the `su -c` string is the constant wrapper path
   only, never AI input. The wrapper binds the files dir at `<root>/workspace`, binds
   `/dev/null|zero|urandom`, binds the context's extra bind mounts (`/skills`, `/upload`, …),
   runs `chroot /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups --inh-caps=-all
