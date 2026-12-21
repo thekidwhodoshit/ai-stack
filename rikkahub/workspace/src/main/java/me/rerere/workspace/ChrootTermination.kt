@@ -62,7 +62,7 @@ private fun signalTree(root: Int, signal: Int) {
     queue.add(root)
     val seen = HashSet<Int>()
     while (queue.isNotEmpty()) {
-        val pid = queue.poll()
+        val pid = queue.poll() ?: break
         if (!seen.add(pid)) continue
         signal(pid, signal)
         children[pid]?.let { queue.addAll(it) }

@@ -103,6 +103,7 @@ import me.rerere.hugeicons.stroke.FingerPrint
 import me.rerere.hugeicons.stroke.Folder01
 import me.rerere.hugeicons.stroke.FolderAdd
 import me.rerere.hugeicons.stroke.FolderOpen
+import me.rerere.hugeicons.stroke.Key01
 import me.rerere.hugeicons.stroke.PencilEdit01
 import me.rerere.hugeicons.stroke.Refresh01
 import me.rerere.hugeicons.stroke.Route01
@@ -465,6 +466,8 @@ private fun WorkspaceBasicPage(
     onEditSsh: () -> Unit,
 ) {
     val shellStatus = workspace?.shellStatus
+    // CardGroup 的 content lambda 不是 @Composable, composition local 要在这里读出来再用
+    val developerMode = LocalSettings.current.developerMode
     // 加载完成前按本地工作区展示
     val hasRootfs = workspace?.capabilities()?.rootfs ?: true
     val installing = installProgress != null || shellStatus == WorkspaceShellStatus.INSTALLING.name
@@ -544,7 +547,7 @@ private fun WorkspaceBasicPage(
                         leadingContent = { CardGroupIcon(HugeIcons.Wrench01) },
                         headlineContent = { Text(stringResource(R.string.workspace_detail_compatibility_mode)) },
                     )
-                    if (LocalSettings.current.developerMode) {
+                    if (developerMode) {
                         switchItem(
                             checked = workspace?.chrootEnabled ?: false,
                             onCheckedChange = onChrootEnabledChange,
