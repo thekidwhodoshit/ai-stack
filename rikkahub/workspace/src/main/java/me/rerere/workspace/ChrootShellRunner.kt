@@ -331,6 +331,12 @@ class ChrootShellRunner(
 
             SCRIPT="export HOME=/root
             export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            export LANG=C.UTF-8
+            export LC_ALL=C.UTF-8
+            export TERM=xterm-256color
+            export CI=true
+            export NO_COLOR=1
+            export PAGER=cat
             cd -- '/workspace/§CWD' || exit 1
             §CMD"
 
@@ -383,6 +389,9 @@ class ChrootShellRunner(
             find "§ROOT" -type d -exec chmod 755 {} + || exit 1
             chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" 2>/dev/null
             chown -R 0:0 "§ROOT" || exit 1
+            # The system tree stays root-owned so the wrapper's root-run setpriv cannot be
+            # replaced by the agent; the home dir stays the agent's like PRoot's /root.
+            if [ -d "§ROOT/root" ]; then chown -R 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
             chmod 700 /data/local/linux
             echo "chroot-bootstrap: seeded §ROOT from §SRC"
         """.trimIndent().replace('§', '$')

@@ -705,7 +705,12 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   `su -c 'sh -s'` gets the seed script, which exits early when `/data/local/linux/root/bin/sh`
   exists and otherwise copies the workspace's PRoot rootfs there, replaces the `.l2s.*` links
   that point back into the app rootfs with real copies, chowns root and chmods: directories
-  755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700. The chroot rootfs is shared by all
+  755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700. Ownership: the **system tree stays
+  root-owned** (the wrapper runs `<root>/usr/bin/setpriv` as root, so an agent-writable rootfs
+  would let the shell replace it); the jail's `/root` home, `/tmp` and the bind-mounted
+  `/workspace` are writable by 10408 like PRoot was. Consequence: `apk add`/`apt` into the
+  system tree no longer works inside chroot (it still does in the PRoot fallback; in chroot
+  the agent installs under `/workspace` or `/root`). The chroot rootfs is shared by all
   workspaces and seeded from the first workspace that runs; re-seeding after PRoot-side
   changes is a later slice.
 - **Execute**: the request is ONE stdin line of five base64 fields
