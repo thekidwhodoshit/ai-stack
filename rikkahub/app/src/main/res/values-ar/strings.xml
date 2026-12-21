@@ -2057,4 +2057,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">يتم جلب EmbeddingGemma 2 270m (208 م.ب) مرة واحدة من Hugging Face (litert-community، Apache-2.0) ويعمل محليًا على NPU.</string>
   <string name="workspace_detail_retrieval_local_downloading">جارٍ التنزيل… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">فشل التنزيل: %1$s</string>
+  <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
+  <string name="workspace_detail_chroot_desc">تُنفَّذ أوامر مساحة العمل هذه والأوامر الخلفية والطرفية داخل سجن chroot بمستخدم عادي بدل PRoot. يتطلب root (KernelSU) وRootfs المثبَّت — يُنسخ rootfs الخاص بـ chroot من rootfs الخاص بـ PRoot، لذا يجب إبقاء Rootfs مثبَّتًا. يعود إلى PRoot عند غياب root.</string>
 </resources>

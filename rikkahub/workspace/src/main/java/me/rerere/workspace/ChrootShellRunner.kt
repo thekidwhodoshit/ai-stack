@@ -66,6 +66,8 @@ class ChrootShellRunner(
     }
 
     override fun execute(context: WorkspaceShellContext): WorkspaceCommandResult {
+        // Opt-in per workspace (WORKSPACE-DESIGN.md): without the switch everything stays on PRoot.
+        if (!context.useChroot) return fallback.execute(context)
         val ready = availability()
         if (ready !is Availability.Ready) return fallback.execute(context)
         execLock.withLock {
@@ -99,7 +101,7 @@ class ChrootShellRunner(
     }
 
     // Slice 3 moves the terminal (and background commands) through the wrapper; until then
-    // they keep using PRoot.
+    // they keep using PRoot (and they are PRoot too until the workspace opts in).
     override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand =
         fallback.startBackground(context, id)
 

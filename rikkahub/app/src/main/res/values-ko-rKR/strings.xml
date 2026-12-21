@@ -2059,4 +2059,6 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m(208MB)을 Hugging Face(litert-community, Apache-2.0)에서 한 번 받아 NPU에서 로컬로 실행합니다.</string>
   <string name="workspace_detail_retrieval_local_downloading">다운로드 중… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">다운로드 실패: %1$s</string>
+  <string name="workspace_detail_chroot">Chroot 실행 (실험적)</string>
+  <string name="workspace_detail_chroot_desc">이 워크스페이스의 명령, 백그라운드 명령, 터미널을 PRoot 대신 chroot 감옥에서 일반 사용자로 실행합니다. root(KernelSU)와 설치된 Rootfs가 필요합니다. chroot rootfs는 PRoot rootfs에서 복사되므로 Rootfs가 설치된 상태로 있어야 합니다. root가 없으면 PRoot로 되돌아갑니다.</string>
 </resources>

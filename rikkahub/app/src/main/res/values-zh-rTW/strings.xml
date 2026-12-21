@@ -2057,4 +2057,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）會從 Hugging Face（litert-community，Apache-2.0）下載一次，並在本機 NPU 上執行。</string>
   <string name="workspace_detail_retrieval_local_downloading">下載中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">下載失敗：%1$s</string>
+  <string name="workspace_detail_chroot">Chroot 執行（實驗性）</string>
+  <string name="workspace_detail_chroot_desc">此工作區的指令、背景指令和終端機改在 chroot 沙箱裡以一般使用者身分執行，不再走 PRoot。需要 root（KernelSU）和已安裝的 Rootfs——chroot 的 rootfs 從 PRoot 的 rootfs 複製而來，所以 Rootfs 要保持安裝。沒有 root 時回落到 PRoot。</string>
 </resources>

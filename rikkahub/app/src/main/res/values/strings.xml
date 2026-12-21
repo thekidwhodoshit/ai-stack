@@ -2057,4 +2057,6 @@
   <string name="media_creation_page_add_reference_image">Add reference image</string>
   <string name="setting_provider_page_remove_provider_override">Remove provider override</string>
   <string name="error_card_copy_message">Copy error message</string>
+  <string name="workspace_detail_chroot">Chroot runner (experimental)</string>
+  <string name="workspace_detail_chroot_desc">Run this workspace\'s shell, background commands and terminal in a chroot jail as an unprivileged user instead of PRoot. Needs root (KernelSU) and the installed rootfs — the chroot rootfs is seeded from the PRoot one, so the rootfs must stay installed. Falls back to PRoot when root is unavailable.</string>
 </resources>

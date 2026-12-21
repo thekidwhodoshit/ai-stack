@@ -22,6 +22,8 @@ data class WorkspaceTerminalContext(
     val tempDir: File,
     val bindMounts: List<WorkspaceBindMount> = emptyList(),
     val shellCompatibilityMode: Boolean = false,
+    /** 该工作区是否启用了 chroot 执行 (默认关闭: 终端留在 PRoot) */
+    val useChroot: Boolean = false,
 )
 
 /** 交给终端模拟器拉起的本地进程 */
@@ -44,6 +46,8 @@ data class WorkspaceShellContext(
     val stdin: ByteArray? = null,
     val bindMounts: List<WorkspaceBindMount> = emptyList(),
     val shellCompatibilityMode: Boolean = false,
+    /** 该工作区是否启用了 chroot 执行 (默认关闭: 命令留在 PRoot) */
+    val useChroot: Boolean = false,
 )
 
 class HostShellRunner : WorkspaceShellRunner {

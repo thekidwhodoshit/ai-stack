@@ -134,6 +134,7 @@ import me.rerere.rikkahub.ui.components.ui.PagerTabs
 import me.rerere.rikkahub.ui.components.ui.cardGroupItemShape
 import me.rerere.rikkahub.ui.components.ui.switchItem
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.context.LocalSettings
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.fileSizeToString
 import me.rerere.rikkahub.utils.writeClipboardText
@@ -265,6 +266,7 @@ fun WorkspaceDetailPage(id: String) {
                         onInstallRootfs = { showInstallDialog = true },
                         onToolApprovalChange = vm::setToolApproval,
                         onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
+                        onChrootEnabledChange = vm::setChrootEnabled,
                         onRetrievalEnabledChange = vm::setRetrievalEnabled,
                         onRetrievalDirChange = vm::setRetrievalDir,
                         checkRetrievalDir = vm::checkRetrievalDir,
@@ -435,6 +437,7 @@ private fun WorkspaceBasicPage(
     onInstallRootfs: () -> Unit,
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
+    onChrootEnabledChange: (Boolean) -> Unit,
     onRetrievalEnabledChange: (Boolean) -> Unit,
     onRetrievalDirChange: (String) -> Unit,
     checkRetrievalDir: suspend (String) -> RetrievalDirCheck,
@@ -527,6 +530,18 @@ private fun WorkspaceBasicPage(
                         leadingContent = { CardGroupIcon(HugeIcons.Wrench01) },
                         headlineContent = { Text(stringResource(R.string.workspace_detail_compatibility_mode)) },
                     )
+                    if (LocalSettings.current.developerMode) {
+                        switchItem(
+                            checked = workspace?.chrootEnabled ?: false,
+                            onCheckedChange = onChrootEnabledChange,
+                            enabled = workspace != null,
+                            supportingContent = {
+                                Text(stringResource(R.string.workspace_detail_chroot_desc))
+                            },
+                            leadingContent = { CardGroupIcon(HugeIcons.Key01) },
+                            headlineContent = { Text(stringResource(R.string.workspace_detail_chroot)) },
+                        )
+                    }
                 }
             }
             item {

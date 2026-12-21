@@ -167,6 +167,11 @@ class WorkspaceRepository(
         dao.setShellCompatibilityMode(id, enabled, System.currentTimeMillis())
     }
 
+    /** 该工作区的 chroot 执行开关 (默认关闭, 关闭时命令、后台命令和终端全部走 PRoot); 界面只在开发者模式显示。 */
+    suspend fun setChrootEnabled(id: String, enabled: Boolean) {
+        dao.setChrootEnabled(id, enabled, System.currentTimeMillis())
+    }
+
     /** 检索预步骤的每个工作区开关 (默认关闭); 只影响之后的工作区工具调用。 */
     suspend fun setRetrievalEnabled(id: String, enabled: Boolean) {
         dao.setRetrievalEnabled(id, enabled, System.currentTimeMillis())
@@ -445,7 +450,12 @@ class WorkspaceRepository(
             val settings = workspace.sshSettings() ?: error("SSH workspace config is missing: ${workspace.id}")
             SshWorkspaceBackend(sshPool, workspace.id, settings.toConnectionConfig())
         } else {
-            manager.backend(workspace.root, workspace.shellCompatibilityMode, workspace.extraBindMounts())
+            manager.backend(
+                root = workspace.root,
+                shellCompatibilityMode = workspace.shellCompatibilityMode,
+                extraMounts = workspace.extraBindMounts(),
+                useChroot = workspace.chrootEnabled,
+            )
         }
 
     private fun SshWorkspaceSettings.toConnectionConfig() = SshConnectionConfig(

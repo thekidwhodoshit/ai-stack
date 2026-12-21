@@ -69,6 +69,35 @@ class ChrootShellRunnerTest {
             fallback = fallback,
             suCandidates = emptyList(),
         )
+        val context = context(useChroot = true)
+        val terminal = WorkspaceTerminalContext(
+            filesDir = tmp.newFolder("files"),
+            linuxDir = tmp.newFolder("linux"),
+            tempDir = tmp.newFolder("tmp"),
+            useChroot = true,
+        )
+
+        val result = runner.execute(context)
+        val background = runner.startBackground(context, "bg")
+        val launch = runner.terminalLaunch(terminal)
+
+        assertEquals("fallback", result.stdout)
+        assertEquals(1, fallback.executeCalls)
+        assertEquals(1, fallback.backgroundCalls)
+        assertEquals(1, fallback.terminalCalls)
+        assertEquals("bg", background.logPath)
+        assertEquals("launch", launch?.executable)
+    }
+
+    @Test
+    fun `a workspace without the chroot opt-in never touches su`() {
+        val marker = File(tmp.root, "su-ran")
+        val su = fakeSu("touch '${marker.absolutePath}'\necho 0")
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = listOf(su.absolutePath),
+        )
         val context = context()
         val terminal = WorkspaceTerminalContext(
             filesDir = tmp.newFolder("files"),
@@ -86,6 +115,7 @@ class ChrootShellRunnerTest {
         assertEquals(1, fallback.terminalCalls)
         assertEquals("bg", background.logPath)
         assertEquals("launch", launch?.executable)
+        assertFalse(marker.exists())
     }
 
     @Test
@@ -154,7 +184,7 @@ class ChrootShellRunnerTest {
         return su
     }
 
-    private fun context(): WorkspaceShellContext {
+    private fun context(useChroot: Boolean = false): WorkspaceShellContext {
         val dir = tmp.newFolder("ws")
         return WorkspaceShellContext(
             root = "ws",
@@ -165,6 +195,7 @@ class ChrootShellRunnerTest {
             tempDir = dir,
             workingDir = dir,
             timeoutMillis = 1_000,
+            useChroot = useChroot,
         )
     }
 

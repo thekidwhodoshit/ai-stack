@@ -751,6 +751,16 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   the process cannot start. Background commands and the terminal stay on PRoot until slice
   3; a timeout kills only the `su` process (children may finish on their own and the next
   call cleans the mounts).
+**Opt-in (2026-12-21, operator).** The chroot runner is opt-in per workspace: the workspace's
+Basic page gains a "Chroot runner (experimental)" switch (next to Compatibility mode, inside
+the rootfs card) that is only shown while Developer mode is on (`Settings.developerMode`,
+`WorkspaceDetailPage.kt`). `WorkspaceEntity.chrootEnabled` (column `chroot_enabled`, default
+0, hand-written `Migration_38_39`) is the only gate: until it is on, `execute`,
+`startBackground` and `terminalLaunch` all delegate to the PRoot runner without probing su
+(`WorkspaceShellContext.useChroot` / `WorkspaceTerminalContext.useChroot`). The Rootfs install
+button stays: the chroot rootfs is seeded from the PRoot rootfs and PRoot is the fallback.
+Turning developer mode off only hides the switch; the stored flag keeps governing execution.
+
 - Logs: `chroot: root available (<su>)` / `chroot: unavailable (<reason>)`,
   `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`,
   `chroot: workspace l2s repair …`.

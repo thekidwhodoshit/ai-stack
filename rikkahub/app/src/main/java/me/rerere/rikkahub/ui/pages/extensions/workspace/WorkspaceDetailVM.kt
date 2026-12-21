@@ -331,6 +331,21 @@ class WorkspaceDetailVM(
         }
     }
 
+    /** 该工作区的 chroot 执行开关 (默认关闭); 只影响之后的命令、后台命令和新开的终端。 */
+    fun setChrootEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setChrootEnabled(id, enabled)
+                val workspace = repository.getById(id)
+                _state.update { it.copy(workspace = workspace) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _settingsError.value = error.message.orEmpty()
+            }
+        }
+    }
+
     /** 每个工作区的检索预步骤开关 (默认关闭); 只影响之后的工作区工具调用。 */
     fun setRetrievalEnabled(enabled: Boolean) {
         viewModelScope.launch {

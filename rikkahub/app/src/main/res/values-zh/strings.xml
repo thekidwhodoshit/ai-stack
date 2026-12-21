@@ -2059,4 +2059,6 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）会从 Hugging Face（litert-community，Apache-2.0）下载一次，并在本地 NPU 上运行。</string>
   <string name="workspace_detail_retrieval_local_downloading">下载中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">下载失败：%1$s</string>
+  <string name="workspace_detail_chroot">Chroot 执行（实验性）</string>
+  <string name="workspace_detail_chroot_desc">该工作区的命令、后台命令和终端改在 chroot 沙箱里以普通用户身份运行，不再走 PRoot。需要 root（KernelSU）和已安装的 Rootfs——chroot 的 rootfs 从 PRoot 的 rootfs 复制而来，所以 Rootfs 要保持安装。没有 root 时回落到 PRoot。</string>
 </resources>

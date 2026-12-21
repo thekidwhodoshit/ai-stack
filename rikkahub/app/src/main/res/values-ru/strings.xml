@@ -2059,4 +2059,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 МБ) один раз загружается с Hugging Face (litert-community, Apache-2.0) и работает локально на NPU.</string>
   <string name="workspace_detail_retrieval_local_downloading">Загрузка… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Ошибка загрузки: %1$s</string>
+  <string name="workspace_detail_chroot">Chroot-запуск (экспериментально)</string>
+  <string name="workspace_detail_chroot_desc">Команды, фоновые команды и терминал этого рабочего пространства выполняются не через PRoot, а в chroot-тюрьме от имени обычного пользователя. Нужен root (KernelSU) и установленный Rootfs — chroot-rootfs копируется из PRoot-rootfs, поэтому Rootfs должен оставаться установленным. Без root используется PRoot.</string>
 </resources>

@@ -226,6 +226,7 @@ class WorkspaceTerminalSessionManager internal constructor(
                 root = workspace.root,
                 shellCompatibilityMode = workspace.shellCompatibilityMode,
                 extraMounts = workspace.extraBindMounts(),
+                useChroot = workspace.chrootEnabled,
             )?.toTransport()
                 ?: error("Interactive terminal is not supported")
         }

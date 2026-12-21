@@ -2059,4 +2059,6 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）を Hugging Face（litert-community、Apache-2.0）から一度取得し、NPU 上でローカルに実行します。</string>
   <string name="workspace_detail_retrieval_local_downloading">ダウンロード中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">ダウンロードに失敗しました: %1$s</string>
+  <string name="workspace_detail_chroot">Chroot 実行（実験的）</string>
+  <string name="workspace_detail_chroot_desc">このワークスペースのコマンド、バックグラウンドコマンド、ターミナルを PRoot ではなく chroot ジェイル内で一般ユーザーとして実行します。root（KernelSU）とインストール済みの Rootfs が必要です。chroot の rootfs は PRoot の rootfs から作られるため、Rootfs はインストールしたままにしてください。root がない場合は PRoot にフォールバックします。</string>
 </resources>

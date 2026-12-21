@@ -2057,4 +2057,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) จะถูกดึงครั้งเดียวจาก Hugging Face (litert-community, Apache-2.0) และทำงานในเครื่องบน NPU</string>
   <string name="workspace_detail_retrieval_local_downloading">กำลังดาวน์โหลด… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">ดาวน์โหลดล้มเหลว: %1$s</string>
+  <string name="workspace_detail_chroot">การรันแบบ Chroot (ทดลอง)</string>
+  <string name="workspace_detail_chroot_desc">รันคำสั่ง คำสั่งเบื้องหลัง และเทอร์มินัลของเวิร์กสเปซนี้ในคุก chroot ในฐานะผู้ใช้ทั่วไปแทน PRoot ต้องมี root (KernelSU) และ Rootfs ที่ติดตั้งแล้ว — rootfs ของ chroot คัดลอกจาก rootfs ของ PRoot จึงต้องคง Rootfs ไว้ หากไม่มี root จะกลับไปใช้ PRoot</string>
 </resources>
