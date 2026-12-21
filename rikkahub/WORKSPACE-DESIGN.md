@@ -693,6 +693,36 @@ backend.
 without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespace, mounts).
 3. File access for the LINUX area + terminal launch through the launcher. 4. This doc.
 
+**Status (2026-12-21).** Slice 1 is in source (unbuilt):
+`workspace/src/main/java/me/rerere/workspace/ChrootShellRunner.kt`, wired ahead of
+`ProotShellRunner` in `RepositoryModule`. `availability()` probes once per process:
+`/data/local/linux/root` must be a usable rootfs (`bin/sh`), then the first existing su
+candidate (`/system/bin/su`, `/data/adb/ksu/bin/su`) is asked `id -u` with a 2 s timeout
+(fixed probe command, never AI input). The su probe only runs when the rootfs directory
+exists — that directory is only on a device where root seeded it, so a stock device never
+invokes `su` and never gets a root-manager prompt. Every call still delegates to the PRoot
+fallback; a rooted device behaves exactly as today until slice 2 lands. Unit tests in
+`workspace/src/test/.../ChrootShellRunnerTest.kt`.
+
+**Device findings (operator, 2026-12-21) that revise the plan above:**
+
+- Ownership option **A works**: `chroot --userspec=10408:10408` creates files as
+  10408:10408 with `u:object_r:app_data_file:s0` (no MCS categories) and the app's own shell
+  (`u:r:untrusted_app:s0:…`) read/wrote/deleted them — no `chcon` needed.
+- A plain **directory rootfs** at `/data/local/linux/root` works; the ext4 loop image mount
+  failed EIO on this device, so `/data/local/linux/rootfs.img` is not usable as tested.
+- **`unshare -m` leaks mounts** on this device (shared propagation; toybox `mount` has no
+  `--make-rprivate`), so the private-namespace wrapper above is not usable as written. The
+  feasibility run used `su --mount-master` + the directory rootfs — that is the shape slice 2
+  should implement; mounts there are global, so the mount list and the root-owned 0700
+  `/data/local/linux` are the boundary.
+- Timing in chroot: `rg -l` over the repo 65 ms vs PRoot 699 ms; spawn+exit 22 ms (`git
+  status` errored `bad object HEAD` on the copy — the PRoot rootfs's `.l2s.*` absolute
+  hardlink symlinks dangle in a copy; seed with `cp -aL` or reinstall).
+- Still needed from the device before slice 2: KernelSU root granted to `dev.aistack`,
+  which su path exists (`/system/bin/su` vs `/data/adb/ksu/bin/su`), and whether
+  `/data/local/linux/root/usr/bin/setpriv` exists.
+
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
 and the workspace shares the app's netns, so a server on 127.0.0.1 in the workspace can be

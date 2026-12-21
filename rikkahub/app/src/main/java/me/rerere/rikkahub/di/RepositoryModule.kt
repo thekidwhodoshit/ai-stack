@@ -15,6 +15,7 @@ import me.rerere.rikkahub.data.repository.TranslationHistoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.data.sync.importer.DeepSeekMigrator
+import me.rerere.workspace.ChrootShellRunner
 import me.rerere.workspace.ProotShellRunner
 import me.rerere.workspace.RootfsInstaller
 import me.rerere.workspace.WorkspaceBindMount
@@ -61,8 +62,12 @@ val repositoryModule = module {
         val context: Context = get()
         WorkspaceManager(
             baseDir = File(context.filesDir, "workspaces"),
-            shellRunner = ProotShellRunner(
-                nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir),
+            // Slice 1 of the chroot runner: probes root + the seeded rootfs, but still runs
+            // everything through the PRoot fallback until the bootstrap slice lands.
+            shellRunner = ChrootShellRunner(
+                fallback = ProotShellRunner(
+                    nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir),
+                ),
             ),
             // 同一份挂载表同时用于 PRoot 的 -b 参数 (命令执行与终端)、文件工具的路径解析和写入审批, 避免多处漂移
             bindMounts = listOf(
