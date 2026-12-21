@@ -207,6 +207,8 @@ internal object WorkspaceRetrieval {
         // The folder the workspace chose to embed/search ("" = all of /workspace; a folder that
         // has since been deleted falls back to /workspace).
         val root = WorkspaceVector.resolveRetrievalRoot(workspaceRepository, workspaceId, retrievalDir)
+        // This call is about to use the index / engine: keep them warm for the turn.
+        WorkspaceVector.touchTurnHold(workspaceId)
         val rootPrefix = if (root.isEmpty()) "" else "$root/"
         val matches: List<Match> = if (terms.isEmpty()) {
             emptyList()
@@ -820,6 +822,10 @@ internal object WorkspaceRetrieval {
      * Terms are `[a-z0-9_]+` only, so single quotes are safe. Both branches run from the default
      * cwd — the workspace's file area — and cap output lines. Up to [MAX_MATCHES_PER_FILE]
      * matches are returned per file so the Kotlin side can pick the best [MAX_LINES_PER_FILE].
+     *
+     * The per-term `rg -l` file counts run in parallel background subshells and are collected
+     * from `/tmp` after `wait`, so the DF pass costs one scan's wall time instead of one scan
+     * per term (operator, 2026-12-21).
      */
     private fun searchScript(terms: List<String>): String {
         val loopTerms = terms.joinToString(" ") { "'$it'" }
@@ -827,13 +833,22 @@ internal object WorkspaceRetrieval {
         val globs = "-g '!.git' -g '!node_modules' -g '!*.lock' -g '!.ssh' -g '!.env*'"
         return listOf(
             "if command -v rg >/dev/null 2>&1; then",
+            "i=0",
+            "for t in $loopTerms; do",
+            "( rg -l -S -F --max-filesize 512K --max-depth 6 $globs -e \"\$t\" . 2>/dev/null | wc -l > \"/tmp/rikkahub-df-\$\$-\$i\" ) &",
+            "i=\$((i+1))",
+            "done",
+            "wait",
+            "i=0",
             "set --",
             "for t in $loopTerms; do",
-            "n=\$(rg -l -S -F --max-filesize 512K --max-depth 6 $globs -e \"\$t\" . 2>/dev/null | wc -l)",
+            "n=\$(cat \"/tmp/rikkahub-df-\$\$-\$i\" 2>/dev/null || echo 99)",
+            "rm -f \"/tmp/rikkahub-df-\$\$-\$i\"",
             "if [ \"\$n\" -le $MAX_TERM_FILES ]; then",
             "set -- \"\$@\" -e \"\$t\"",
             "printf '#DF %s %s\\n' \"\$t\" \"\$n\"",
             "fi",
+            "i=\$((i+1))",
             "done",
             "[ \$# -eq 0 ] && exit 0",
             "printf '\\001\\n'",

@@ -23,6 +23,7 @@ import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.providers.litert.LitertLocalProvider
 import me.rerere.common.android.Log
+import me.rerere.rikkahub.data.datastore.LITERT_EMBEDDING_MODEL_ID
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findModelById
@@ -164,13 +165,107 @@ internal object WorkspaceVector {
         }.getOrNull()
     }
 
+    private class IndexEntry(val index: LoadedIndex, @Volatile var lastUsedAt: Long)
+
+    private val indexCache = ConcurrentHashMap<String, IndexEntry>()
+    private val indexScopes = ConcurrentHashMap<String, Int>()
+    private const val INDEX_IDLE_TTL_MS = 60_000L
+
     /**
      * Loads the workspace's current index (app-side), or null when there is none / it is unreadable.
-     * Not cached: the vectors only live for the call that reads them (a pre-step or a build) and
-     * are gone when it returns — operator, 2026-12-20: nothing big stays in RAM when unused.
+     *
+     * Kept in memory while a turn holds it ([beginTurnHold]/[endTurnHold]) or for
+     * [INDEX_IDLE_TTL_MS] after the last read: an all-files 256-dim index is ~50 MB and re-reading
+     * it from disk on every tool call was the biggest per-call cost (operator, 2026-12-21).
+     * Released the moment the last turn on the workspace ends (ref-counted across conversations)
+     * or after the idle TTL — nothing big stays in RAM when unused (operator, 2026-12-20).
      */
-    fun loadedIndex(workspaceId: String): LoadedIndex? =
-        runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
+    fun loadedIndex(workspaceId: String): LoadedIndex? {
+        val now = System.currentTimeMillis()
+        indexCache[workspaceId]?.let { entry ->
+            if ((indexScopes[workspaceId] ?: 0) > 0 || now - entry.lastUsedAt < INDEX_IDLE_TTL_MS) {
+                entry.lastUsedAt = now
+                return entry.index
+            }
+            if (indexCache.remove(workspaceId, entry)) {
+                Log.i(TAG, "index: dropped idle index ($workspaceId)")
+            }
+        }
+        val index = runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
+        if (index != null) indexCache[workspaceId] = IndexEntry(index, now)
+        return index
+    }
+
+    /** Starts a turn's hold on [workspaceId]: the loaded index stays in RAM and the LiteRT engine stays warm. */
+    fun beginTurnHold(workspaceId: String) {
+        indexScopes.merge(workspaceId, 1) { a, b -> a + b }
+        touchTurnHold(workspaceId)
+    }
+
+    /** Ends the hold; when no turn is left on [workspaceId] the index and engine are released right away. */
+    fun endTurnHold(workspaceId: String) {
+        val left = indexScopes.compute(workspaceId) { _, count ->
+            val next = (count ?: 0) - 1
+            if (next <= 0) null else next
+        } ?: 0
+        if (left <= 0) {
+            if (indexCache.remove(workspaceId) != null) {
+                Log.i(TAG, "index: released from RAM ($workspaceId)")
+            }
+            heldEngines.remove(workspaceId)?.let { held ->
+                held.provider.releaseEngine()
+                Log.i(TAG, "engine: released at turn end ($workspaceId)")
+            }
+        }
+    }
+
+    private class HeldEngine(val provider: LitertLocalProvider, @Volatile var lastUsedAt: Long)
+
+    private val heldEngines = ConcurrentHashMap<String, HeldEngine>()
+    private const val ENGINE_KEEP_WARM_MS = 120_000L
+    private const val ENGINE_SWEEP_MS = 30_000L
+
+    @Volatile
+    private var engineSweeperStarted = false
+
+    /**
+     * Marks [workspaceId] as in use: refreshes the cached index's timestamp and keeps the LiteRT
+     * engine open for the rest of the turn (plus [ENGINE_KEEP_WARM_MS] of quiet — loading the
+     * model on the NPU costs seconds, so a turn's embeds should not pay it more than once).
+     */
+    fun touchTurnHold(workspaceId: String) {
+        val now = System.currentTimeMillis()
+        indexCache[workspaceId]?.let { it.lastUsedAt = now }
+        val held = heldEngines[workspaceId]
+        if (held != null) {
+            held.lastUsedAt = now
+            return
+        }
+        val provider = litertProviderFor(LITERT_EMBEDDING_MODEL_ID.toString()) ?: return
+        heldEngines[workspaceId] = HeldEngine(provider, now)
+        provider.holdEngine()
+        startEngineSweeper()
+    }
+
+    /** Releases the LiteRT engine of a workspace that has been quiet for [ENGINE_KEEP_WARM_MS]. */
+    private fun startEngineSweeper() {
+        synchronized(this) {
+            if (engineSweeperStarted) return
+            engineSweeperStarted = true
+        }
+        scope.launch {
+            while (true) {
+                delay(ENGINE_SWEEP_MS)
+                val now = System.currentTimeMillis()
+                for ((id, held) in heldEngines) {
+                    if (now - held.lastUsedAt >= ENGINE_KEEP_WARM_MS && heldEngines.remove(id, held)) {
+                        held.provider.releaseEngine()
+                        Log.i(TAG, "engine: released after idle ($id)")
+                    }
+                }
+            }
+        }
+    }
 
     private fun saveIndex(context: Context, workspaceId: String, manifest: VectorManifest, vectors: FloatArray) {
         val root = vectorRoot(context)
@@ -192,6 +287,8 @@ internal object WorkspaceVector {
             staging.deleteRecursively()
         }
         old.deleteRecursively()
+        // The freshly saved index is the one the next pre-step will load: keep it in the cache.
+        indexCache[workspaceId] = IndexEntry(LoadedIndex(manifest, vectors), System.currentTimeMillis())
     }
 
     /** Drops the workspace's index (workspace deleted or its embedding model changed). */
@@ -202,6 +299,7 @@ internal object WorkspaceVector {
         File(root, "$workspaceId.tmp").deleteRecursively()
         File(root, "$workspaceId.old").deleteRecursively()
         File(root, "$workspaceId.build").deleteRecursively()
+        indexCache.remove(workspaceId)
         jobs[workspaceId]?.cancel()
         jobs.remove(workspaceId)
     }

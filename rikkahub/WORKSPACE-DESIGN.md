@@ -726,3 +726,20 @@ root so an index built for another folder is incompatible and rebuilds, and list
 stay workspace-relative (`<root>/...`) so keyword lines, semantic ranges and `read_file`
 pointers all speak the same path space. `WorkspaceVector.listFiles` and the keyword search
 script run with `cwd = root`; the listing cache is keyed `workspaceId|root`.
+
+## Retrieval performance pass (2026-12-21)
+
+- **The loaded index stays in memory for the turn, not per call.** `WorkspaceVector.loadedIndex`
+  used to re-read `vectors.bin` (~50 MB at 256 dims / ~50k chunks) on every workspace tool call;
+  it is now cached: refreshed by every pre-step (`touchTurnHold`), held for the whole turn by
+  `ChatService.runTurn` (`beginTurnHold` / `endTurnHold` on the assistant's granted workspaces,
+  ref-counted across conversations — released when the last turn ends; an unheld entry is
+  dropped after a 60 s idle TTL), seeded by `saveIndex` so a finished build is warm at once and
+  dropped by `deleteIndex`.
+- **The LiteRT engine is held for the turn** (`touchTurnHold` → `holdEngine` on the embedded
+  model provider, released at `endTurnHold`; a 30 s sweeper releases a hold that has been quiet
+  for 2 min) — the first semantic query of a turn no longer pays the NPU model load again.
+- **The keyword DF pass runs in parallel**: the per-term `rg -l | wc -l` counts are background
+  subshells writing `/tmp/rikkahub-df-$$-$i`, collected after `wait` — one scan's wall time
+  instead of one scan per term; the `#DF term n` output is unchanged (sh -n + a functional test
+  with rg pass).

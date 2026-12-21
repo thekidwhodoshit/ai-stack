@@ -54,6 +54,7 @@ import me.rerere.rikkahub.data.ai.TranslationHandler
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.prompts.buildCompressPrompt
 import me.rerere.rikkahub.data.ai.tools.InvalidMcpServerNamesException
+import me.rerere.rikkahub.data.ai.tools.WorkspaceVector
 import me.rerere.rikkahub.data.ai.tools.shouldUseExternalWebSearch
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.getAssistantById
@@ -755,6 +756,12 @@ class ChatService(
             }
             warnIfToolsUnavailable(turn, conversationId)
 
+            // 这一轮的检索会反复用到向量索引和 LiteRT 引擎：轮次期间把它们留在内存里，结束后释放
+            val heldWorkspaces = turn.assistant.workspaceIds
+                .ifEmpty { listOfNotNull(turn.assistant.workspaceId) }
+                .map { it.toString() }
+            heldWorkspaces.forEach { WorkspaceVector.beginTurnHold(it) }
+
             var finishReason: AgentFinishReason? = null
             // 上一段是压缩后新开的；摘要加系统提示词本身就超过阈值时再压也没用，这一轮不再压缩
             var afterCompression = false
@@ -862,6 +869,7 @@ class ChatService(
                     session.replyMessageId.value = target.continuedMessageId
                 }
             } finally {
+                heldWorkspaces.forEach { WorkspaceVector.endTurnHold(it) }
                 withContext(NonCancellable) {
                     session.processingStatus.value = null
                     // 可能被取消了，或者意外结束，兜底保存
