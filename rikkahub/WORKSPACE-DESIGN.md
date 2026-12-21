@@ -376,6 +376,22 @@ backs off by battery temperature (`buildBatchPauseMs`: 1 s normally, 8 s at ≥4
 ≥43 °C, from the sticky `ACTION_BATTERY_CHANGED` `EXTRA_TEMPERATURE`) so the phone can stay in
 a pocket while it works.)*
 
+*(RESUMABLE FULL BUILD 2026-12-21 (operator: the first all-files build kept dying with the
+app): the full build now persists progress in `filesDir/vector/<ws>.build/` as it goes —
+`meta.json` (model, chunk params, dimensions, embedded row count, and a SHA-256 fingerprint
+of the chunk plan: path + line range + preview of every chunk in order) and `vectors.part`
+(raw little-endian float32, chunk-major, one 32-chunk batch appended after each `embedTexts`)
+— so the next build with the same model, chunk params and chunk plan resumes at the last
+complete chunk instead of re-embedding the workspace: `build: resuming at K/N chunks,
+dims=D`, then the usual `build: indexed … dims=256 in … ms` and the partial dir is deleted.
+A kill can leave a torn last batch; the row count is derived from the vectors file's length
+and the tail is truncated off (the meta row count is only a breadcrumb). A different model,
+chunk params or a changed chunk plan wipes the partial and starts over from chunk 0; the
+partial dir sits beside the index, so `deleteIndex` (workspace deleted, model changed)
+removes it too and the pre-step never reads it. The LiteRT engine is held once across the
+whole batch loop (not per batch). The full build and `embedAll` (incremental/inline) share
+the same 32-chunk batches and temperature pacing.)*
+
 *(TUNED 2026-12-19, operator: semantic finds the right files better than term match — `SEMANTIC_SLOTS`
 2→3, `DISPLACE_MARGIN` 0.08→0.04 (a semantic hit now pushes out a 1-term keyword file from 0.49
 up), `MAX_CHUNKS` 3,000→6,000 (a3d9b47b had only 580 of its 4,216 listed files inside the 3,000
