@@ -618,3 +618,71 @@ Diagnostics. Change: `computeEmbeddingBatch` — one native call per 32-input ba
 groups text-only requests into the bundle's batched signatures), with the per-item trim path as
 the overflow fallback; logs cut to the engine line + one `embedding: trimmed K/N inputs`
 summary per call.)*
+
+## The chroot runner — root for the jail, never for the agent (planned 2026-12-21)
+
+**The goal.** PRoot is ptrace-based: every syscall takes a trap. On the S23+ (SM-S916B,
+5.15.197, temporary root kept on S916BXXUAGZIF via DirtyFrag) the same rootfs can run as an
+ext4 loop image under `/data/local/linux/rootfs.img` (outside the app's private dir, so
+app upgrades keep it), mounted in a private mount namespace and entered with `chroot` —
+native speed. Root is used by a fixed launcher for one instant (mount, drop, lock); the
+agent shell never sees uid 0.
+
+**Where it plugs in.** `WorkspaceShellRunner` (`workspace/src/main/java/me/rerere/workspace/
+WorkspaceShellRunner.kt`: `execute` / `startBackground` / `terminalLaunch`) has
+`ProotShellRunner` today; the chroot runner is a sibling (`ChrootShellRunner`) used when
+root + the image are present, falling back to PRoot when they are not.
+`LocalWorkspaceBackend` keeps the same interface.
+
+**The wrapper.** `su` runs one fixed, root-owned 0700 script outside the workspace
+(`/data/local/tmp/…`); the command travels on stdin as data — never `su -c "<AI string>"`.
+Inside: `unshare -m`, loop-mount the image `nosuid,nodev,exec,noatime`, minimal tmpfs `/dev`
+(null/zero/urandom + pts), no `/data` / `/sdcard` / `/system` / `/dev/block`, then
+`setpriv --reuid --regid --clear-groups --inh-caps=-all --ambient-caps=-all
+--bounding-set=-all --no-new-privs --reset-env` and `exec /bin/sh -c "$cmd"`. No su/sudo
+inside the image. `id -Z` inside the jail is `u:r:su:s0` (the uid drop does not change the
+SELinux domain) — SELinux is not the boundary, the mount list is.
+
+**Network:** off by default — no gid 3003 (aid_inet) / 3004 (aid_net_raw); the
+paranoid-network check reads the process groups. Network runs get an allowlisted route or
+go to the homelab.
+
+**Ownership, A vs B — gated on one device check.**
+- A: chroot drops to the app UID (10408:10408 on the S23+; its workspace dirs are
+  `u:object_r:app_data_file:s0:c152,c257,c512,c768`) and `/workspace` is the app's own
+  `filesDir/workspaces/<root>/files` bind-mounted in — the app keeps `localFiles=true`
+  (file browser, SAF provider, FileProvider sharing unchanged); the LINUX area has no host
+  path and goes through the runner.
+- B: a dedicated unprivileged uid inside the image owns everything; `sshd`/HTTP on
+  127.0.0.1 and the app's existing SSH backend (`localFiles=false`, as SSH today).
+- The gate: a file created by `su → chroot --userspec=10408:10408` in the app's dir must
+  carry the app's MCS categories. The first device attempt failed on the chroot binary
+  (busybox `chroot` has no `--userspec`; use Termux GNU coreutils or `setpriv` inside).
+  Not yet answered.
+
+**Decisions (operator, 2026-12-21).** The deploy key stays in the jail (the workspace home
+as today — the SSH/gh credentials are not moved out). The per-call cost of
+`su + unshare -m + binds + setpriv + sh` per `workspace_shell` call is unknown — measure it
+once the wrapper runs (`time true` through the wrapper vs PRoot); if it matters, the
+daemon design (B: one long-lived process holding the namespace, app talks over 127.0.0.1
+via the SSH backend) is the answer.
+
+**The ceiling.** Keeping temp root means the 5.15.197 kernel stays unpatched (DirtyFrag /
+Copy Fail), so the jail bounds LLM mistakes, `rm -rf`, and casual app-data reads, not
+hostile code. Untrusted repos / MCP servers go to the homelab over the existing SSH
+backend.
+
+**Slices.** 1. `ChrootShellRunner` skeleton + root/image detection + fallback (no change
+without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespace, mounts).
+3. File access for the LINUX area + terminal launch through the launcher. 4. This doc.
+
+**Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
+in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
+and the workspace shares the app's netns, so a server on 127.0.0.1 in the workspace can be
+added as an MCP server. Sandboxes: the workspace is the sandbox; heavy compute = homelab
+over SSH. Constrained decoding: no local generation (llama.cpp removed 2026-12-20, LiteRT
+embeddings only) — n/a. SQL/graph/memory servers (Graphiti, Cognee, Letta, Mem0): Linux
+servers in the workspace on 127.0.0.1 → MCP. CAG: no local KV cache; provider prompt
+caching + prefix stability is the analog. LSP: language servers + agent-lsp in the
+workspace → MCP. Browser: Playwright MCP in the workspace. Prompt eval / fine-tuning:
+homelab tooling, not app features.
