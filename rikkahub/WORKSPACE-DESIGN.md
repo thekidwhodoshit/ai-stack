@@ -703,3 +703,26 @@ servers in the workspace on 127.0.0.1 → MCP. CAG: no local KV cache; provider 
 caching + prefix stability is the analog. LSP: language servers + agent-lsp in the
 workspace → MCP. Browser: Playwright MCP in the workspace. Prompt eval / fine-tuning:
 homelab tooling, not app features.
+
+## Retrieval directory — narrow the corpus to a folder inside /workspace (2026-12-21, operator)
+
+The workspace Retrieval card gains a **Directory** row: the retrieval pre-step and the vector
+index can be scoped to one folder inside `/workspace` (e.g. `ai-stack/rikkahub`), typed or
+chosen in a dialog that browses only `/workspace`. Empty / `/workspace` = the whole file area
+(the default; `WorkspaceEntity.retrievalDir` is null). `WorkspaceRetrievalDir.normalize`
+rejects `/` and any path outside `/workspace` or with `..` segments, so the filter can never
+leave the file area; the dialog checks `test -d './<dir>'` and disables Save on a missing
+folder (`Not a folder inside /workspace` / `Folder does not exist`). Saving runs the same
+check in `WorkspaceDetailVM.setRetrievalDir` (stores null for the default) and discards the
+index (`WorkspaceRepository.setRetrievalDir` → `WorkspaceVector.deleteIndex`) because the
+index is over the directory.
+
+At use time the configured dir is re-checked once per 30 s
+(`WorkspaceVector.resolveRetrievalRoot`, `test -d` cached per workspace+dir): if the folder was
+deleted after it was chosen the pre-step and the build fall back to `/workspace` — no error,
+just a Diagnostics line `retrieval dir <dir> is gone; using /workspace`. `retrieval_dir` is
+column 38 (`Migration_37_38`, hand-written like 36→37); `VectorManifest.rootDir` records the
+root so an index built for another folder is incompatible and rebuilds, and listings/paths
+stay workspace-relative (`<root>/...`) so keyword lines, semantic ranges and `read_file`
+pointers all speak the same path space. `WorkspaceVector.listFiles` and the keyword search
+script run with `cwd = root`; the listing cache is keyed `workspaceId|root`.

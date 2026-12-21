@@ -28,11 +28,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -112,6 +114,7 @@ import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.Wrench01
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.ai.tools.WorkspaceFileWriteToolNames
+import me.rerere.rikkahub.data.ai.tools.WorkspaceRetrievalDir
 import me.rerere.rikkahub.data.ai.tools.resolveWorkspaceToolApproval
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.model.WorkspaceStorageMount
@@ -263,6 +266,8 @@ fun WorkspaceDetailPage(id: String) {
                         onToolApprovalChange = vm::setToolApproval,
                         onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
                         onRetrievalEnabledChange = vm::setRetrievalEnabled,
+                        onRetrievalDirChange = vm::setRetrievalDir,
+                        checkRetrievalDir = vm::checkRetrievalDir,
                         localModelDownloaded = state.localModelDownloaded,
                         localModelDownloading = state.localModelDownloading,
                         localModelProgress = state.localModelProgress,
@@ -431,6 +436,8 @@ private fun WorkspaceBasicPage(
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
     onRetrievalEnabledChange: (Boolean) -> Unit,
+    onRetrievalDirChange: (String) -> Unit,
+    checkRetrievalDir: suspend (String) -> RetrievalDirCheck,
     localModelDownloaded: Boolean,
     localModelDownloading: Boolean,
     localModelProgress: Float,
@@ -452,6 +459,7 @@ private fun WorkspaceBasicPage(
     }
     // 本机的嵌入模型是内置的那一个 (EmbeddingGemma 2 270m)：打开检索时还没下载就先问用户
     var showLocalModelDialog by remember { mutableStateOf(false) }
+    var showDirDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -594,6 +602,12 @@ private fun WorkspaceBasicPage(
                         supportingContent = { Text(LITERT_EMBEDDING_MODEL.displayName) },
                     )
                 }
+                item(
+                    onClick = { showDirDialog = true },
+                    leadingContent = { CardGroupIcon(HugeIcons.Folder01) },
+                    headlineContent = { Text(stringResource(R.string.workspace_detail_retrieval_dir)) },
+                    supportingContent = { Text(WorkspaceRetrievalDir.display(workspace?.retrievalDir)) },
+                )
             }
         }
 
@@ -627,6 +641,116 @@ private fun WorkspaceBasicPage(
             },
         )
     }
+
+    if (showDirDialog) {
+        RetrievalDirDialog(
+            initialDir = workspace?.retrievalDir,
+            checkRetrievalDir = checkRetrievalDir,
+            onDismiss = { showDirDialog = false },
+            onSave = { dir ->
+                showDirDialog = false
+                onRetrievalDirChange(dir)
+            },
+        )
+    }
+}
+
+@Composable
+private fun RetrievalDirDialog(
+    initialDir: String?,
+    checkRetrievalDir: suspend (String) -> RetrievalDirCheck,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var input by remember { mutableStateOf(initialDir.orEmpty()) }
+    var normalized by remember { mutableStateOf<String?>(WorkspaceRetrievalDir.normalize(initialDir)) }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
+    var subdirs by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(input) {
+        delay(150)
+        val dir = WorkspaceRetrievalDir.normalize(input)
+        normalized = dir
+        if (dir == null) {
+            errorRes = R.string.workspace_detail_retrieval_dir_invalid
+            subdirs = emptyList()
+            return@LaunchedEffect
+        }
+        val check = checkRetrievalDir(dir)
+        if (!check.exists) {
+            errorRes = R.string.workspace_detail_retrieval_dir_missing
+            subdirs = emptyList()
+        } else {
+            errorRes = null
+            subdirs = check.subdirs
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workspace_detail_retrieval_dir_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.workspace_detail_retrieval_dir)) },
+                    isError = errorRes != null,
+                )
+                errorRes?.let { res ->
+                    Text(
+                        text = stringResource(res),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (errorRes == null) {
+                    val current = normalized.orEmpty()
+                    Text(
+                        text = WorkspaceRetrievalDir.display(current),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
+                        if (current.isNotEmpty()) {
+                            item {
+                                TextButton(onClick = { input = current.substringBeforeLast('/', "") }) {
+                                    Text("..")
+                                }
+                            }
+                        }
+                        items(subdirs) { name ->
+                            val next = if (current.isEmpty()) name else "$current/$name"
+                            TextButton(
+                                onClick = { input = next },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(name)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { normalized?.let(onSave) },
+                enabled = normalized != null && errorRes == null,
+            ) {
+                Text(stringResource(R.string.common_save))
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { input = "" }) {
+                    Text(stringResource(R.string.workspace_detail_retrieval_dir_reset))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        },
+    )
 }
 
 @Composable

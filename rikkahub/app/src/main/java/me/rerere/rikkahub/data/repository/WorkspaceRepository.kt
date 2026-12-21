@@ -180,6 +180,13 @@ class WorkspaceRepository(
         if (previous != modelId) WorkspaceVector.deleteIndex(id)
     }
 
+    /** 检索与向量索引的根目录 (相对 /workspace 的路径); null = 整个 /workspace。换目录后旧索引作废。 */
+    suspend fun setRetrievalDir(id: String, dir: String?) {
+        val previous = dao.getById(id)?.retrievalDir
+        dao.setRetrievalDir(id, dir, System.currentTimeMillis())
+        if (previous != dir) WorkspaceVector.deleteIndex(id)
+    }
+
     /**
      * 保存共享存储挂载列表, 路径规范化后按路径去重; 只对下次执行的命令和新开的终端生效。
      * 新加入的路径必须是可访问的目录, 已保存的路径不再校验, 这样 SD 卡拔出后仍能删除或修改其他条目。

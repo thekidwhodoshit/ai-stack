@@ -116,6 +116,7 @@ suspend fun createWorkspaceTools(
                         latestUserMessage = message,
                         embeddingModelId = embeddingModelId,
                         excludePath = excludePath,
+                        retrievalDir = workspace.retrievalDir,
                     )
                 }.getOrNull()
             } else {

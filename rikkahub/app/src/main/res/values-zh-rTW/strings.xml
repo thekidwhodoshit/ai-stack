@@ -2043,6 +2043,11 @@
   <string name="workspace_detail_retrieval">工作區檢索</string>
   <string name="workspace_detail_retrieval_switch">每次工具呼叫前檢索</string>
   <string name="workspace_detail_retrieval_desc">每次呼叫工作區工具前，用使用者的話在該工作區的檔案裡做關鍵字檢索，並把相符的行附在工具結果前（關鍵字搜尋，PRoot 與 SSH 皆可用）</string>
+  <string name="workspace_detail_retrieval_dir">目錄</string>
+  <string name="workspace_detail_retrieval_dir_invalid">必須是 /workspace 內的資料夾</string>
+  <string name="workspace_detail_retrieval_dir_missing">資料夾不存在</string>
+  <string name="workspace_detail_retrieval_dir_reset">使用 /workspace</string>
+  <string name="workspace_detail_retrieval_dir_title">在 /workspace 裡選擇資料夾</string>
   <string name="workspace_detail_retrieval_embedding">嵌入模型</string>
   <string name="workspace_detail_retrieval_embedding_desc">語意檢索在本機 NPU 上以 EmbeddingGemma 2 270m 執行</string>
   <string name="workspace_detail_retrieval_local_missing">本機模型尚未下載</string>

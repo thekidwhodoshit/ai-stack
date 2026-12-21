@@ -164,6 +164,7 @@ internal object WorkspaceRetrieval {
         latestUserMessage: String?,
         embeddingModelId: String?,
         excludePath: String? = null,
+        retrievalDir: String? = null,
     ): String? {
         val argText = when (toolName) {
             "workspace_shell" -> args.stringValue("command").orEmpty()
@@ -203,13 +204,17 @@ internal object WorkspaceRetrieval {
         }
 
         val termDf = HashMap<String, Int>()
+        // The folder the workspace chose to embed/search ("" = all of /workspace; a folder that
+        // has since been deleted falls back to /workspace).
+        val root = WorkspaceVector.resolveRetrievalRoot(workspaceRepository, workspaceId, retrievalDir)
+        val rootPrefix = if (root.isEmpty()) "" else "$root/"
         val matches: List<Match> = if (terms.isEmpty()) {
             emptyList()
         } else {
             val result = workspaceRepository.executeCommand(
                 id = workspaceId,
                 command = searchScript(terms),
-                cwd = "",
+                cwd = root,
                 timeoutMillis = SEARCH_TIMEOUT_MS,
             )
             val lines = result.stdout.lines()
@@ -224,6 +229,7 @@ internal object WorkspaceRetrieval {
             matchLines
                 .asSequence()
                 .mapNotNull(::parseMatch)
+                .map { match -> if (rootPrefix.isEmpty()) match else Match(rootPrefix + match.path, match.line, match.text) }
                 .filterNot { excluded(it.path) }
                 .filterNot { exclude != null && it.path == exclude }
                 .toList()
@@ -231,7 +237,7 @@ internal object WorkspaceRetrieval {
 
         val semantic: SemanticResult? = if (embeddingModelId != null && budgetLeft > SEMANTIC_TURN_RESERVE) {
             runCatching {
-                semanticHits(state, workspaceId, workspaceRepository, embeddingModelId, latestUserMessage, argText, exclude)
+                semanticHits(state, workspaceId, workspaceRepository, embeddingModelId, latestUserMessage, argText, exclude, root)
             }.onFailure { error ->
                 Log.i(TAG, "semantic: skipped (${error.message}) ($workspaceId)")
             }.getOrNull()
@@ -486,13 +492,15 @@ internal object WorkspaceRetrieval {
     private suspend fun cachedListing(
         workspaceRepository: WorkspaceRepository,
         workspaceId: String,
+        root: String,
     ): List<WorkspaceVector.ListedFile>? {
         val now = System.currentTimeMillis()
-        listingCache[workspaceId]?.let { cached ->
+        val key = "$workspaceId|$root"
+        listingCache[key]?.let { cached ->
             if (now - cached.at < LISTING_TTL_MS) return cached.files
         }
-        val files = runCatching { WorkspaceVector.listFiles(workspaceRepository, workspaceId) }.getOrNull() ?: return null
-        listingCache[workspaceId] = CachedListing(files, now)
+        val files = runCatching { WorkspaceVector.listFiles(workspaceRepository, workspaceId, root) }.getOrNull() ?: return null
+        listingCache[key] = CachedListing(files, now)
         return files
     }
 
@@ -504,6 +512,7 @@ internal object WorkspaceRetrieval {
         latestUserMessage: String?,
         argText: String,
         excludePath: String?,
+        root: String,
     ): SemanticResult? {
         val queryText = semanticQueryText(latestUserMessage, argText)
         if (queryText.isBlank()) return null
@@ -521,21 +530,22 @@ internal object WorkspaceRetrieval {
             val manifest = initial.manifest
             val compatible = manifest.schemaVersion == WorkspaceVector.SCHEMA_VERSION &&
                 manifest.modelId == modelId &&
+                manifest.rootDir == root &&
                 manifest.chunkLines == WorkspaceVector.CHUNK_LINES &&
                 manifest.chunkOverlap == WorkspaceVector.CHUNK_OVERLAP &&
                 manifest.maxChunkChars == WorkspaceVector.MAX_CHUNK_CHARS
             if (!compatible) {
                 stats.append(" index=incompatible")
-                WorkspaceVector.requestBuild(workspaceRepository, workspaceId, modelId)
+                WorkspaceVector.requestBuild(workspaceRepository, workspaceId, modelId, root)
                 index = null
             }
         } else {
             stats.append(" index=missing")
-            WorkspaceVector.requestBuild(workspaceRepository, workspaceId, modelId)
+            WorkspaceVector.requestBuild(workspaceRepository, workspaceId, modelId, root)
         }
         val currentIndex = index
         if (currentIndex != null) {
-            val listing = cachedListing(workspaceRepository, workspaceId)
+            val listing = cachedListing(workspaceRepository, workspaceId, root)
             if (listing != null) {
                 val manifestFiles = currentIndex.manifest.files.associateBy { it.path }
                 val listedByPath = listing.associateBy { it.path }
@@ -562,11 +572,11 @@ internal object WorkspaceRetrieval {
                         stats.append(" inline=${changed.size + deleted.size}")
                     } else {
                         stale = (changed.map { it.path } + deleted).toSet()
-                        WorkspaceVector.requestBuild(workspaceRepository, workspaceId, modelId)
+                        WorkspaceVector.requestBuild(workspaceRepository, workspaceId, modelId, root)
                         stats.append(" stale=${stale.size}")
                     }
                     // The listing changed, so the cached one is no longer valid.
-                    listingCache.remove(workspaceId)
+                    listingCache.remove("$workspaceId|$root")
                 }
             }
         }

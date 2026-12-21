@@ -1258,6 +1258,11 @@
   <string name="workspace_detail_retrieval">Workspace Retrieval</string>
   <string name="workspace_detail_retrieval_switch">Retrieve before tool calls</string>
   <string name="workspace_detail_retrieval_desc">Before each workspace tool call, search this workspace\'s files for the user\'s words and add the matching lines to the tool result (keyword search, works over PRoot and SSH)</string>
+  <string name="workspace_detail_retrieval_dir">Directory</string>
+  <string name="workspace_detail_retrieval_dir_invalid">Not a folder inside /workspace</string>
+  <string name="workspace_detail_retrieval_dir_missing">Folder does not exist</string>
+  <string name="workspace_detail_retrieval_dir_reset">Use /workspace</string>
+  <string name="workspace_detail_retrieval_dir_title">Choose a folder in /workspace</string>
   <string name="workspace_detail_retrieval_embedding">Embedding model</string>
   <string name="workspace_detail_retrieval_embedding_desc">Semantic recall runs locally on the NPU with EmbeddingGemma 2 270m</string>
   <string name="workspace_detail_retrieval_local_missing">Local model not downloaded</string>

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.rerere.ai.provider.providers.litert.LitertModelStore
+import me.rerere.rikkahub.data.ai.tools.WorkspaceRetrievalDir
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.model.WorkspaceStorageMount
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
@@ -345,6 +346,49 @@ class WorkspaceDetailVM(
         }
     }
 
+    /** 检索与向量索引的根目录 (相对 /workspace 的路径); 空串 = 整个 /workspace。校验后保存，换目录旧索引作废。 */
+    fun setRetrievalDir(relative: String) {
+        viewModelScope.launch {
+            try {
+                val normalized = WorkspaceRetrievalDir.normalize(relative) ?: error("Invalid directory: $relative")
+                if (normalized.isNotEmpty() && !retrievalDirExists(normalized)) {
+                    error("Folder does not exist: /workspace/$normalized")
+                }
+                repository.setRetrievalDir(id, normalized.ifEmpty { null })
+                val workspace = repository.getById(id)
+                _state.update { it.copy(workspace = workspace) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _settingsError.value = error.message.orEmpty()
+            }
+        }
+    }
+
+    /** 检索目录对话框用：这个相对目录是否存在，以及它下面的子目录名（只列 /workspace 里面）。 */
+    suspend fun checkRetrievalDir(relative: String): RetrievalDirCheck {
+        if (relative.isEmpty()) return RetrievalDirCheck(true, listRetrievalDirs(relative))
+        val exists = retrievalDirExists(relative)
+        return RetrievalDirCheck(exists, if (exists) listRetrievalDirs(relative) else emptyList())
+    }
+
+    private suspend fun retrievalDirExists(relative: String): Boolean = runCatching {
+        repository.executeCommand(
+            id = id,
+            // dash/busybox test have no `--`; `./` keeps a leading dash from parsing as an option.
+            command = "test -d './${relative.replace("'", "'\\''")}'",
+            cwd = "",
+            timeoutMillis = 10_000L,
+        ).exitCode == 0
+    }.getOrDefault(false)
+
+    private suspend fun listRetrievalDirs(relative: String): List<String> = runCatching {
+        repository.listFiles(id, WorkspaceStorageArea.FILES, relative)
+            .filter { it.isDirectory }
+            .map { it.name }
+            .sorted()
+    }.getOrDefault(emptyList())
+
     fun setStorageMounts(mounts: List<WorkspaceStorageMount>) {
         viewModelScope.launch {
             try {
@@ -478,3 +522,9 @@ sealed interface WorkspaceTerminalEntry {
     data class Result(val result: WorkspaceCommandResult) : WorkspaceTerminalEntry
     data class Error(val message: String) : WorkspaceTerminalEntry
 }
+
+/** 检索目录选择对话框的一次检查结果：目录是否存在、它的子目录名（只列 /workspace 里面的）。 */
+data class RetrievalDirCheck(
+    val exists: Boolean,
+    val subdirs: List<String>,
+)

@@ -2043,6 +2043,11 @@
   <string name="workspace_detail_retrieval">Arbeitsbereichssuche</string>
   <string name="workspace_detail_retrieval_switch">Vor Tool-Aufrufen suchen</string>
   <string name="workspace_detail_retrieval_desc">Vor jedem Tool-Aufruf im Arbeitsbereich die Dateien dieses Arbeitsbereichs nach den Wörtern des Nutzers durchsuchen und die Trefferzeilen an das Tool-Ergebnis anhängen (Stichwortsuche, funktioniert über PRoot und SSH)</string>
+  <string name="workspace_detail_retrieval_dir">Verzeichnis</string>
+  <string name="workspace_detail_retrieval_dir_invalid">Kein Ordner innerhalb von /workspace</string>
+  <string name="workspace_detail_retrieval_dir_missing">Ordner existiert nicht</string>
+  <string name="workspace_detail_retrieval_dir_reset">/workspace verwenden</string>
+  <string name="workspace_detail_retrieval_dir_title">Ordner in /workspace wählen</string>
   <string name="workspace_detail_retrieval_embedding">Embedding-Modell</string>
   <string name="workspace_detail_retrieval_embedding_desc">Semantische Suche läuft lokal auf der NPU mit EmbeddingGemma 2 270m</string>
   <string name="workspace_detail_retrieval_local_missing">Lokales Modell nicht heruntergeladen</string>

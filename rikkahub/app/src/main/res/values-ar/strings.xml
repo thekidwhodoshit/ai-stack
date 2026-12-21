@@ -2043,6 +2043,11 @@
   <string name="workspace_detail_retrieval">البحث في مساحة العمل</string>
   <string name="workspace_detail_retrieval_switch">البحث قبل استدعاءات الأدوات</string>
   <string name="workspace_detail_retrieval_desc">قبل كل استدعاء لأداة في مساحة العمل، ابحث في ملفاتها بكلمات المستخدم وأضف الأسطر المطابقة إلى نتيجة الأداة (بحث بالكلمات المفتاحية، يعمل عبر PRoot وSSH)</string>
+  <string name="workspace_detail_retrieval_dir">الدليل</string>
+  <string name="workspace_detail_retrieval_dir_invalid">يجب أن يكون مجلدًا داخل /workspace</string>
+  <string name="workspace_detail_retrieval_dir_missing">المجلد غير موجود</string>
+  <string name="workspace_detail_retrieval_dir_reset">استخدم /workspace</string>
+  <string name="workspace_detail_retrieval_dir_title">اختر مجلدًا داخل /workspace</string>
   <string name="workspace_detail_retrieval_embedding">نموذج التضمين</string>
   <string name="workspace_detail_retrieval_embedding_desc">الاستدعاء الدلالي يعمل محليًا على NPU باستخدام EmbeddingGemma 2 270m</string>
   <string name="workspace_detail_retrieval_local_missing">النموذج المحلي غير مُنزَّل</string>

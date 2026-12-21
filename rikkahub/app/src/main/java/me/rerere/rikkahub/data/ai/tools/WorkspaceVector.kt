@@ -116,6 +116,8 @@ internal object WorkspaceVector {
         val dimensions: Int,
         /** The `input_type` used for the passage embeddings ("passage", or "" when the host takes none). */
         val inputType: String = "",
+        /** The workspace-relative root folder the index covers ("" = all of /workspace). */
+        val rootDir: String = "",
         val chunkLines: Int = CHUNK_LINES,
         val chunkOverlap: Int = CHUNK_OVERLAP,
         val maxChunkChars: Int = MAX_CHUNK_CHARS,
@@ -383,14 +385,20 @@ internal object WorkspaceVector {
      * Lists the workspace file area's candidate files (relative path, size, mtime): `git ls-files`
      * inside a git repo (honors .gitignore), a bare `find` otherwise; exclusions and size caps are
      * applied here too. The listing is read from a temp file, not from the command's stdout.
+     * [root] narrows the listing to one folder inside /workspace ("" = all of it); the returned
+     * paths are still workspace-relative ("<root>/...").
      */
-    internal suspend fun listFiles(workspaceRepository: WorkspaceRepository, workspaceId: String): List<ListedFile> {
+    internal suspend fun listFiles(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        root: String = "",
+    ): List<ListedFile> {
         val safeId = workspaceId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
         val listPath = "/tmp/rikkahub-list-$safeId.txt"
         val result = workspaceRepository.executeCommand(
             id = workspaceId,
             command = listScript(listPath),
-            cwd = "",
+            cwd = root,
             timeoutMillis = LIST_TIMEOUT_MS,
         )
         val text = try {
@@ -431,8 +439,10 @@ internal object WorkspaceVector {
             if (second <= first + 1) continue
             val size = line.substring(0, first).toLongOrNull() ?: continue
             val mtimeSec = line.substring(first + 1, second).toLongOrNull() ?: continue
-            val path = line.substring(second + 1).trim().removePrefix("./")
-            if (path.isEmpty() || excludedPath(path) || binaryPath(path)) continue
+            val relative = line.substring(second + 1).trim().removePrefix("./")
+            if (relative.isEmpty()) continue
+            val path = if (root.isEmpty()) relative else "$root/$relative"
+            if (excludedPath(path) || binaryPath(path)) continue
             if (size <= 0) continue
             files[path] = ListedFile(path, size, mtimeSec * 1000L)
         }
@@ -736,16 +746,17 @@ internal object WorkspaceVector {
         workspaceRepository: WorkspaceRepository,
         workspaceId: String,
         modelId: String,
+        root: String = "",
     ): Boolean {
         val startedAt = System.currentTimeMillis()
         return try {
-            val listed = listFiles(workspaceRepository, workspaceId)
+            val listed = listFiles(workspaceRepository, workspaceId, root)
             if (listed.isEmpty()) {
                 Log.i(TAG, "build: no files in $workspaceId")
                 return false
             }
             val previous = loadedIndex(workspaceId)
-            if (previous != null && compatibleManifest(previous.manifest, modelId)) {
+            if (previous != null && compatibleManifest(previous.manifest, modelId, root)) {
                 if (updateIndexIncremental(workspaceRepository, workspaceId, modelId, previous, listed, startedAt)) {
                     return true
                 }
@@ -848,6 +859,7 @@ internal object WorkspaceVector {
                 modelId = modelId,
                 dimensions = dimensions,
                 inputType = meta.inputType,
+                rootDir = root,
                 builtAt = System.currentTimeMillis(),
                 files = indexedFiles,
                 chunks = chunks,
@@ -869,9 +881,10 @@ internal object WorkspaceVector {
 
     // -------------------------------------------------------------- incremental
 
-    private fun compatibleManifest(manifest: VectorManifest, modelId: String): Boolean =
+    private fun compatibleManifest(manifest: VectorManifest, modelId: String, root: String): Boolean =
         manifest.schemaVersion == SCHEMA_VERSION &&
             manifest.modelId == modelId &&
+            manifest.rootDir == root &&
             manifest.chunkLines == CHUNK_LINES &&
             manifest.chunkOverlap == CHUNK_OVERLAP &&
             manifest.maxChunkChars == MAX_CHUNK_CHARS &&
@@ -1090,12 +1103,12 @@ internal object WorkspaceVector {
     private val locks = ConcurrentHashMap<String, Mutex>()
 
     /** Starts a background build for the workspace unless one is already running. */
-    fun requestBuild(workspaceRepository: WorkspaceRepository, workspaceId: String, modelId: String) {
+    fun requestBuild(workspaceRepository: WorkspaceRepository, workspaceId: String, modelId: String, root: String = "") {
         if (jobs[workspaceId]?.isActive == true) return
         val job = scope.launch {
             val lock = locks.computeIfAbsent(workspaceId) { Mutex() }
             lock.withLock {
-                buildIndex(workspaceRepository, workspaceId, modelId)
+                buildIndex(workspaceRepository, workspaceId, modelId, root)
             }
         }
         jobs[workspaceId] = job
@@ -1103,6 +1116,54 @@ internal object WorkspaceVector {
     }
 
     fun isBuilding(workspaceId: String): Boolean = jobs[workspaceId]?.isActive == true
+
+    // ------------------------------------------------------- retrieval directory
+
+    private class RootCheck(val root: String, val at: Long)
+
+    private val rootChecks = ConcurrentHashMap<String, RootCheck>()
+    private const val ROOT_CHECK_TTL_MS = 30_000L
+    private const val ROOT_CHECK_TIMEOUT_MS = 10_000L
+
+    /**
+     * The effective retrieval root for a workspace: the configured folder inside /workspace when
+     * it still exists, otherwise "" (all of /workspace — the default). A folder that was deleted
+     * after it was chosen falls back silently (the check is cached for 30 s so every tool call
+     * does not pay a shell round trip).
+     */
+    suspend fun resolveRetrievalRoot(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        configured: String?,
+    ): String {
+        val normalized = WorkspaceRetrievalDir.normalize(configured) ?: return ""
+        if (normalized.isEmpty()) return ""
+        val key = "$workspaceId|$normalized"
+        val now = System.currentTimeMillis()
+        rootChecks[key]?.let { check ->
+            if (now - check.at < ROOT_CHECK_TTL_MS) return check.root
+        }
+        val exists = runCatching {
+            workspaceRepository.executeCommand(
+                id = workspaceId,
+                // No `--`: dash/busybox test reject it; the `./` keeps a leading dash from
+                // parsing as an option.
+                command = "test -d './${normalized.replace("'", "'\\''")}'",
+                cwd = "",
+                timeoutMillis = ROOT_CHECK_TIMEOUT_MS,
+            ).exitCode == 0
+        }.getOrDefault(false)
+        val root = if (exists) normalized else ""
+        val previous = rootChecks.put(key, RootCheck(root, now))?.root
+        if (previous != root) {
+            if (exists) {
+                Log.i(TAG, "retrieval dir: $normalized ($workspaceId)")
+            } else {
+                Log.i(TAG, "retrieval dir $normalized is gone; using /workspace ($workspaceId)")
+            }
+        }
+        return root
+    }
 }
 
 private object WorkspaceVectorSupport : KoinComponent {

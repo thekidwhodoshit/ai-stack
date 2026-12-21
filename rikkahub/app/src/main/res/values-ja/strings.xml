@@ -2045,6 +2045,11 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval">ワークスペース検索</string>
   <string name="workspace_detail_retrieval_switch">ツール呼び出しごとに検索</string>
   <string name="workspace_detail_retrieval_desc">ワークスペースのツールを呼び出すたびに、ユーザーの言葉でこのワークスペースのファイルをキーワード検索し、一致した行をツールの結果に添えます（キーワード検索。PRoot と SSH の両方で動作）</string>
+  <string name="workspace_detail_retrieval_dir">ディレクトリ</string>
+  <string name="workspace_detail_retrieval_dir_invalid">/workspace 内のフォルダではありません</string>
+  <string name="workspace_detail_retrieval_dir_missing">フォルダが存在しません</string>
+  <string name="workspace_detail_retrieval_dir_reset">/workspace を使う</string>
+  <string name="workspace_detail_retrieval_dir_title">/workspace 内のフォルダを選択</string>
   <string name="workspace_detail_retrieval_embedding">埋め込みモデル</string>
   <string name="workspace_detail_retrieval_embedding_desc">セマンティック検索は EmbeddingGemma 2 270m で NPU 上でローカルに実行されます</string>
   <string name="workspace_detail_retrieval_local_missing">ローカルモデルが未ダウンロードです</string>

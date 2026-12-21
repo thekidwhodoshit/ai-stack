@@ -58,6 +58,10 @@ data class WorkspaceEntity(
     // 向量检索用的嵌入模型 (Model.id 的字符串, 在该工作区的 Retrieval 卡片里选择); null = 只有关键词
     @ColumnInfo("retrieval_embedding_model")
     val retrievalEmbeddingModel: String? = null,
+    // 检索预步骤与向量索引的根目录 (相对工作区文件区 /workspace 的路径, 如 "docs" 或 "ai-stack/rikkahub");
+    // null = 整个 /workspace。目录不存在时预步骤回落到 /workspace
+    @ColumnInfo("retrieval_dir")
+    val retrievalDir: String? = null,
 ) {
     fun isSsh(): Boolean = type == WorkspaceType.SSH.name
 
