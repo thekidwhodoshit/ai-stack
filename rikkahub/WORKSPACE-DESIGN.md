@@ -741,9 +741,11 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   3; a timeout kills only the `su` process (children may finish on their own and the next
   call cleans the mounts).
 - Logs: `chroot: root available (<su>)` / `chroot: unavailable (<reason>)`,
-  `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`.
+  `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`,
+  `chroot: workspace l2s repair …`.
   Unit tests in `workspace/src/test/.../ChrootShellRunnerTest.kt` cover detection, fallback
-  delegation, the request encoding and the script constants.
+  delegation, the request encoding and the script constants; `WorkspaceL2sRepairTest`
+  covers the workspace `.l2s` repair.
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
@@ -757,9 +759,28 @@ full of proot `--link2symlink` symlinks (6,890 links whose targets are absolute
 `/data/data/dev.aistack/files/...` paths, plus the hidden `.l2s.*` backing files); PRoot
 resolves them, a chroot cannot — `git log` in the jail failed with `bad object HEAD`.
 Repaired in place by dereferencing: each link replaced by a copy of its resolved `.l2s.*`
-target (`cp -p`), then the hidden files deleted; `git fsck` clean afterwards. Any workspace
-whose files were written by git under PRoot carries these, so the switch to chroot needs a
-one-time dereference pass over the workspace files — candidate for slice 3 or a helper.
+target (`cp -p`), then the hidden files deleted; `git fsck` clean afterwards.
+
+The repair is automatic now: `WorkspaceL2sRepair.repair(filesDir, root)` runs once per
+process per workspace, from `ChrootShellRunner.execute`, before the first wrapper call that
+workspace makes (not in the rootfs seed; the PRoot fallback doesn't need it). It is
+content-driven and idempotent so a manual repair (or a partial one) cannot break the
+automatic pass, and vice versa:
+- only symlinks whose absolute target contains `/.l2s.` and maps under the workspace's
+  files dir are touched (`/workspaces/<root>/files/` marker in the target string, so both
+  `/data/data/<pkg>` and `/data/user/0/<pkg>` forms map); relative links and links outside
+  the workspace are left alone;
+- the link chain is followed (max 16 hops), the replacement is atomic (temp file
+  `.aistack-l2s-*.tmp` + rename in the same dir, POSIX mode and mtime copied), and the
+  temp is cleaned up;
+- a link that cannot be resolved is left as-is and counted; `.l2s.*` entries an unresolved
+  link still maps to are kept;
+- leftover `.l2s.*` entries (including ones a manual pass already dereferenced but did not
+  delete) and stray temp files from an interrupted run are removed;
+- a second run is a no-op; there is no persistent "done" marker (only an in-memory
+  per-process set), so new artefacts copied into the workspace are picked up next process.
+Log: `chroot: workspace l2s repair <root>: fixed=N removed=M unresolved=K` (only when any
+count is non-zero). Tests: `workspace/src/test/.../WorkspaceL2sRepairTest.kt`.
 
 **Device findings (operator, 2026-12-21) that revise the plan above:**
 

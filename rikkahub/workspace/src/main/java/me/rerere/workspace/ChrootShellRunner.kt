@@ -2,6 +2,7 @@ package me.rerere.workspace
 
 import java.io.File
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -40,6 +41,10 @@ class ChrootShellRunner(
     @Volatile
     private var bootstrapState: Boolean? = null
 
+    // Workspaces whose file area has had the PRoot .l2s repair in this process (in-memory
+    // only: the repair is content-driven, running it again or by hand is a no-op).
+    private val repairedWorkspaces: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     // One chroot execution at a time: the wrapper binds the workspace at the rootfs's single
     // /workspace mount point, so two concurrent calls would race that mount. The app is the
     // only caller, so an in-process lock is the whole serialization.
@@ -71,6 +76,7 @@ class ChrootShellRunner(
                 bootstrapState = ok
             }
             if (ok != true) return fallback.execute(context)
+            repairWorkspaceOnce(context)
             val result = try {
                 ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
                     .start()
@@ -165,6 +171,26 @@ class ChrootShellRunner(
         } catch (e: Exception) {
             logWarn("chroot: bootstrap failed (${e.message})")
             false
+        }
+    }
+
+    /**
+     * One-time-per-process repair of PRoot `.l2s.*` artefacts in this workspace's file area
+     * before the chroot uses it — a chroot cannot resolve proot's link2symlink targets
+     * (WORKSPACE-DESIGN.md). Best-effort: a failure is logged and the call goes on.
+     */
+    private fun repairWorkspaceOnce(context: WorkspaceShellContext) {
+        if (!repairedWorkspaces.add(context.filesDir.absolutePath)) return
+        try {
+            val result = WorkspaceL2sRepair.repair(context.filesDir, context.root)
+            if (result.fixed > 0 || result.removed > 0 || result.unresolved > 0) {
+                logInfo(
+                    "chroot: workspace l2s repair ${context.root}: fixed=${result.fixed} " +
+                        "removed=${result.removed} unresolved=${result.unresolved}"
+                )
+            }
+        } catch (e: Exception) {
+            logWarn("chroot: workspace l2s repair failed (${e.message})")
         }
     }
 
