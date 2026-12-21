@@ -1,7 +1,7 @@
 # rikkahub — the AIStack app tree
 
-This is the vendored source of [RikkaHub](https://github.com/rikkahub/rikkahub) 3.4.0
-(AGPL-3.0, by re-ovo and contributors), merged as a subtree on 2026-12-14, with
+This is the vendored source of [RikkaHub](https://github.com/rikkahub/rikkahub) 3.4.1
+(AGPL-3.0, by re-ovo and contributors), merged as a subtree on 2026-12-14 (synced to 3.4.1 on 2026-12-21), with
 AIStack's changes committed directly on top. What is on `main` is what ships — the
 old patch-script era is over.
 
