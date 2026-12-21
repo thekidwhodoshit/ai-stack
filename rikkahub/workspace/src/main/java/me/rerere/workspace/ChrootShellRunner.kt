@@ -86,7 +86,7 @@ class ChrootShellRunner(
                 result.stderr.trimEnd().lineSequence().lastOrNull()
                     ?.startsWith(WRAPPER_ERROR_PREFIX) == true
             ) {
-                logWarn("chroot: wrapper rejected the call (${result.stderr.trim().lines().last().take(200)}); falling back to PRoot")
+                logWarn("chroot: wrapper rejected the call (${result.stderr.trim().replace("\n", " ").takeLast(300)}); falling back to PRoot")
                 return fallback.execute(context)
             }
             return result
