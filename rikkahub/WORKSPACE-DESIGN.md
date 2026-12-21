@@ -733,9 +733,16 @@ fallback; a rooted device behaves exactly as today until slice 2 lands. Unit tes
   namespace) showed the full list and `/data/user/0/dev.aistack` (drwx------, 10408:10408,
   `files/workspaces/<ws>/linux` is the PRoot rootfs). The runner must run its `su` in the
   Global namespace (the AIStack template above) to reach the bind source and make mounts.
-- Still needed from the device before slice 2: whether
-  `/data/local/linux/root/usr/bin/setpriv` exists in the seeded rootfs, and the smoke test
-  (`chroot` + `setpriv --reuid=10408 --regid=10408 ...`) written by the chroot command.
+- **Rootfs directories are 0700**: `RootfsInstaller` applies tar modes to `FILE` entries only
+  (`applyMode` at `RootfsInstaller.kt:151`; `DIRECTORY` just calls `mkdirs()`), so every
+  directory in the PRoot rootfs was created under the app umask as 0700. A plain `cp -a` copy
+  to `/data/local/linux/root` keeps that, and a chroot process dropped to 10408 cannot
+  traverse `/` — glibc reports `libc.so.6: cannot open shared object file: Permission denied`
+  (the chroot shell as root works; it just has Android's PATH, so it needs its own). Fix after
+  seeding: `find <root> -type d -exec chmod 755 {} +` and `chmod 1777 <root>/tmp
+  <root>/var/tmp`; keep `/data/local/linux` itself 0700 root:root.
+- Seeded rootfs at `/data/local/linux/root` from workspace `a3d9b47b-a23c-47f6-81f5-84d6d47a662d`
+  (held `ai-stack`); `setpriv` present at `/usr/bin/setpriv` (util-linux, 68 KB).
 
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
