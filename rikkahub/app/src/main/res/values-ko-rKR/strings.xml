@@ -1,9 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
+  <string name="about_page_check_updates">업데이트 확인</string>
+  <string name="about_page_checking_updates">확인 중…</string>
   <string name="about_page_github">Github</string>
   <string name="about_page_license">라이선스</string>
   <string name="about_page_system">시스템</string>
   <string name="about_page_title">정보</string>
+  <string name="about_page_up_to_date">최신 버전입니다</string>
   <string name="about_page_version">버전</string>
   <string name="about_page_website">웹사이트</string>
   <string name="add">추가</string>

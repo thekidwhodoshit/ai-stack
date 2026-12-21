@@ -1,9 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
+  <string name="about_page_check_updates">التحقق من التحديثات</string>
+  <string name="about_page_checking_updates">جارٍ التحقق…</string>
   <string name="about_page_github">Github</string>
   <string name="about_page_license">الترخيص</string>
   <string name="about_page_system">النظام</string>
   <string name="about_page_title">حول</string>
+  <string name="about_page_up_to_date">محدث بالفعل</string>
   <string name="about_page_version">الإصدار</string>
   <string name="about_page_website">الموقع الإلكتروني</string>
   <string name="add">إضافة</string>

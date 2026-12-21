@@ -57,11 +57,21 @@ class UpdateChecker(
     // null other strings too — coerce nulls to the defaults instead of failing the check.
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
-    val updateState: StateFlow<UiState<UpdateInfo>> = checkUpdate().stateIn(
-        scope = appScope,
-        started = SharingStarted.Lazily,
-        initialValue = UiState.Loading,
-    )
+    // 0 → the first check; bumping it re-runs the check (About page's "Check for updates").
+    private val refreshTrigger = MutableStateFlow(0)
+
+    val updateState: StateFlow<UiState<UpdateInfo>> = refreshTrigger
+        .flatMapLatest { checkUpdate() }
+        .stateIn(
+            scope = appScope,
+            started = SharingStarted.Lazily,
+            initialValue = UiState.Loading,
+        )
+
+    /** Re-runs the release check (About page → "Check for updates"). */
+    fun refresh() {
+        refreshTrigger.value = refreshTrigger.value + 1
+    }
 
     /** In-app download state for the update card: progress while fetching, then Ready → install. */
     sealed interface DownloadState {

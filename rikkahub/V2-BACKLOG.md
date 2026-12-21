@@ -734,3 +734,14 @@ new download starts), so the file is discarded after the update. Strings:
 `update_card_download_failed` added, `update_download_failed` dropped; the same pass fixed
 the mojibake the previous string insert (4e852a8) had written into the non-English
 `workspace_detail_retrieval_local_*` translations (perl without `use utf8`).)*
+
+*(2026-12-21, operator: "also can we also have update within the about page? (sth to click
+on in about that check for updates)"): the About page's first card group gets a **Check for
+updates** row (hidden in the Play flavor; `Icons.Refresh01`): tapping it calls
+`UpdateChecker.refresh()`, which bumps a `refreshTrigger` StateFlow that `updateState` now
+flatMapLatest's `checkUpdate()` from (so a check can be re-run instead of only the first
+collect); the row's supporting text shows `Checking…` / `Up to date` / `New version found
+X` / the error message, and when the check finds a newer version the same `UpdateCard`
+renders under the card group (tap → the bottom sheet with the download row, progress and
+Install update). Three strings in the nine catalogs: `about_page_check_updates`,
+`about_page_checking_updates`, `about_page_up_to_date`.)*

@@ -1,9 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
+  <string name="about_page_check_updates">檢查更新</string>
+  <string name="about_page_checking_updates">正在檢查…</string>
   <string name="about_page_github">Github</string>
   <string name="about_page_license">授權條款</string>
   <string name="about_page_system">系統</string>
   <string name="about_page_title">關於</string>
+  <string name="about_page_up_to_date">已是最新版</string>
   <string name="about_page_version">版本</string>
   <string name="about_page_website">官網</string>
   <string name="add">添加</string>

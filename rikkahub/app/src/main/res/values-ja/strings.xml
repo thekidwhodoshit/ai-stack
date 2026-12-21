@@ -1,9 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
+  <string name="about_page_check_updates">アップデートを確認</string>
+  <string name="about_page_checking_updates">確認中…</string>
   <string name="about_page_github">Github</string>
   <string name="about_page_license">ライセンス</string>
   <string name="about_page_system">システム</string>
   <string name="about_page_title">アプリについて</string>
+  <string name="about_page_up_to_date">最新です</string>
   <string name="about_page_version">バージョン</string>
   <string name="about_page_website">ウェブサイト</string>
   <string name="add">追加</string>

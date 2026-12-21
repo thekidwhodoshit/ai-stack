@@ -46,6 +46,7 @@ import me.rerere.hugeicons.stroke.Code
 import me.rerere.hugeicons.stroke.Earth
 import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.Github
+import me.rerere.hugeicons.stroke.Refresh01
 import me.rerere.hugeicons.stroke.SmartPhone01
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
@@ -53,21 +54,28 @@ import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.CardGroupIcon
+import me.rerere.rikkahub.ui.components.ui.UpdateCard
 import me.rerere.rikkahub.ui.components.ui.drawAppLogo
 import me.rerere.rikkahub.ui.components.ui.logoMorphShape
 import me.rerere.rikkahub.ui.components.ui.rememberAppLogoLayers
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.SoundEffectPlayer
+import me.rerere.rikkahub.utils.UiState
+import me.rerere.rikkahub.utils.UpdateChecker
 import me.rerere.rikkahub.utils.openUrl
 import me.rerere.rikkahub.utils.plus
 import me.rerere.ui.easteregg.EmojiBurstHost
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.koinInject
 
 @Composable
 fun SettingAboutPage() {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val context = LocalContext.current
     val navController = LocalNavController.current
+    val updateChecker = koinInject<UpdateChecker>()
+    val updateState by updateChecker.updateState.collectAsStateWithLifecycle()
     val soundOptions = remember { listOf(R.raw.bingbingbing, R.raw.gangguan) }
     val soundEffectPlayer = remember(context) { SoundEffectPlayer(context) }
     DisposableEffect(soundEffectPlayer) {
@@ -197,6 +205,40 @@ fun SettingAboutPage() {
                             },
                             headlineContent = { Text(stringResource(R.string.about_page_system)) },
                         )
+                        if (!BuildConfig.IS_PLAY_STORE) {
+                            item(
+                                onClick = { updateChecker.refresh() },
+                                leadingContent = { CardGroupIcon(HugeIcons.Refresh01, containerColor = containerColor, contentColor = contentColor) },
+                                supportingContent = {
+                                    val text = when (val state = updateState) {
+                                        UiState.Idle, is UiState.Loading ->
+                                            stringResource(R.string.about_page_checking_updates)
+                                        is UiState.Error ->
+                                            state.error.message ?: stringResource(R.string.update_card_unknown_error)
+                                        is UiState.Success -> {
+                                            val currentCode = BuildConfig.VERSION_CODE.toIntOrNull() ?: 0
+                                            if (state.data.versionCode > currentCode) {
+                                                stringResource(R.string.update_card_new_version_found, state.data.version)
+                                            } else {
+                                                stringResource(R.string.about_page_up_to_date)
+                                            }
+                                        }
+                                    }
+                                    Text(text)
+                                },
+                                headlineContent = { Text(stringResource(R.string.about_page_check_updates)) },
+                            )
+                        }
+                    }
+                }
+
+                if (!BuildConfig.IS_PLAY_STORE) {
+                    val state = updateState
+                    val currentCode = BuildConfig.VERSION_CODE.toIntOrNull() ?: 0
+                    if (state is UiState.Success && state.data.versionCode > currentCode) {
+                        item {
+                            UpdateCard(state)
+                        }
                     }
                 }
 
