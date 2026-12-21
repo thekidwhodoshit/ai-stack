@@ -723,8 +723,19 @@ fallback; a rooted device behaves exactly as today until slice 2 lands. Unit tes
   command" is enabled** ("Allow Root access via /system/bin/su, in new processes", default),
   so `/system/bin/su` exists; it is already the first candidate `ChrootShellRunner` probes,
   `/data/adb/ksu/bin/su` stays second.
-- Still needed from the device before slice 2: KernelSU root granted to `dev.aistack`
-  (Superuser tab), and whether `/data/local/linux/root/usr/bin/setpriv` exists.
+- KernelSU root is granted to `dev.aistack`; `/system/bin/su` is the KernelSU classic su
+  (5 MB, root:root, no `/data/adb/ksu/bin/su`). Template "AIStack" saved: UID 0 / GID 0,
+  Groups None, caps `DAC_OVERRIDE, SETGID, SETUID, SETPCAP, SYS_CHROOT, SYS_ADMIN`,
+  Mount namespace **Global**, `NO_NEW_PRIVS`, `u:r:ksu:s0` (SETPCAP so setpriv can drop
+  the bounding set).
+- **App mount namespaces hide app data**: plain `su -c` from Termux saw only `com.termux`
+  and `com.google.android.gms` under `/data/user/0`; `su --mount-master` (the Global
+  namespace) showed the full list and `/data/user/0/dev.aistack` (drwx------, 10408:10408,
+  `files/workspaces/<ws>/linux` is the PRoot rootfs). The runner must run its `su` in the
+  Global namespace (the AIStack template above) to reach the bind source and make mounts.
+- Still needed from the device before slice 2: whether
+  `/data/local/linux/root/usr/bin/setpriv` exists in the seeded rootfs, and the smoke test
+  (`chroot` + `setpriv --reuid=10408 --regid=10408 ...`) written by the chroot command.
 
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
