@@ -1,8 +1,8 @@
 # aistack
 
-- run: 50761769756, attempt 1
-- at: 2026-12-21T08:46:59Z
-- commit: de55a2bf2e28e7d2701c36da60a0429d0659aa24
+- run: 50791042099, attempt 1
+- at: 2026-12-21T11:40:21Z
+- commit: 210a78f95adedf2298be540c8bf435f272325b0b
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.0
 upstream newest: 3.4.0
-version code: 553
-version name: 3.4.0-553
-release tag:  aistack/553
+version code: 554
+version name: 3.4.0-554
+release tag:  aistack/554
 ```
 
 ## signing
@@ -44,35 +44,35 @@ total 115732
 ## assemble
 
 ```
-> Task :ui:processReleaseManifest FROM-CACHE
-> Task :common:mapReleaseSourceSetPaths
+> Task :workspace:extractDeepLinksRelease FROM-CACHE
 > Task :workspace:processReleaseManifest FROM-CACHE
-> Task :common:compileReleaseLibraryResources FROM-CACHE
+> Task :common:mapReleaseSourceSetPaths
 > Task :document:mapReleaseSourceSetPaths
-> Task :material3:mapReleaseSourceSetPaths
 > Task :document:compileReleaseLibraryResources FROM-CACHE
-> Task :material3:compileReleaseLibraryResources FROM-CACHE
+> Task :common:compileReleaseLibraryResources FROM-CACHE
+> Task :material3:mapReleaseSourceSetPaths
 > Task :mediagen:mapReleaseSourceSetPaths
-> Task :oauth:mapReleaseSourceSetPaths
+> Task :material3:compileReleaseLibraryResources FROM-CACHE
 > Task :mediagen:compileReleaseLibraryResources FROM-CACHE
-> Task :oauth:compileReleaseLibraryResources FROM-CACHE
+> Task :oauth:mapReleaseSourceSetPaths
 > Task :search:mapReleaseSourceSetPaths
-> Task :searchmob:mapReleaseSourceSetPaths
+> Task :oauth:compileReleaseLibraryResources FROM-CACHE
 > Task :search:compileReleaseLibraryResources FROM-CACHE
-> Task :searchmob:compileReleaseLibraryResources FROM-CACHE
-> Task :terminal:mapReleaseSourceSetPaths
+> Task :searchmob:mapReleaseSourceSetPaths
 > Task :speech:mapReleaseSourceSetPaths
-> Task :terminal:compileReleaseLibraryResources FROM-CACHE
+> Task :searchmob:compileReleaseLibraryResources FROM-CACHE
 > Task :speech:compileReleaseLibraryResources FROM-CACHE
+> Task :terminal:mapReleaseSourceSetPaths
 > Task :ui:mapReleaseSourceSetPaths
-> Task :workspace:mapReleaseSourceSetPaths
+> Task :terminal:compileReleaseLibraryResources FROM-CACHE
 > Task :ui:compileReleaseLibraryResources FROM-CACHE
+> Task :workspace:mapReleaseSourceSetPaths
 > Task :workspace:compileReleaseLibraryResources FROM-CACHE
-> Task :common:bundleLibRuntimeToJarRelease
 > Task :document:bundleLibRuntimeToJarRelease
+> Task :common:bundleLibRuntimeToJarRelease
 > Task :material3:bundleLibRuntimeToJarRelease
-> Task :oauth:bundleLibRuntimeToJarRelease
 > Task :mediagen:bundleLibRuntimeToJarRelease
+> Task :oauth:bundleLibRuntimeToJarRelease
 > Task :searchmob:bundleLibRuntimeToJarRelease
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :terminal:bundleLibRuntimeToJarRelease
@@ -83,12 +83,12 @@ total 115732
 > Task :ai:processReleaseJavaRes
 > Task :material3:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
-> Task :oauth:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
-> Task :searchmob:processReleaseJavaRes
+> Task :oauth:processReleaseJavaRes
 > Task :search:processReleaseJavaRes
-> Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :speech:processReleaseJavaRes
+> Task :terminal:processReleaseJavaRes NO-SOURCE
+> Task :searchmob:processReleaseJavaRes
 > Task :ui:processReleaseJavaRes
 > Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
@@ -100,9 +100,9 @@ total 115732
 > Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :material3:mergeReleaseAssets
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
-> Task :mediagen:mergeReleaseAssets
-> Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeGithubReleaseStartupProfile
+> Task :oauth:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
 > Task :searchmob:generateReleaseAssets UP-TO-DATE
@@ -112,14 +112,14 @@ total 115732
 > Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
+> Task :searchmob:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
 > Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :workspace:mergeReleaseAssets
-> Task :searchmob:mergeReleaseAssets
+> Task :ui:mergeReleaseAssets
 > Task :ai:extractProguardFiles
-> Task :common:createFullJarRelease
+> Task :workspace:mergeReleaseAssets
 > Task :common:extractProguardFiles
+> Task :common:createFullJarRelease
 > Task :common:prepareLintJarForPublish
 > Task :common:checkReleaseAarMetadata
 > Task :common:extractDeepLinksForAarRelease FROM-CACHE
@@ -131,12 +131,12 @@ total 115732
 > Task :common:writeReleaseLintModelMetadata
 > Task :ai:lintVitalAnalyzeRelease FROM-CACHE
 > Task :ai:prepareLintJarForPublish
-> Task :common:generateReleaseLintModel
 > Task :ai:createFullJarRelease
+> Task :common:generateReleaseLintModel
+> Task :document:createFullJarRelease
 > Task :ai:generateReleaseLintModel
 > Task :ai:generateReleaseLintVitalModel
 > Task :document:extractProguardFiles
-> Task :document:createFullJarRelease
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
 > Task :document:generateReleaseLintModel
@@ -145,20 +145,20 @@ total 115732
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
 > Task :material3:generateReleaseLintModel
-> Task :mediagen:prepareLintJarForPublish
 > Task :mediagen:generateReleaseLintModel
-> Task :oauth:extractProguardFiles
+> Task :mediagen:prepareLintJarForPublish
 > Task :oauth:createFullJarRelease
+> Task :oauth:extractProguardFiles
 > Task :oauth:prepareLintJarForPublish
 > Task :search:createFullJarRelease
 > Task :search:extractProguardFiles
 > Task :searchmob:createFullJarRelease
-> Task :searchmob:extractProguardFiles
 > Task :oauth:generateReleaseLintModel
+> Task :searchmob:extractProguardFiles
 > Task :searchmob:prepareLintJarForPublish
 > Task :search:prepareLintJarForPublish
-> Task :speech:createFullJarRelease
 > Task :searchmob:generateReleaseLintModel
+> Task :speech:createFullJarRelease
 > Task :speech:extractProguardFiles
 > Task :search:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
@@ -175,38 +175,38 @@ total 115732
 > Task :workspace:prepareLintJarForPublish
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease FROM-CACHE
-> Task :search:extractReleaseAnnotations FROM-CACHE
-> Task :search:mergeReleaseConsumerProguardFiles
 > Task :ui:generateReleaseLintModel
+> Task :search:mergeReleaseConsumerProguardFiles
 > Task :search:mergeReleaseJavaResource
+> Task :search:extractReleaseAnnotations FROM-CACHE
 > Task :ai:checkReleaseAarMetadata
+> Task :search:syncReleaseLibJars FROM-CACHE
 > Task :ai:extractDeepLinksForAarRelease FROM-CACHE
 > Task :ai:extractReleaseAnnotations FROM-CACHE
-> Task :ai:mergeReleaseConsumerProguardFiles
-> Task :search:syncReleaseLibJars FROM-CACHE
-> Task :ai:mergeReleaseJavaResource
 > Task :search:bundleReleaseLocalLintAar
-> Task :ai:syncReleaseLibJars FROM-CACHE
-> Task :ai:bundleReleaseLocalLintAar
+> Task :ai:mergeReleaseConsumerProguardFiles
+> Task :ai:mergeReleaseJavaResource
 > Task :document:checkReleaseAarMetadata
+> Task :ai:syncReleaseLibJars FROM-CACHE
 > Task :document:extractDeepLinksForAarRelease FROM-CACHE
+> Task :ai:bundleReleaseLocalLintAar
 > Task :document:extractReleaseAnnotations FROM-CACHE
 > Task :document:mergeReleaseConsumerProguardFiles
+> Task :document:mergeReleaseJavaResource
+> Task :document:syncReleaseLibJars FROM-CACHE
+> Task :document:bundleReleaseLocalLintAar
 > Task :speech:checkReleaseAarMetadata
 > Task :speech:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:mergeReleaseJavaResource
 > Task :speech:extractReleaseAnnotations FROM-CACHE
 > Task :speech:mergeReleaseConsumerProguardFiles
-> Task :document:syncReleaseLibJars FROM-CACHE
-> Task :speech:mergeReleaseJavaResource
-> Task :document:bundleReleaseLocalLintAar
-> Task :speech:syncReleaseLibJars FROM-CACHE
 > Task :mediagen:checkReleaseAarMetadata
-> Task :speech:bundleReleaseLocalLintAar
+> Task :speech:mergeReleaseJavaResource
 > Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
 > Task :mediagen:extractReleaseAnnotations FROM-CACHE
+> Task :speech:syncReleaseLibJars FROM-CACHE
 > Task :mediagen:mergeReleaseConsumerProguardFiles
 > Task :mediagen:mergeReleaseJavaResource
+> Task :speech:bundleReleaseLocalLintAar
 > Task :mediagen:syncReleaseLibJars FROM-CACHE
 > Task :mediagen:bundleReleaseLocalLintAar
 > Task :material3:checkReleaseAarMetadata
@@ -216,63 +216,63 @@ total 115732
 > Task :material3:mergeReleaseJavaResource
 > Task :material3:syncReleaseLibJars FROM-CACHE
 > Task :material3:bundleReleaseLocalLintAar
-> Task :ui:checkReleaseAarMetadata
 > Task :ui:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:checkReleaseAarMetadata
 > Task :ui:extractReleaseAnnotations FROM-CACHE
+> Task :ui:mergeReleaseConsumerProguardFiles
 > Task :ui:mergeReleaseJavaResource
 > Task :workspace:checkReleaseAarMetadata
 > Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
 > Task :ui:syncReleaseLibJars FROM-CACHE
-> Task :ui:bundleReleaseLocalLintAar
 > Task :workspace:extractReleaseAnnotations
 > Task :terminal:checkReleaseAarMetadata
+> Task :ui:bundleReleaseLocalLintAar
 > Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
 > Task :terminal:extractReleaseAnnotations FROM-CACHE
 > Task :terminal:mergeReleaseConsumerProguardFiles
-> Task :terminal:mergeReleaseJavaResource
-> Task :terminal:syncReleaseLibJars FROM-CACHE
 > Task :oauth:checkReleaseAarMetadata
+> Task :terminal:mergeReleaseJavaResource
 > Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
-> Task :terminal:bundleReleaseLocalLintAar
+> Task :terminal:syncReleaseLibJars FROM-CACHE
 > Task :oauth:extractReleaseAnnotations FROM-CACHE
 > Task :oauth:mergeReleaseConsumerProguardFiles
+> Task :terminal:bundleReleaseLocalLintAar
 > Task :oauth:mergeReleaseJavaResource
+> Task :oauth:syncReleaseLibJars FROM-CACHE
 > Task :searchmob:checkReleaseAarMetadata
 > Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:syncReleaseLibJars FROM-CACHE
-> Task :searchmob:extractReleaseAnnotations FROM-CACHE
 > Task :oauth:bundleReleaseLocalLintAar
+> Task :searchmob:extractReleaseAnnotations FROM-CACHE
 > Task :searchmob:mergeReleaseConsumerProguardFiles
-> Task :searchmob:mergeReleaseJavaResource
-> Task :searchmob:syncReleaseLibJars FROM-CACHE
 > Task :ai:writeReleaseLintModelMetadata
-> Task :searchmob:bundleReleaseLocalLintAar
+> Task :searchmob:mergeReleaseJavaResource
 > Task :common:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:writeReleaseLintModelMetadata
+> Task :searchmob:syncReleaseLibJars FROM-CACHE
 > Task :document:lintVitalAnalyzeRelease FROM-CACHE
+> Task :searchmob:bundleReleaseLocalLintAar
+> Task :document:writeReleaseLintModelMetadata
 > Task :material3:writeReleaseLintModelMetadata
 > Task :material3:lintVitalAnalyzeRelease FROM-CACHE
-> Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
+> Task :mediagen:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease FROM-CACHE
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :searchmob:writeReleaseLintModelMetadata
 > Task :search:writeReleaseLintModelMetadata
-> Task :search:lintVitalAnalyzeRelease FROM-CACHE
 > Task :searchmob:lintVitalAnalyzeRelease FROM-CACHE
+> Task :search:lintVitalAnalyzeRelease FROM-CACHE
 > Task :speech:writeReleaseLintModelMetadata
 > Task :speech:lintVitalAnalyzeRelease FROM-CACHE
-> Task :terminal:lintVitalAnalyzeRelease FROM-CACHE
 > Task :terminal:writeReleaseLintModelMetadata
+> Task :terminal:lintVitalAnalyzeRelease FROM-CACHE
 > Task :ui:writeReleaseLintModelMetadata
-> Task :workspace:writeReleaseLintModelMetadata
 > Task :ui:lintVitalAnalyzeRelease FROM-CACHE
-> Task :common:generateReleaseLintVitalModel
+> Task :workspace:writeReleaseLintModelMetadata
 > Task :document:generateReleaseLintVitalModel
+> Task :common:generateReleaseLintVitalModel
 > Task :material3:generateReleaseLintVitalModel
-> Task :oauth:generateReleaseLintVitalModel
 > Task :mediagen:generateReleaseLintVitalModel
+> Task :oauth:generateReleaseLintVitalModel
 > Task :searchmob:generateReleaseLintVitalModel
 > Task :search:generateReleaseLintVitalModel
 > Task :terminal:generateReleaseLintVitalModel
@@ -289,6 +289,11 @@ total 115732
 rendering chunks...
 computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size4-Regular-Dl5lxZxV.woff2        [39m[1m[2m    4.93 kB[22m[1m[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size2-Regular-Dy4dx90m.woff2        [39m[1m[2m    5.21 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size1-Regular-mCD8mA8B.woff2        [39m[1m[2m    5.47 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Regular-Di6jR-x-.woff2  [39m[1m[2m    6.91 kB[22m[1m[22m
@@ -300,11 +305,6 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
-[33m
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-BoldItalic-CZnvNsCZ.woff2      [39m[1m[2m   16.40 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-Italic-t53AETM-.woff2          [39m[1m[2m   16.44 kB[22m[1m[22m
@@ -323,7 +323,7 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[36minput-91se3s8T.js                         [39m[1m[2m  174.80 kB[22m[1m[22m[2m │ gzip:  56.00 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-euOzniLJ.js              [39m[1m[33m1,354.06 kB[39m[22m[2m │ gzip: 413.62 kB[22m
-[32m✓ built in 12.07s[39m
+[32m✓ built in 10.88s[39m
 [36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
 transforming...
 [33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
@@ -338,7 +338,7 @@ rendering chunks...
 
 SPA Mode: Generated [1mbuild/client/index.html[22m
 Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 762ms[39m
+[32m✓ built in 716ms[39m
 📦 Starting build output copy...
    Source: ./build/client
    Target: ../web/src/main/resources/static
@@ -347,17 +347,17 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 
 > Task :web:preBuild
 > Task :web:preReleaseBuild
-> Task :web:processReleaseNavigationResources FROM-CACHE
 > Task :web:generateReleaseResources FROM-CACHE
 > Task :web:mergeReleaseJniLibFolders
-> Task :web:javaPreCompileRelease FROM-CACHE
 > Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :web:extractReleaseSupportedLocales FROM-CACHE
+> Task :web:processReleaseNavigationResources FROM-CACHE
+> Task :web:javaPreCompileRelease FROM-CACHE
 > Task :web:copyReleaseJniLibsProjectOnly
+> Task :web:extractReleaseSupportedLocales FROM-CACHE
 > Task :web:packageReleaseResources FROM-CACHE
 > Task :web:parseReleaseLocalResources FROM-CACHE
-> Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
 > Task :web:generateReleaseRFile FROM-CACHE
+> Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
 > Task :web:compileReleaseKotlin FROM-CACHE
 > Task :web:compileReleaseJavaWithJavac NO-SOURCE
 > Task :web:mergeReleaseGeneratedProguardFiles
@@ -368,9 +368,9 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:mergeGithubReleaseArtProfile
 > Task :web:writeReleaseAarMetadata
 > Task :app:mergeGithubReleaseNativeLibs
+> Task :app:packageGithubReleaseResources
 > Task :app:checkGithubReleaseAarMetadata
 > Task :app:compileGithubReleaseNavigationResources FROM-CACHE
-> Task :app:packageGithubReleaseResources
 > Task :app:parseGithubReleaseLocalResources
 > Task :app:generateGithubReleaseRFile FROM-CACHE
 > Task :web:extractDeepLinksRelease FROM-CACHE
@@ -394,13 +394,13 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:extractDeepLinksForAarRelease FROM-CACHE
 > Task :web:extractReleaseAnnotations FROM-CACHE
 > Task :web:mergeReleaseConsumerProguardFiles
-> Task :app:mergeGithubReleaseNativeDebugMetadata
-> Task :web:lintVitalAnalyzeRelease FROM-CACHE
-> Task :web:writeReleaseLintModelMetadata
-> Task :web:generateReleaseLintVitalModel
 > Task :web:mergeReleaseJavaResource
 > Task :web:syncReleaseLibJars FROM-CACHE
 > Task :web:bundleReleaseLocalLintAar
+> Task :web:lintVitalAnalyzeRelease FROM-CACHE
+> Task :web:writeReleaseLintModelMetadata
+> Task :web:generateReleaseLintVitalModel
+> Task :app:mergeGithubReleaseNativeDebugMetadata
 > Task :app:mergeGithubReleaseResources
 > Task :workspace:compileReleaseKotlin
 > Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
@@ -412,11 +412,11 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :workspace:createFullJarRelease
 > Task :workspace:mergeReleaseConsumerProguardFiles
 > Task :workspace:mergeReleaseJavaResource
-> Task :app:processGithubReleaseResources
 > Task :workspace:generateReleaseLintModel
-> Task :workspace:generateReleaseLintVitalModel
 > Task :workspace:syncReleaseLibJars
 > Task :workspace:bundleReleaseLocalLintAar
+> Task :workspace:generateReleaseLintVitalModel
+> Task :app:processGithubReleaseResources
 > Task :workspace:lintVitalAnalyzeRelease
 > Task :app:kspGithubReleaseKotlin
 > Task :app:compileGithubReleaseKotlin
@@ -441,7 +441,7 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
 
-BUILD SUCCESSFUL in 7m 1s
+BUILD SUCCESSFUL in 6m 51s
 552 actionable tasks: 347 executed, 205 from cache
 Configuration cache entry stored.
 ```
@@ -463,6 +463,6 @@ no new Room schemas; main already has every exported version
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/553
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/554
 ```
 
