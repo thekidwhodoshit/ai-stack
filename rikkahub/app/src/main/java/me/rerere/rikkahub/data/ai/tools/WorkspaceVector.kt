@@ -207,10 +207,13 @@ internal object WorkspaceVector {
     // ------------------------------------------------------ resumable full build
 
     /**
-     * The full build's progress on disk: the chunk plan's identity ([fingerprint]) plus the
-     * vectors embedded so far in `vectors.part` (raw little-endian float32, chunk-major). A
-     * process kill mid-build leaves it behind; the next build with the same model, chunk params
-     * and chunk plan resumes at the last complete chunk instead of starting over.
+     * The full build's on-disk cache: every embedded chunk is appended to `vectors.part` as one
+     * record — the chunk's SHA-256 key (model id + the exact text embedded for it, 32 bytes)
+     * followed by its vector (dimensions × little-endian float32). A process kill mid-build
+     * leaves the records behind; the next build re-chunks the workspace, hashes each chunk text
+     * and embeds only the chunks with no record yet, so it resumes where the last run stopped
+     * and stays valid across workspace edits (a changed file's chunks are re-embedded, every
+     * untouched chunk keeps its vector).
      */
     @Serializable
     private data class PartialBuildMeta(
@@ -221,20 +224,17 @@ internal object WorkspaceVector {
         val chunkLines: Int = CHUNK_LINES,
         val chunkOverlap: Int = CHUNK_OVERLAP,
         val maxChunkChars: Int = MAX_CHUNK_CHARS,
-        val chunkCount: Int,
-        val fingerprint: String,
-        val embedded: Int = 0,
     ) {
-        fun matches(modelId: String, chunkCount: Int, fingerprint: String): Boolean =
+        fun matches(modelId: String): Boolean =
             schemaVersion == SCHEMA_VERSION &&
                 this.modelId == modelId &&
                 dimensions > 0 &&
                 chunkLines == CHUNK_LINES &&
                 chunkOverlap == CHUNK_OVERLAP &&
-                maxChunkChars == MAX_CHUNK_CHARS &&
-                this.chunkCount == chunkCount &&
-                this.fingerprint == fingerprint
+                maxChunkChars == MAX_CHUNK_CHARS
     }
+
+    private const val CHUNK_KEY_BYTES = 32
 
     private fun partialBuildDir(context: Context, workspaceId: String): File =
         File(vectorRoot(context), "$workspaceId.build")
@@ -249,53 +249,117 @@ internal object WorkspaceVector {
         }
     }
 
-    /** Identity of a chunk plan: path + line range + preview of every chunk, in order. */
-    private fun chunkPlanFingerprint(chunks: List<IndexedChunk>): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val sb = StringBuilder()
-        for (chunk in chunks) {
-            sb.append(chunk.path).append('\u0000').append(chunk.start).append('\u0000')
-                .append(chunk.end).append('\u0000').append(chunk.preview).append('\n')
-            if (sb.length >= 1 shl 16) {
-                digest.update(sb.toString().toByteArray(Charsets.UTF_8))
-                sb.setLength(0)
-            }
+    private fun ByteArray.toHex(): String {
+        val digits = "0123456789abcdef"
+        val out = CharArray(size * 2)
+        for (i in indices) {
+            val v = this[i].toInt() and 0xff
+            out[i * 2] = digits[v ushr 4]
+            out[i * 2 + 1] = digits[v and 0x0f]
         }
-        if (sb.isNotEmpty()) digest.update(sb.toString().toByteArray(Charsets.UTF_8))
-        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        return String(out)
     }
 
-    private fun appendPartialVectors(file: File, vectors: List<FloatArray>, dims: Int) {
-        val buffer = ByteBuffer.allocate(vectors.size * dims * 4).order(ByteOrder.LITTLE_ENDIAN)
-        val floats = buffer.asFloatBuffer()
-        for (vector in vectors) {
-            require(vector.size == dims) { "vector size ${vector.size} != dims $dims" }
-            floats.put(vector)
-        }
-        FileOutputStream(file, true).use { it.write(buffer.array()) }
-    }
-
-    private fun readPartialVectors(file: File, rows: Int, dims: Int): FloatArray {
-        val out = FloatArray(rows * dims)
-        val perChunk = dims * 4
-        val buffer = ByteArray(perChunk * 256)
-        FileInputStream(file).use { input ->
-            var row = 0
-            while (row < rows) {
-                val batchRows = minOf(256, rows - row)
-                val want = batchRows * perChunk
-                var read = 0
-                while (read < want) {
-                    val n = input.read(buffer, read, want - read)
-                    if (n < 0) error("partial vectors truncated at row $row")
-                    read += n
-                }
-                ByteBuffer.wrap(buffer, 0, want).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
-                    .get(out, row * dims, batchRows * dims)
-                row += batchRows
-            }
+    private fun String.hexToBytes(): ByteArray {
+        val out = ByteArray(length / 2)
+        for (i in out.indices) {
+            out[i] = ((Character.digit(this[i * 2], 16) shl 4) or Character.digit(this[i * 2 + 1], 16)).toByte()
         }
         return out
+    }
+
+    /** Key of one chunk: SHA-256 over the model id and the exact text embedded for it. */
+    private fun chunkKey(modelId: String, text: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(modelId.toByteArray(Charsets.UTF_8))
+        digest.update(0.toByte())
+        digest.update(text.toByteArray(Charsets.UTF_8))
+        return digest.digest().toHex()
+    }
+
+    private fun partialRecordSize(dims: Int): Int = CHUNK_KEY_BYTES + dims * 4
+
+    private fun readFully(input: FileInputStream, buffer: ByteArray, offset: Int, length: Int) {
+        var read = 0
+        while (read < length) {
+            val n = input.read(buffer, offset + read, length - read)
+            if (n < 0) error("partial build cache truncated")
+            read += n
+        }
+    }
+
+    /** Keys already in `vectors.part` (one record per embedded chunk). Truncates a torn tail. */
+    private fun readPartialKeys(file: File, recordSize: Int): Set<String> {
+        if (!file.isFile) return emptySet()
+        val length = file.length()
+        val records = (length / recordSize).toInt()
+        if (length != records.toLong() * recordSize) {
+            // A kill can leave a torn last record: drop it, its chunk is embedded again.
+            RandomAccessFile(file, "rw").use { it.setLength(records.toLong() * recordSize) }
+        }
+        val keys = HashSet<String>(records * 2)
+        val record = ByteArray(recordSize)
+        FileInputStream(file).use { input ->
+            for (i in 0 until records) {
+                readFully(input, record, 0, CHUNK_KEY_BYTES)
+                keys.add(record.copyOfRange(0, CHUNK_KEY_BYTES).toHex())
+                if (recordSize > CHUNK_KEY_BYTES) readFully(input, record, 0, recordSize - CHUNK_KEY_BYTES)
+            }
+        }
+        return keys
+    }
+
+    private fun appendPartialRecords(file: File, keys: List<String>, vectors: List<FloatArray>, dims: Int) {
+        require(keys.size == vectors.size) { "keys ${keys.size} != vectors ${vectors.size}" }
+        val recordSize = partialRecordSize(dims)
+        val out = ByteArray(keys.size * recordSize)
+        for (i in keys.indices) {
+            val vector = vectors[i]
+            require(vector.size == dims) { "vector size ${vector.size} != dims $dims" }
+            val keyBytes = keys[i].hexToBytes()
+            require(keyBytes.size == CHUNK_KEY_BYTES) { "key must be $CHUNK_KEY_BYTES bytes" }
+            System.arraycopy(keyBytes, 0, out, i * recordSize, CHUNK_KEY_BYTES)
+            ByteBuffer.wrap(out, i * recordSize + CHUNK_KEY_BYTES, dims * 4)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .asFloatBuffer()
+                .put(vector)
+        }
+        FileOutputStream(file, true).use { it.write(out) }
+    }
+
+    /** Assembles the chunk-major flat vectors from the cached records, in [planKeys] order. */
+    private fun assemblePartialVectors(
+        file: File,
+        dims: Int,
+        planKeys: List<String>,
+        total: Int,
+    ): FloatArray {
+        val positions = HashMap<String, MutableList<Int>>()
+        planKeys.forEachIndexed { index, key -> positions.getOrPut(key) { ArrayList(1) }.add(index) }
+        val flat = FloatArray(total * dims)
+        val filled = BooleanArray(total)
+        val recordSize = partialRecordSize(dims)
+        val record = ByteArray(recordSize)
+        var done = 0
+        FileInputStream(file).use { input ->
+            val records = (file.length() / recordSize).toInt()
+            for (i in 0 until records) {
+                readFully(input, record, 0, recordSize)
+                val key = record.copyOfRange(0, CHUNK_KEY_BYTES).toHex()
+                val targets = positions[key] ?: continue
+                for (index in targets) {
+                    if (filled[index]) continue
+                    ByteBuffer.wrap(record, CHUNK_KEY_BYTES, dims * 4)
+                        .order(ByteOrder.LITTLE_ENDIAN)
+                        .asFloatBuffer()
+                        .get(flat, index * dims, dims)
+                    filled[index] = true
+                    done++
+                }
+            }
+        }
+        check(done == total) { "partial build cache is missing ${total - done} chunks" }
+        return flat
     }
 
     // ----------------------------------------------------------- file listing
@@ -665,8 +729,8 @@ internal object WorkspaceVector {
      * differs from the manifest (new, size or mtime changed) are re-chunked and re-embedded
      * and the deleted ones are dropped — every other chunk keeps its saved vector. Only a
      * missing or incompatible index (model, chunk params, schema) is embedded from scratch —
-     * and that full build resumes from `vector/<ws>.build/` when a previous run was killed
-     * after the same chunk plan had started embedding (see `PartialBuildMeta`).
+     * and that full build resumes from the chunk-keyed cache in `vector/<ws>.build/` when a
+     * previous run was killed mid-way (see `PartialBuildMeta`).
      */
     suspend fun buildIndex(
         workspaceRepository: WorkspaceRepository,
@@ -720,47 +784,46 @@ internal object WorkspaceVector {
                 Log.i(TAG, "build: no chunks in $workspaceId")
                 return false
             }
-            // The full build embeds in 32-chunk batches and persists each batch's vectors to
-            // `vector/<ws>.build/` as it goes: when the app is killed mid-build, the next build
-            // with the same chunk plan resumes at the last complete chunk instead of starting
-            // over (the chunk plan is re-derived on resume and checked by fingerprint).
+            // The full build caches every embedded chunk in `vector/<ws>.build/` (one record
+            // per chunk: text key + vector): a kill mid-build leaves the records behind and
+            // the next build hashes the chunks it just made and embeds only the ones with no
+            // record yet, so it resumes where the last run stopped — even when the workspace
+            // changed in between.
             val context = WorkspaceVectorSupport.appContext
             val partialDir = partialBuildDir(context, workspaceId)
             val partialVectors = File(partialDir, "vectors.part")
-            val fingerprint = chunkPlanFingerprint(chunks)
             val savedMeta = runCatching {
                 JsonInstant.decodeFromString<PartialBuildMeta>(File(partialDir, "meta.json").readText())
             }.getOrNull()
             var meta: PartialBuildMeta
-            var row: Int
-            if (savedMeta != null && savedMeta.matches(modelId, chunks.size, fingerprint) && partialVectors.isFile) {
-                val perChunkBytes = savedMeta.dimensions.toLong() * 4
-                row = minOf((partialVectors.length() / perChunkBytes).toInt(), chunks.size)
-                if (partialVectors.length() != row.toLong() * perChunkBytes) {
-                    // A kill can leave a torn last batch: drop it and re-embed from that chunk.
-                    RandomAccessFile(partialVectors, "rw").use { it.setLength(row.toLong() * perChunkBytes) }
-                }
-                meta = savedMeta.copy(embedded = row)
-                savePartialMeta(partialDir, meta)
-                Log.i(
-                    TAG,
-                    "build: resuming at $row/${chunks.size} chunks, dims=${meta.dimensions} ($workspaceId)",
-                )
+            if (savedMeta != null && savedMeta.matches(modelId)) {
+                meta = savedMeta
             } else {
                 partialDir.deleteRecursively()
                 partialDir.mkdirs()
                 partialVectors.delete()
-                row = 0
-                meta = PartialBuildMeta(modelId = modelId, chunkCount = chunks.size, fingerprint = fingerprint)
+                meta = PartialBuildMeta(modelId = modelId)
                 savePartialMeta(partialDir, meta)
             }
+            val keys = textsToEmbed.map { chunkKey(modelId, it) }
+            val cached =
+                if (meta.dimensions > 0) readPartialKeys(partialVectors, partialRecordSize(meta.dimensions))
+                else emptySet()
+            val missing = keys.indices.filter { keys[it] !in cached }
+            Log.i(
+                TAG,
+                "build: ${textsToEmbed.size - missing.size}/${textsToEmbed.size} chunks cached" +
+                    (if (missing.isNotEmpty()) ", embedding ${missing.size}" else "") + " ($workspaceId)",
+            )
             // One hold for the whole loop so the engine isn't torn down between 32-chunk batches.
             val localEngine = litertProviderFor(modelId)
             localEngine?.holdEngine()
             try {
-                while (row < textsToEmbed.size) {
-                    val batch = textsToEmbed.subList(row, minOf(row + EMBED_BATCH, textsToEmbed.size))
-                    val outcome = embedTexts(modelId, batch, inputType = "passage")
+                var offset = 0
+                while (offset < missing.size) {
+                    val end = minOf(offset + EMBED_BATCH, missing.size)
+                    val batchIndices = missing.subList(offset, end)
+                    val outcome = embedTexts(modelId, batchIndices.map { textsToEmbed[it] }, inputType = "passage")
                     if (meta.dimensions == 0) {
                         meta = meta.copy(dimensions = outcome.dimensions, inputType = outcome.inputType)
                         savePartialMeta(partialDir, meta)
@@ -769,20 +832,18 @@ internal object WorkspaceVector {
                     } else if (outcome.inputType != meta.inputType) {
                         error("embedding input type changed mid-build: ${meta.inputType} -> ${outcome.inputType}")
                     }
-                    appendPartialVectors(partialVectors, outcome.vectors, meta.dimensions)
-                    row += batch.size
-                    meta = meta.copy(embedded = row)
-                    savePartialMeta(partialDir, meta)
+                    appendPartialRecords(partialVectors, batchIndices.map { keys[it] }, outcome.vectors, meta.dimensions)
+                    offset = end
                     // Pace the background build: one 32-chunk batch is ~4 s of NPU time; pause in
                     // between and back off a lot when the battery is already warm.
-                    if (row < textsToEmbed.size) delay(buildBatchPauseMs())
+                    if (offset < missing.size) delay(buildBatchPauseMs())
                 }
             } finally {
                 localEngine?.releaseEngine()
             }
             val dimensions = meta.dimensions
             require(dimensions > 0) { "no embedding dimensions recorded" }
-            val flat = readPartialVectors(partialVectors, chunks.size, dimensions)
+            val flat = assemblePartialVectors(partialVectors, dimensions, keys, chunks.size)
             val manifest = VectorManifest(
                 modelId = modelId,
                 dimensions = dimensions,

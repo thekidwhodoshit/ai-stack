@@ -377,20 +377,21 @@ backs off by battery temperature (`buildBatchPauseMs`: 1 s normally, 8 s at ≥4
 a pocket while it works.)*
 
 *(RESUMABLE FULL BUILD 2026-12-21 (operator: the first all-files build kept dying with the
-app): the full build now persists progress in `filesDir/vector/<ws>.build/` as it goes —
-`meta.json` (model, chunk params, dimensions, embedded row count, and a SHA-256 fingerprint
-of the chunk plan: path + line range + preview of every chunk in order) and `vectors.part`
-(raw little-endian float32, chunk-major, one 32-chunk batch appended after each `embedTexts`)
-— so the next build with the same model, chunk params and chunk plan resumes at the last
-complete chunk instead of re-embedding the workspace: `build: resuming at K/N chunks,
-dims=D`, then the usual `build: indexed … dims=256 in … ms` and the partial dir is deleted.
-A kill can leave a torn last batch; the row count is derived from the vectors file's length
-and the tail is truncated off (the meta row count is only a breadcrumb). A different model,
-chunk params or a changed chunk plan wipes the partial and starts over from chunk 0; the
-partial dir sits beside the index, so `deleteIndex` (workspace deleted, model changed)
-removes it too and the pre-step never reads it. The LiteRT engine is held once across the
-whole batch loop (not per batch). The full build and `embedAll` (incremental/inline) share
-the same 32-chunk batches and temperature pacing.)*
+app): the full build now persists what it embeds in `filesDir/vector/<ws>.build/` as a
+chunk-keyed cache — `vectors.part` holds one record per embedded chunk (32-byte SHA-256 key
+of model id + the exact text embedded for it, followed by the dims × little-endian float32
+vector) and `meta.json` the model, chunk params, dimensions and input type. The next build
+re-chunks the workspace as usual, hashes each chunk text and embeds only the chunks with no
+record yet — `build: K/N chunks cached, embedding M`, then the usual `build: indexed … in …
+ms` and the partial dir is deleted — so a kill mid-build costs only the batches since the
+last one and workspace edits between runs are fine: a changed file's chunks are re-embedded,
+every untouched chunk keeps its vector, and chunk order may change freely because lookups
+are by key, not by row (this workspace is the repo the assistant edits, so a plan
+fingerprint would have invalidated almost every resume). A torn last record is truncated
+off. A different model or chunk params wipes the cache and starts from chunk 0;
+`deleteIndex` (workspace deleted, model changed) removes it too and the pre-step never
+reads it. The LiteRT engine is held once across the whole batch loop; the 32-chunk batches
+and temperature pacing are unchanged.)*
 
 *(TUNED 2026-12-19, operator: semantic finds the right files better than term match — `SEMANTIC_SLOTS`
 2→3, `DISPLACE_MARGIN` 0.08→0.04 (a semantic hit now pushes out a 1-term keyword file from 0.49
