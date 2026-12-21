@@ -719,9 +719,12 @@ fallback; a rooted device behaves exactly as today until slice 2 lands. Unit tes
 - Timing in chroot: `rg -l` over the repo 65 ms vs PRoot 699 ms; spawn+exit 22 ms (`git
   status` errored `bad object HEAD` on the copy — the PRoot rootfs's `.l2s.*` absolute
   hardlink symlinks dangle in a copy; seed with `cp -aL` or reinstall).
-- Still needed from the device before slice 2: KernelSU root granted to `dev.aistack`,
-  which su path exists (`/system/bin/su` vs `/data/adb/ksu/bin/su`), and whether
-  `/data/local/linux/root/usr/bin/setpriv` exists.
+- su path answered (operator, 2026-12-21, KernelSU Settings screenshot): **"Classic SU
+  command" is enabled** ("Allow Root access via /system/bin/su, in new processes", default),
+  so `/system/bin/su` exists; it is already the first candidate `ChrootShellRunner` probes,
+  `/data/adb/ksu/bin/su` stays second.
+- Still needed from the device before slice 2: KernelSU root granted to `dev.aistack`
+  (Superuser tab), and whether `/data/local/linux/root/usr/bin/setpriv` exists.
 
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
