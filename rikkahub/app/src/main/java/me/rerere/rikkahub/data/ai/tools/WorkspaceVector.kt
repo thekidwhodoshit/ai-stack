@@ -192,7 +192,10 @@ internal object WorkspaceVector {
             }
         }
         val index = runCatching { loadIndex(WorkspaceVectorSupport.appContext, workspaceId) }.getOrNull()
-        if (index != null) indexCache[workspaceId] = IndexEntry(index, now)
+        if (index != null) {
+            indexCache[workspaceId] = IndexEntry(index, now)
+            startSweeper()
+        }
         return index
     }
 
@@ -223,10 +226,10 @@ internal object WorkspaceVector {
 
     private val heldEngines = ConcurrentHashMap<String, HeldEngine>()
     private const val ENGINE_KEEP_WARM_MS = 120_000L
-    private const val ENGINE_SWEEP_MS = 30_000L
+    private const val SWEEP_INTERVAL_MS = 30_000L
 
     @Volatile
-    private var engineSweeperStarted = false
+    private var sweeperStarted = false
 
     /**
      * Marks [workspaceId] as in use: refreshes the cached index's timestamp and keeps the LiteRT
@@ -236,6 +239,7 @@ internal object WorkspaceVector {
     fun touchTurnHold(workspaceId: String) {
         val now = System.currentTimeMillis()
         indexCache[workspaceId]?.let { it.lastUsedAt = now }
+        startSweeper()
         val held = heldEngines[workspaceId]
         if (held != null) {
             held.lastUsedAt = now
@@ -244,19 +248,30 @@ internal object WorkspaceVector {
         val provider = litertProviderFor(LITERT_EMBEDDING_MODEL_ID.toString()) ?: return
         heldEngines[workspaceId] = HeldEngine(provider, now)
         provider.holdEngine()
-        startEngineSweeper()
     }
 
-    /** Releases the LiteRT engine of a workspace that has been quiet for [ENGINE_KEEP_WARM_MS]. */
-    private fun startEngineSweeper() {
+    /**
+     * Drops an unheld cached index after [INDEX_IDLE_TTL_MS] and releases a LiteRT engine that
+     * has been quiet for [ENGINE_KEEP_WARM_MS]. Runs on a 30 s timer whenever an index is cached
+     * or touched, so a quiet workspace really does give the RAM back instead of waiting for the
+     * next `loadedIndex` call.
+     */
+    private fun startSweeper() {
         synchronized(this) {
-            if (engineSweeperStarted) return
-            engineSweeperStarted = true
+            if (sweeperStarted) return
+            sweeperStarted = true
         }
         scope.launch {
             while (true) {
-                delay(ENGINE_SWEEP_MS)
+                delay(SWEEP_INTERVAL_MS)
                 val now = System.currentTimeMillis()
+                for ((id, entry) in indexCache) {
+                    if ((indexScopes[id] ?: 0) <= 0 && now - entry.lastUsedAt >= INDEX_IDLE_TTL_MS &&
+                        indexCache.remove(id, entry)
+                    ) {
+                        Log.i(TAG, "index: released after idle ($id)")
+                    }
+                }
                 for ((id, held) in heldEngines) {
                     if (now - held.lastUsedAt >= ENGINE_KEEP_WARM_MS && heldEngines.remove(id, held)) {
                         held.provider.releaseEngine()
@@ -289,6 +304,7 @@ internal object WorkspaceVector {
         old.deleteRecursively()
         // The freshly saved index is the one the next pre-step will load: keep it in the cache.
         indexCache[workspaceId] = IndexEntry(LoadedIndex(manifest, vectors), System.currentTimeMillis())
+        startSweeper()
     }
 
     /** Drops the workspace's index (workspace deleted or its embedding model changed). */
