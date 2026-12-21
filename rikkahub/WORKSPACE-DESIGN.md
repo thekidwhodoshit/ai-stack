@@ -700,16 +700,24 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
 - **Detection**: `availability()` asks the first existing `su` candidate
   (`/system/bin/su`, `/data/adb/ksu/bin/su`) for `id -u` (fixed probe, 2 s timeout) once per
   process; a device without a su binary never runs anything.
-- **Bootstrap** (once per process, idempotent): a constant `su -c` command reads the wrapper
-  from stdin and writes the root-owned 0700 `/data/local/linux/chroot-run.sh`; then
-  `su -c 'sh -s'` gets the seed script, which exits early only when the completion marker
-  `/data/local/linux/.seeded.v2` and `<root>/{bin/sh,tmp,var/tmp}` all exist (a killed or
-  partial copy is wiped and redone) and otherwise copies the workspace's PRoot rootfs
-  there, replaces the `.l2s.*` links that point back into the app rootfs with real copies,
-  creates `tmp`/`var/tmp` when the source has none (`WorkspaceManager.cleanupAllTempDirs`
-  deletes the PRoot rootfs's tmp at app start, so the seed source may not have it), chowns
-  root and chmods: directories 755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700, then
-  writes the marker. The app's KernelSU profile needs `CAP_CHOWN` + `CAP_FOWNER` for `cp -a`'s
+- **Bootstrap** (once per process per workspace, idempotent): a constant `su -c` command
+  reads the wrapper from stdin and writes the root-owned 0700
+  `/data/local/linux/chroot-run.sh` (shared); then `su -c 'sh -s'` gets the seed script,
+  which derives the workspace root from `$SRC` (`.../workspaces/<root>/linux`) and uses a
+  **per-workspace rootfs** `/data/local/linux/ws/<root>/root` (the wrapper derives `<root>`
+  from the request's FILES path the same way) with marker
+  `/data/local/linux/ws/<root>/.seeded`. The seed exits early only when the marker and
+  `<root>/{bin/sh,tmp,var/tmp}` all exist (a killed or partial copy is wiped and redone)
+  and otherwise copies **that workspace's own** PRoot rootfs there (so each workspace keeps
+  its own rootfs contents — tools, `/root/.ssh`, …), replaces the `.l2s.*` links that point
+  back into the app rootfs with real copies, creates `tmp`/`var/tmp` when the source has
+  none (`WorkspaceManager.cleanupAllTempDirs` deletes the PRoot rootfs's tmp at app start),
+  chowns root and chmods: directories 755, `/tmp` + `/var/tmp` 1777, the workspace dir 0700,
+  then writes the marker. The seed also appends `workspace:x:10408:10408::/root:/bin/bash`
+  to `/etc/passwd` and `workspace:x:10408:` to `/etc/group` when missing (id/ssh look the
+  uid up; ssh refuses to run for an unknown uid) and `chmod 644 /etc/resolv.conf`
+  (RootfsPatcher wrote it 0600 root; DNS needs a readable resolver).
+  The app's KernelSU profile needs `CAP_CHOWN` + `CAP_FOWNER` for `cp -a`'s
   chown, the directory chmod on app-owned files and the final chown, and `CAP_MKNOD` for the
   wrapper's `/dev` tmpfs nodes — KernelSU snapshots a template into the app's profile at
   assignment time, so after editing the `AIStack` template it must be re-applied to
@@ -719,16 +727,19 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   would let the shell replace it); the jail's `/root` home, `/tmp` and the bind-mounted
   `/workspace` are writable by 10408 like PRoot was. Consequence: `apk add`/`apt` into the
   system tree no longer works inside chroot (it still does in the PRoot fallback; in chroot
-  the agent installs under `/workspace` or `/root`). The chroot rootfs is shared by all
-  workspaces and seeded from the first workspace that runs; re-seeding after PRoot-side
-  changes is a later slice.
+  the agent installs under `/workspace` or `/root`, and root-level setup — packages, `/etc`
+  — belongs in the PRoot rootfs, which is the seed source). Re-seeding after PRoot-side
+  changes: delete `/data/local/linux/ws/<root>/` and restart (later slice automates it). The
+  old shared `/data/local/linux/root` is obsolete.
 - **Execute**: the request is ONE stdin line of five base64 fields
   `FILES CWD CMD STDIN MOUNTS` ("-" = empty) ending in `\n` (EOF without a newline makes the
   wrapper's `read` return nonzero); the `su -c` string is the constant wrapper path
-  only, never AI input. The wrapper binds the files dir at `<root>/workspace`, mounts a
-  minimal tmpfs on `<root>/dev` and `mknod`s null/zero/full/random/urandom there (Android
-  toybox `mount` only autodetects a bind for reg-on-reg / dir-on-dir, so binding `/dev/null`
-  fell into its losetup path; this needs **CAP_MKNOD** in the profile), binds the context's
+  only, never AI input. The wrapper resolves the per-workspace rootfs from FILES
+  (`/data/local/linux/ws/<root>/root`), binds the files dir at its `workspace/`, mounts a
+  minimal tmpfs on its `dev/` with `mknod`'ed null/zero/full/random/urandom and a 1777
+  `dev/shm` (Android toybox `mount` only autodetects a bind for reg-on-reg / dir-on-dir, so
+  binding `/dev/null` fell into its losetup path; this needs **CAP_MKNOD** in the profile),
+  binds the context's
   extra bind mounts (`/skills`, `/upload`, …), runs `chroot /usr/bin/setpriv --reuid=10408
   --regid=10408 --clear-groups --inh-caps=-all --ambient-caps=-all --bounding-set=-all
   --no-new-privs --reset-env /bin/sh -c <script>`, and an EXIT trap unmounts everything (the
@@ -843,13 +854,35 @@ count is non-zero). Tests: `workspace/src/test/.../WorkspaceL2sRepairTest.kt`.
   but `/usr/bin/{id,ls,head,cat}` were `Permission denied` while `grep` ran. The seed's
   `.l2s.*` replacement loop used plain `cp` under `umask 077`, so the files it dereferenced
   ended up 0700 root-owned and 10408 could not exec them. The loop now uses `cp -p` and the
-  marker moved to `.seeded.v2` so the already-seeded rootfs is redone once.
+  marker moved (`.seeded.v2`, later per-workspace) so the already-seeded rootfs is redone
+  once.
+
+**Feedback from the other workspaces' runs (2026-12-21).** The shared chroot rootfs (seeded
+from the first workspace, a3d9b47b) stripped the other workspaces of their own rootfs
+contents — the Godot install `/opt/godot/...` and python3 from their PRoot rootfs, the ssh
+config in `/root/.ssh` — and the jail's `/etc` needed fixes: 10408 had no `/etc/passwd`
+entry (id name lookup fails, and ssh refuses: `No user exists for uid 10408`),
+`/etc/resolv.conf` was 0600 root so DNS failed (`getent hosts github.com` empty), and
+`/dev/shm` was missing. Handled: per-workspace rootfs + seed passwd/group/resolv fixes +
+wrapper `dev/shm`. Notes:
+- **Network is not off in the jail.** The other assistant reached github.com by IP
+  (`curl --resolve github.com:443:… → 200`); the missing inet group does not block sockets
+  because SELinux stays `u:r:ksu:s0` (the design's "no network via groups" claim is wrong —
+  the SELinux-domain work is the lever that would actually close it).
+- `/proc` stays unmounted on purpose (a procfs inside the chroot is an escape surface via
+  `/proc/PID/root`); tools that read `/proc/meminfo` etc. adapt (the sharded test runner's
+  default mode guards for it; `--process` does not).
+- Their `.git/objects` had the same PRoot `.l2s.*` breakage (725 and 146 links in two repos)
+  — repaired by hand compatibly; the automatic `WorkspaceL2sRepair` pass treats an
+  already-repaired tree as a no-op.
 
 **Jail boundary — what holds and what does not (2026-12-21).** The jail is a chroot plus a
 uid drop, not a kernel sandbox:
 
-- Holds: the shell runs as 10408:10408 with no supplementary groups (no inet → no network),
-  `setpriv` clears inheritable/ambient/bounding caps and sets real `no_new_privs` (setuid
+- Holds: the shell runs as 10408:10408 with no supplementary groups (the missing inet group
+  turned out NOT to block sockets in practice — the ksu SELinux domain allows them; see the
+  feedback note above), `setpriv` clears inheritable/ambient/bounding caps and sets real
+  `no_new_privs` (setuid
   files and file caps gain nothing); the system tree inside the rootfs is root-owned, so the
   agent cannot replace `setpriv`, `/bin/sh`, the loader or libc that the wrapper executes as
   root; the jail's `/root` and the tmpfs `/tmp` are the only writable places besides the

@@ -37,9 +37,8 @@ class ChrootShellRunner(
     @Volatile
     private var cachedAvailability: Availability? = null
 
-    /** null = bootstrap not attempted yet, true = wrapper installed + rootfs seeded, false = failed. */
-    @Volatile
-    private var bootstrapState: Boolean? = null
+    /** Per workspace root: true = wrapper installed + this workspace's rootfs seeded, false = failed. */
+    private val bootstrapStates = ConcurrentHashMap<String, Boolean>()
 
     // Workspaces whose file area has had the PRoot .l2s repair in this process (in-memory
     // only: the repair is content-driven, running it again or by hand is a no-op).
@@ -70,10 +69,10 @@ class ChrootShellRunner(
         val ready = availability()
         if (ready !is Availability.Ready) return fallback.execute(context)
         execLock.withLock {
-            var ok = bootstrapState
+            var ok = bootstrapStates[context.root]
             if (ok == null) {
                 ok = bootstrap(ready.su, context)
-                bootstrapState = ok
+                bootstrapStates[context.root] = ok
             }
             if (ok != true) return fallback.execute(context)
             repairWorkspaceOnce(context)
@@ -141,9 +140,10 @@ class ChrootShellRunner(
     }
 
     /**
-     * Installs the fixed wrapper (its text is the stdin of a constant command) and seeds the
-     * chroot rootfs from this workspace's PRoot rootfs when it is not there yet. Runs once per
-     * process; a failure keeps the PRoot fallback for the rest of it.
+     * Installs the fixed wrapper (its text is the stdin of a constant command) and seeds this
+     * workspace's chroot rootfs from its PRoot rootfs when it is not there yet. Runs once per
+     * process per workspace; a failure keeps the PRoot fallback for that workspace for the rest
+     * of the process.
      */
     private fun bootstrap(su: String, context: WorkspaceShellContext): Boolean {
         return try {
@@ -262,7 +262,6 @@ class ChrootShellRunner(
             #   FILES CWD CMD STDIN MOUNTS   ("-" = empty)
             # so the AI command and paths are data, never arguments to su.
             PATH=/system/bin
-            ROOT=/data/local/linux/root
             TAB=§(printf '\t')
             NL='
             '
@@ -287,6 +286,16 @@ class ChrootShellRunner(
               *) die "files dir rejected" ;;
             esac
             [ -d "§FILES" ] || die "files dir missing"
+
+            # Rootfs per workspace: FILES is .../workspaces/<root>/files; the chroot rootfs and
+            # its marker live under /data/local/linux/ws/<root>/ (seeded from that workspace's
+            # own PRoot rootfs, so each workspace keeps its tools and /root).
+            ROOTNAME=§{FILES#*/files/workspaces/}
+            ROOTNAME=§{ROOTNAME%/files}
+            case "§ROOTNAME" in
+              ''|*[!A-Za-z0-9._-]*) die "workspace root rejected" ;;
+            esac
+            ROOT="/data/local/linux/ws/§ROOTNAME/root"
 
             case "§CWD" in
               /*|*..*|*"'"*) die "cwd rejected" ;;
@@ -339,6 +348,7 @@ class ChrootShellRunner(
             mknod "§ROOT/dev/random" c 1 8 || die "mknod random failed"
             mknod "§ROOT/dev/urandom" c 1 9 || die "mknod urandom failed"
             chmod 666 "§ROOT/dev/null" "§ROOT/dev/zero" "§ROOT/dev/full" "§ROOT/dev/random" "§ROOT/dev/urandom"
+            mkdir -p "§ROOT/dev/shm" && chmod 1777 "§ROOT/dev/shm" || die "dev shm failed"
 
             if [ -n "§MOUNTS" ]; then
               while IFS="§TAB" read -r m_src m_tgt; do
@@ -387,19 +397,27 @@ class ChrootShellRunner(
         """.trimIndent().replace('§', '$')
 
         /**
-         * Seeds [DEFAULT_ROOTFS] from `$SRC` (the workspace's PRoot rootfs) unless a completed
-         * seed is recorded in `/data/local/linux/.seeded` and the tree still has `bin/sh`,
-         * `tmp` and `var/tmp` (a partial tree is wiped and redone): copies preserving symlinks,
+         * Seeds this workspace's chroot rootfs `/data/local/linux/ws/<root>/root` from `$SRC`
+         * (its PRoot rootfs; `<root>` derived from `$SRC`'s `.../workspaces/<root>/linux`) unless
+         * the completion marker `/data/local/linux/ws/<root>/.seeded` and `bin/sh`, `tmp`,
+         * `var/tmp` all exist (a partial tree is wiped and redone): copies preserving symlinks,
          * replaces the PRoot `.l2s.*` links that point back into the app rootfs with real
          * copies, creates `tmp`/`var/tmp` when the source has none (cleanupAllTempDirs deletes
          * the PRoot rootfs's tmp at app start), makes every directory 755 (RootfsInstaller
-         * leaves them 0700, which blocks the dropped uid), tmp 1777, root-owned, with
-         * `/data/local/linux` itself 0700.
+         * leaves them 0700, which blocks the dropped uid), tmp 1777, root-owned, with the
+         * workspace dir 0700; then adds the uid-10408 `workspace` passwd/group entry (id and
+         * ssh need it — ssh refuses to run for an unknown uid) and chmods `/etc/resolv.conf`
+         * 644 (RootfsPatcher wrote it 0600 root, DNS needs it readable).
          */
         internal val BOOTSTRAP_SCRIPT: String = """
             PATH=/system/bin
-            ROOT=/data/local/linux/root
-            MARKER=/data/local/linux/.seeded.v2
+            ROOTNAME=§{SRC#*/workspaces/}
+            ROOTNAME=§{ROOTNAME%/linux}
+            case "§ROOTNAME" in
+              ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
+            esac
+            ROOT=/data/local/linux/ws/§ROOTNAME/root
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded
             if [ -e "§MARKER" ]; then
               if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
                 if [ -d "§ROOT/tmp" ] && [ -d "§ROOT/var/tmp" ]; then
@@ -411,7 +429,9 @@ class ChrootShellRunner(
             [ -d "§SRC" ] || { echo "chroot-bootstrap: no PRoot rootfs at §SRC" >&2; exit 1; }
             umask 077
             rm -f "§MARKER"
-            mkdir -p /data/local/linux && chown 0:0 /data/local/linux && chmod 700 /data/local/linux || exit 1
+            mkdir -p "/data/local/linux/ws/§ROOTNAME" || exit 1
+            chown 0:0 /data/local/linux /data/local/linux/ws "/data/local/linux/ws/§ROOTNAME" || exit 1
+            chmod 700 /data/local/linux /data/local/linux/ws "/data/local/linux/ws/§ROOTNAME" || exit 1
             rm -rf "§ROOT" && mkdir -p "§ROOT" || exit 1
             cp -a "§SRC/." "§ROOT/" || { echo "chroot-bootstrap: copy failed" >&2; exit 1; }
             SRC_DATA=§(printf '%s' "§SRC" | sed 's#^/data/user/0/#/data/data/#')
@@ -435,6 +455,14 @@ class ChrootShellRunner(
             # The system tree stays root-owned so the wrapper's root-run setpriv cannot be
             # replaced by the agent; the home dir stays the agent's like PRoot's /root.
             if [ -d "§ROOT/root" ]; then chown -R 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
+            # uid 10408 needs a passwd/group entry (id, ssh) and a readable resolv.conf (DNS).
+            if [ -f "§ROOT/etc/passwd" ] && ! grep -q '^workspace:' "§ROOT/etc/passwd"; then
+              echo 'workspace:x:10408:10408::/root:/bin/bash' >> "§ROOT/etc/passwd" || exit 1
+            fi
+            if [ -f "§ROOT/etc/group" ] && ! grep -q '^workspace:' "§ROOT/etc/group"; then
+              echo 'workspace:x:10408:' >> "§ROOT/etc/group" || exit 1
+            fi
+            chmod 644 "§ROOT/etc/resolv.conf" 2>/dev/null
             chmod 700 /data/local/linux
             echo ok > "§MARKER" || exit 1
             echo "chroot-bootstrap: seeded §ROOT from §SRC"

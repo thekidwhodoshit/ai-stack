@@ -139,7 +139,10 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("incomplete request"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$ROOT/dev/null\" c 1 3"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/.in."))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/.seeded.v2"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("workspace:x:10408:10408::/root:/bin/bash"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mkdir -p \"\$ROOT/workspace\" \"\$ROOT/tmp\" \"\$ROOT/var/tmp\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
     }
