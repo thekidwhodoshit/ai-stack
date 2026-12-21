@@ -83,9 +83,10 @@ class ChrootShellRunner(
             }
             if (result.exitCode == WRAPPER_ERROR_EXIT &&
                 result.stdout.isEmpty() &&
-                result.stderr.startsWith(WRAPPER_ERROR_PREFIX)
+                result.stderr.trimEnd().lineSequence().lastOrNull()
+                    ?.startsWith(WRAPPER_ERROR_PREFIX) == true
             ) {
-                logWarn("chroot: wrapper rejected the call (${result.stderr.trim().take(200)}); falling back to PRoot")
+                logWarn("chroot: wrapper rejected the call (${result.stderr.trim().lines().last().take(200)}); falling back to PRoot")
                 return fallback.execute(context)
             }
             return result
@@ -288,9 +289,7 @@ class ChrootShellRunner(
             EOF
               fi
               umount "§ROOT/workspace" 2>/dev/null
-              for d in null zero urandom; do
-                umount "§ROOT/dev/§d" 2>/dev/null
-              done
+              umount "§ROOT/dev" 2>/dev/null
               [ -n "§IN" ] && rm -f "§IN"
               return 0
             }
@@ -301,11 +300,17 @@ class ChrootShellRunner(
             mount --bind "§FILES" "§ROOT/workspace" || die "workspace bind failed"
 
             mkdir -p "§ROOT/dev" || die "mkdir dev failed"
-            for d in null zero urandom; do
-              [ -e "§ROOT/dev/§d" ] || : > "§ROOT/dev/§d"
-              umount "§ROOT/dev/§d" 2>/dev/null
-              mount --bind "/dev/§d" "§ROOT/dev/§d" || die "dev bind failed: §d"
-            done
+            # Android toybox mount only autodetects a bind for reg-on-reg / dir-on-dir, so a
+            # char-device bind (/dev/null) falls into its losetup path; a minimal tmpfs with
+            # mknod'ed nodes is the /dev the jail gets (needs CAP_MKNOD in the profile).
+            umount "§ROOT/dev" 2>/dev/null
+            mount -t tmpfs -o mode=755 tmpfs "§ROOT/dev" || die "dev tmpfs failed"
+            mknod "§ROOT/dev/null" c 1 3 || die "mknod null failed"
+            mknod "§ROOT/dev/zero" c 1 5 || die "mknod zero failed"
+            mknod "§ROOT/dev/full" c 1 7 || die "mknod full failed"
+            mknod "§ROOT/dev/random" c 1 8 || die "mknod random failed"
+            mknod "§ROOT/dev/urandom" c 1 9 || die "mknod urandom failed"
+            chmod 666 "§ROOT/dev/null" "§ROOT/dev/zero" "§ROOT/dev/full" "§ROOT/dev/random" "§ROOT/dev/urandom"
 
             if [ -n "§MOUNTS" ]; then
               while IFS="§TAB" read -r m_src m_tgt; do
@@ -355,11 +360,13 @@ class ChrootShellRunner(
 
         /**
          * Seeds [DEFAULT_ROOTFS] from `$SRC` (the workspace's PRoot rootfs) unless a completed
-         * seed is recorded in `/data/local/linux/.seeded` (a partial tree from a killed copy is
-         * wiped and redone): copies preserving symlinks, replaces the PRoot `.l2s.*` links that
-         * point back into the app rootfs with real copies, makes every directory 755
-         * (RootfsInstaller leaves them 0700, which blocks the dropped uid), tmp 1777,
-         * root-owned, with `/data/local/linux` itself 0700.
+         * seed is recorded in `/data/local/linux/.seeded` and the tree still has `bin/sh`,
+         * `tmp` and `var/tmp` (a partial tree is wiped and redone): copies preserving symlinks,
+         * replaces the PRoot `.l2s.*` links that point back into the app rootfs with real
+         * copies, creates `tmp`/`var/tmp` when the source has none (cleanupAllTempDirs deletes
+         * the PRoot rootfs's tmp at app start), makes every directory 755 (RootfsInstaller
+         * leaves them 0700, which blocks the dropped uid), tmp 1777, root-owned, with
+         * `/data/local/linux` itself 0700.
          */
         internal val BOOTSTRAP_SCRIPT: String = """
             PATH=/system/bin
@@ -367,8 +374,10 @@ class ChrootShellRunner(
             MARKER=/data/local/linux/.seeded
             if [ -e "§MARKER" ]; then
               if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
-                echo "chroot-bootstrap: rootfs present"
-                exit 0
+                if [ -d "§ROOT/tmp" ] && [ -d "§ROOT/var/tmp" ]; then
+                  echo "chroot-bootstrap: rootfs present"
+                  exit 0
+                fi
               fi
             fi
             [ -d "§SRC" ] || { echo "chroot-bootstrap: no PRoot rootfs at §SRC" >&2; exit 1; }
@@ -391,9 +400,9 @@ class ChrootShellRunner(
                 cp "§SRC/§r" "§l"
               fi
             done
-            mkdir -p "§ROOT/workspace" || exit 1
+            mkdir -p "§ROOT/workspace" "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
             find "§ROOT" -type d -exec chmod 755 {} + || exit 1
-            chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" 2>/dev/null
+            chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
             chown -R 0:0 "§ROOT" || exit 1
             # The system tree stays root-owned so the wrapper's root-run setpriv cannot be
             # replaced by the agent; the home dir stays the agent's like PRoot's /root.

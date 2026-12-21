@@ -137,7 +137,9 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-run:"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv --reuid=10408 --regid=10408"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("incomplete request"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$ROOT/dev/null\" c 1 3"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/.seeded"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mkdir -p \"\$ROOT/workspace\" \"\$ROOT/tmp\" \"\$ROOT/var/tmp\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
     }
 

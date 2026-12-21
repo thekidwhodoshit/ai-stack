@@ -703,12 +703,17 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
 - **Bootstrap** (once per process, idempotent): a constant `su -c` command reads the wrapper
   from stdin and writes the root-owned 0700 `/data/local/linux/chroot-run.sh`; then
   `su -c 'sh -s'` gets the seed script, which exits early only when the completion marker
-  `/data/local/linux/.seeded` and `<root>/bin/sh` both exist (a killed/partial copy has no
-  marker and is wiped and redone) and otherwise copies the workspace's PRoot rootfs there,
-  replaces the `.l2s.*` links that point back into the app rootfs with real copies, chowns
+  `/data/local/linux/.seeded` and `<root>/{bin/sh,tmp,var/tmp}` all exist (a killed or
+  partial copy is wiped and redone) and otherwise copies the workspace's PRoot rootfs
+  there, replaces the `.l2s.*` links that point back into the app rootfs with real copies,
+  creates `tmp`/`var/tmp` when the source has none (`WorkspaceManager.cleanupAllTempDirs`
+  deletes the PRoot rootfs's tmp at app start, so the seed source may not have it), chowns
   root and chmods: directories 755, `/tmp` + `/var/tmp` 1777, `/data/local/linux` 0700, then
-  writes the marker (needs CAP_CHOWN + CAP_FOWNER in the KernelSU profile for `cp -a`'s
-  chown, the directory chmod on app-owned files and the final chown).
+  writes the marker. The app's KernelSU profile needs `CAP_CHOWN` + `CAP_FOWNER` for `cp -a`'s
+  chown, the directory chmod on app-owned files and the final chown, and `CAP_MKNOD` for the
+  wrapper's `/dev` tmpfs nodes — KernelSU snapshots a template into the app's profile at
+  assignment time, so after editing the `AIStack` template it must be re-applied to
+  `dev.aistack`.
   Ownership: the **system tree stays
   root-owned** (the wrapper runs `<root>/usr/bin/setpriv` as root, so an agent-writable rootfs
   would let the shell replace it); the jail's `/root` home, `/tmp` and the bind-mounted
@@ -720,17 +725,21 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
 - **Execute**: the request is ONE stdin line of five base64 fields
   `FILES CWD CMD STDIN MOUNTS` ("-" = empty) ending in `\n` (EOF without a newline makes the
   wrapper's `read` return nonzero); the `su -c` string is the constant wrapper path
-  only, never AI input. The wrapper binds the files dir at `<root>/workspace`, binds
-  `/dev/null|zero|urandom`, binds the context's extra bind mounts (`/skills`, `/upload`, …),
-  runs `chroot /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups --inh-caps=-all
-  --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env /bin/sh -c <script>`, and
-  an EXIT trap unmounts everything (the next call also unmounts before binding, so a killed
-  wrapper cannot wedge the rootfs). `cwd` is validated (no leading `/`, no `..`, no quote or
+  only, never AI input. The wrapper binds the files dir at `<root>/workspace`, mounts a
+  minimal tmpfs on `<root>/dev` and `mknod`s null/zero/full/random/urandom there (Android
+  toybox `mount` only autodetects a bind for reg-on-reg / dir-on-dir, so binding `/dev/null`
+  fell into its losetup path; this needs **CAP_MKNOD** in the profile), binds the context's
+  extra bind mounts (`/skills`, `/upload`, …), runs `chroot /usr/bin/setpriv --reuid=10408
+  --regid=10408 --clear-groups --inh-caps=-all --ambient-caps=-all --bounding-set=-all
+  --no-new-privs --reset-env /bin/sh -c <script>`, and an EXIT trap unmounts everything (the
+  next call also unmounts before binding, so a killed wrapper cannot wedge the rootfs).
+  `cwd` is validated (no leading `/`, no `..`, no quote or
   newline); the app serializes calls with a lock because `/workspace` is one mount point.
 - **Fallback**: PRoot when su is unavailable/refused, the bootstrap fails, the wrapper exits
-  125 with `chroot-run:` on stderr, or the process cannot start. Background commands and the
-  terminal stay on PRoot until slice 3; a timeout kills only the `su` process (children may
-  finish on their own and the next call cleans the mounts).
+  125 with the last stderr line starting `chroot-run:` (earlier noise on stderr is fine), or
+  the process cannot start. Background commands and the terminal stay on PRoot until slice
+  3; a timeout kills only the `su` process (children may finish on their own and the next
+  call cleans the mounts).
 - Logs: `chroot: root available (<su>)` / `chroot: unavailable (<reason>)`,
   `chroot-bootstrap: seeded …` or `rootfs present`, `chroot: wrapper rejected the call …`.
   Unit tests in `workspace/src/test/.../ChrootShellRunnerTest.kt` cover detection, fallback
@@ -786,6 +795,12 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   `TIF_KSU_DISABLE_ESCAPE_WITH_ROOT` (only blocks a second `su`, not Linux NNP) — so a uid-0
   shell keeps the profile caps across exec (app_profile.c), and the inner `setpriv
   --no-new-privs` gives the agent shell real NNP with no caps.
+- **Two device-run bugs found on 553** (2026-12-21): `WorkspaceManager.cleanupAllTempDirs`
+  removes the PRoot rootfs's `tmp`/`var/tmp` at app start, so the seed's `cp -a` had no
+  `tmp` and the wrapper could not create its stdin temp file there; the seed now creates
+  them. And toybox `mount` only autodetects file binds for reg-on-reg / dir-on-dir, so
+  `mount --bind /dev/null <file>` went down its losetup path — the wrapper now mounts a
+  tmpfs and `mknod`s the device nodes (profile needs `CAP_MKNOD`).
 
 **Tool layers beyond RAG (survey, 2026-12-21).** Everything a Linux userland can do stays
 in the workspace; the app's MCP client is SSE / streamable HTTP only (`McpConfig.kt:74,85`)
