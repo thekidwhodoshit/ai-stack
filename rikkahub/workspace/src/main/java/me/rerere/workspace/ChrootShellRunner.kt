@@ -667,6 +667,10 @@ class ChrootShellRunner(
                   /data/*|/storage/*) ;;
                   *) die "mount source rejected: §m_src" ;;
                 esac
+                # skip a missing source like PRoot does (-b is only added when the source
+                # exists): the app deletes files/tool_outputs at every start and its re-create
+                # races that, which made every chroot call die on "bind failed: /tool_outputs"
+                [ -e "§m_src" ] || continue
                 case "§m_tgt" in
                   /*) ;;
                   *) die "mount target rejected: §m_tgt" ;;

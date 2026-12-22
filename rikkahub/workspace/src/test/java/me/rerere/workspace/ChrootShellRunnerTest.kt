@@ -205,6 +205,7 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$CHROOT_ROOT/dev/tty\" c 5 0"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("purge_session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("HAVE_FLOCK"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("[ -e \"\$m_src\" ] || continue"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("flock -n 8 8<\"\$d/lock\""))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec 9>\"\$NEW/lock\""))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("flock -n 9 || die \"session lock busy\""))

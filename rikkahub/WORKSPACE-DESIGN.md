@@ -862,6 +862,21 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   redirectInput on that process (the request is the pipe); the wrapper sets the jail's own
   stdin to /dev/null itself in its `exec chroot … < /dev/null`. Not yet re-run on device
   (needs the next build).
+- **564 run, 17:08 app process (after the app was killed while gaming)**: every chroot call
+  fell back to PRoot with `chroot: wrapper rejected the call (mount:
+  '/data/user/0/dev.aistack/files/tool_outputs'->'…/root/tool_outputs': No such file or
+  directory chroot-run: bind failed: /tool_outputs)` — the *source* dir was gone. Upstream's
+  `RikkaHubApp.cleanupToolOutputs()` (IO coroutine at app start) does
+  `File(filesDir, "tool_outputs").deleteRecursively()` and deletes the **directory**; Koin's
+  `bindMounts` only `mkdirs()` it when `WorkspaceManager` is first built, so whether the dir
+  survives the start is a race (it survived earlier starts, not this one). PRoot never noticed
+  because `ProotShellRunner.prootArgs` adds `-b` only `if (mount.source.exists())`; the
+  wrapper's extra-mount loop tried the bind unconditionally and died, so every call fell back
+  to PRoot (the operator's log shows the rejections from 17:08:44 on; the switch was never
+  off). Fixed in the wrapper: a mount whose source does not exist is skipped, like PRoot
+  (storage mounts are still checked by `WorkspaceManager.requireMountsAvailable` before the
+  request is built). The app re-creates `tool_outputs` on demand when a tool spills output.
+  `cleanupToolOutputs` is vendored upstream code and left alone.
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
