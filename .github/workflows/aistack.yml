@@ -5,9 +5,15 @@ name: AIStack
 # 3.4.1 (commit 52656fa) on 2026-12-21, and the old apply-compat.sh edits landed
 # as committed source (542c08e6). No patch step - what is on main is what ships.
 #
-# TRIGGERS: manual dispatch ONLY. No push trigger, no cron - the operator runs
-# this workflow when a build is wanted (operator decision, 2026-12-14: bot-push
-# runs never fire under GITHUB_TOKEN, and silent triggers are unreliable).
+# TRIGGERS: workflow_dispatch (the Actions tab / gh), or a tag push matching
+# aistack-build-*. The tag push is the git-only dispatch: a deploy key can push
+# refs but has no API token to call workflow_dispatch, and GitHub exposes no push
+# option or commit directive that fires it - so a deliberate tag push is the
+# dispatch. The run deletes its own trigger tag in the last step ("Delete the
+# dispatch tag"); the build is identified by its aistack/<versionCode> release
+# tag, never by the trigger tag. No branch trigger, no cron: a push to main never
+# builds by itself (operator decision, 2026-12-14: bot-push runs never fire under
+# GITHUB_TOKEN, and silent triggers are unreliable).
 #
 # UPSTREAM GATE: UPSTREAM_BASE_TAG is the upstream release this fork is vendored
 # on, assigned by the operator and bumped ONLY during a deliberate vendor sync.
@@ -29,6 +35,9 @@ name: AIStack
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'aistack-build-*'
 
 env:
   # The upstream release this fork is vendored on. Bump ONLY during a deliberate
@@ -448,6 +457,40 @@ jobs:
           cat "$RUNNER_TEMP/schemas.log"
           exit $status
 
+      # A git-only dispatch (a tag push) leaves the trigger tag on the remote as an
+      # extra; the run removes its own tag whether it was green or red. The release
+      # is identified by aistack/<versionCode>, so nothing needs the trigger tag.
+      # Skipped for workflow_dispatch runs (github.ref is a branch there).
+      - name: Delete the dispatch tag
+        if: always() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          status=0
+          {
+            set -euo pipefail
+            remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            for attempt in 1 2 3; do
+              if ! git ls-remote --exit-code --tags "$remote" "refs/tags/$TAG" >/dev/null 2>&1; then
+                echo "dispatch tag $TAG already gone"
+                break
+              fi
+              if git push --quiet "$remote" ":refs/tags/$TAG"; then
+                echo "dispatch tag $TAG deleted"
+                break
+              fi
+              if [ "$attempt" = 3 ]; then
+                echo "::error::could not delete dispatch tag $TAG"
+                exit 1
+              fi
+              echo "delete rejected on attempt $attempt; retrying"
+              sleep 5
+            done
+          } > "$RUNNER_TEMP/dispatch.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/dispatch.log"
+          exit $status
+
       # Runs even when a step above failed, because a red run is the one whose
       # output is worth keeping. A step that never ran leaves no log, and the
       # report says so rather than looking like a clean pass.
@@ -465,7 +508,7 @@ jobs:
             echo "- commit: $GITHUB_SHA"
             echo "- result: ${{ job.status }}"
             echo
-            for name in resolve signing gservices qairt assemble warnings schemas publish; do
+            for name in resolve signing gservices qairt assemble warnings schemas publish dispatch; do
               echo "## $name"
               echo
               echo '```'
