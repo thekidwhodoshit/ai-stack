@@ -1014,7 +1014,17 @@ fixed and what is still open:
   Android user would share `/data/local/linux` (workspace roots are UUIDs; low risk). Noted.
 - **Seed trust and the ksu jail domain** stand as recorded above: the rootfs the wrapper runs
   as root is copied from the agent-writable PRoot rootfs, and jailed processes keep
-  `u:r:ksu:s0` (network on, same-uid ptrace not closed). **Open decisions.**
+  `u:r:ksu:s0` (network on, same-uid ptrace not closed). **DECIDED 2026-12-22 (operator):**
+  the jail shell transitions to `untrusted_app` (same domain + MCS categories as the app,
+  fixing the label mix and following app policy for network/ptrace), with "one runner per
+  workspace" as the fallback if the transition cannot be made to work on this KernelSU
+  build; seed trust by not executing seeded-tree binaries as root (host toybox
+  `chroot --userspec` / host `setpriv`, if a device probe confirms the flags) else by
+  hash-verifying `usr/bin/setpriv` (+ its libs) against hashes recorded at rootfs-install
+  time and refusing chroot on mismatch. Also decided 2026-12-22: keep the 256-dim MRL
+  embedding (revisit only on bad hit rates); sweep unreferenced `.litertlm` bundles from
+  `filesDir/litert-models`; automate re-seeding when the PRoot rootfs changes; defer the
+  SearchMob integration questions. The code items are not built yet.
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =

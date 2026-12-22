@@ -293,14 +293,16 @@ fallback model/provider and retried there; already on the fallback model, a dele
 model or a disabled provider rethrows as before. Tools and system prompt stay the same —
 neither depends on the worker model.
 
-## Still open
+## Decided 2026-12-22 (operator)
 
-- the quarantine window's default (the 2026-12-15 sketch proposed an hour; the
-  `UsageLimits` path has the real reset time, the 429 path does not);
-- whether a cross-provider switch is allowed at all once a tool call is in the history, or
-  only between turns. The closest-to-app answer is one condition: switch before the
-  assistant message has any tool part, since that is when the history is still
-  provider-neutral.
+- **The quarantine window for a bare 429 is a user preference** (pickable in
+  Preferences), default 1 hour; the `UsageLimits` path still uses the real reset time.
+  Note: the tree's `KeyRoulette` (ai/.../util/KeyRoulette.kt) today is the plain LRU
+  rotation with `fallbackApiKey` and has no `KeyEntry`/`quarantine` (the step-1 lines
+  above are stale) — building the preference means building the quarantine with it.
+- **Cross-provider switching keeps working as today** — it stays allowed once tool calls
+  are in the history; tool calls are in every chat, so a provider-neutral-history
+  restriction would turn it off in practice. No code change.
 
 Settled by the 2026-12-17 shape decision: the credential list IS the `apiKey` string, the
 health state lives in the roulette's own LRU file (no second store), and the model layer is

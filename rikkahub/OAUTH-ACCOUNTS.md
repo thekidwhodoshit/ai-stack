@@ -106,7 +106,9 @@ failing-pointer idea is NOT to be applied to that one.
 - ~~**Per provider type or per provider entry?**~~ **DECIDED 2026-12-17: per entry.** The
   fork keys the store per provider TYPE; we key it per provider ENTRY, so each ChatGPT tab
   holds its own accounts and no two tabs share a pool.
-- What the swap does with usage: prefer the account with the most headroom, or strict
-  round-robin like the fork? The fork is round-robin over available accounts.
-- Whether the free-plan account is excluded outright when `limitReached`, or tried and
-  quarantined like a key.
+- ~~What the swap does with usage: prefer the account with the most headroom, or strict
+  round-robin like the fork?~~ **DECIDED 2026-12-22 (operator): strict round-robin** over
+  available accounts, like the fork.
+- ~~Whether the free-plan account is excluded outright when `limitReached`, or tried and
+  quarantined like a key.~~ **DECIDED 2026-12-22 (operator): quarantine like a key**
+  (same mechanism + the preference-backed window as FAILOVER.md's 2026-12-22 decision).
