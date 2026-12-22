@@ -18,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ClipEntry
@@ -45,6 +47,7 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
+import me.rerere.rikkahub.utils.Profiler
 
 /**
  * 诊断日志查看页（V2-BACKLOG item 8）：读 [Log] 的环形缓冲，按 tag 过滤，能复制 / 分享 /
@@ -68,6 +71,15 @@ fun DiagnosticsPage() {
         if (selectedTag == null) records else records.filter { it.tag == selectedTag }
     }
     val text = remember(filtered) { filtered.joinToString("\n") { Log.format(it) } }
+    // Profiler: opt-in, one 10-minute session per switch; the sampler thread lives in Profiler,
+    // this page only reads its snapshot once a second.
+    val profile by produceState(initialValue = Profiler.snapshot()) {
+        while (true) {
+            value = Profiler.snapshot()
+            delay(1000)
+        }
+    }
+    val profileText = remember(profile) { Profiler.report(profile) }
 
     Scaffold(
         topBar = {
@@ -109,6 +121,42 @@ fun DiagnosticsPage() {
                 .fillMaxSize()
                 .padding(contentPadding),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.diagnostics_page_profiler),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = {
+                    scope.launch {
+                        runCatching {
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Profiler", profileText)))
+                        }.let { }
+                    }
+                }) {
+                    Icon(HugeIcons.Copy01, contentDescription = stringResource(R.string.copy))
+                }
+                IconButton(onClick = { Profiler.reset() }) {
+                    Icon(HugeIcons.Delete01, contentDescription = stringResource(R.string.clear))
+                }
+                Switch(
+                    checked = profile.running,
+                    onCheckedChange = { enabled -> if (enabled) Profiler.start() else Profiler.stop() },
+                )
+            }
+            SelectionContainer {
+                Text(
+                    text = profileText,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = JetBrainsMono,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

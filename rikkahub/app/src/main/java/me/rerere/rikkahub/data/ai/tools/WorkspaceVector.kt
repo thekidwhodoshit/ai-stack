@@ -30,6 +30,7 @@ import me.rerere.rikkahub.data.datastore.findModelById
 import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.utils.JsonInstant
+import me.rerere.rikkahub.utils.Profiler
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.ByteArrayOutputStream
@@ -506,6 +507,14 @@ internal object WorkspaceVector {
         workspaceRepository: WorkspaceRepository,
         workspaceId: String,
         root: String = "",
+    ): List<ListedFile> = Profiler.traceSuspend("vector.list") {
+        listFilesInternal(workspaceRepository, workspaceId, root)
+    }
+
+    private suspend fun listFilesInternal(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        root: String,
     ): List<ListedFile> {
         val safeId = workspaceId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
         val listPath = "/tmp/rikkahub-list-$safeId.txt"
@@ -788,6 +797,11 @@ internal object WorkspaceVector {
 
     /** Embeds [texts] in [EMBED_BATCH] batches; every batch must agree on the dimensions. */
     private suspend fun embedAll(modelId: String, texts: List<String>): EmbedOutcome {
+        Profiler.count("embed.chunks", texts.size.toLong())
+        return Profiler.traceSuspend("embed") { embedAllInternal(modelId, texts) }
+    }
+
+    private suspend fun embedAllInternal(modelId: String, texts: List<String>): EmbedOutcome {
         // One hold for the whole loop so the engine isn't torn down between 32-chunk batches.
         val localEngine = runCatching { litertProviderFor(modelId) }.getOrNull()
         localEngine?.holdEngine()

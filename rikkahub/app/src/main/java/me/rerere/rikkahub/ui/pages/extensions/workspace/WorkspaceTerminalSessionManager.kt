@@ -21,6 +21,7 @@ import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.rikkahub.utils.Profiler
 import me.rerere.workspace.WorkspaceManager
 import me.rerere.workspace.WorkspaceMountUnavailableException
 import java.util.concurrent.atomic.AtomicLong
@@ -175,7 +176,9 @@ class WorkspaceTerminalSessionManager internal constructor(
         )
         val result: Result<TerminalSession> = try {
             // terminalLaunch may bootstrap the chroot rootfs (blocking), keep it off the main thread
-            val transport = withContext(Dispatchers.IO) { terminalTransport(workspace) }
+            val transport = withContext(Dispatchers.IO) {
+                Profiler.trace("terminal") { terminalTransport(workspace) }
+            }
             Result.success(
                 createWorkspaceTerminalSession(
                     transport = transport,

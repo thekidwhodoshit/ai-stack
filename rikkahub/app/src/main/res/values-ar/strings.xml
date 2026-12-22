@@ -2030,6 +2030,7 @@
   <string name="setting_page_diagnostics">التشخيص</string>
   <string name="setting_page_diagnostics_desc">سجل التطبيق الخاص، محفوظ على هذا الجهاز. لا حاجة إلى adb.</string>
   <string name="diagnostics_page_title">التشخيص</string>
+  <string name="diagnostics_page_profiler">محلل الأداء</string>
   <string name="diagnostics_page_empty">لا توجد مدخلات في السجل بعد.</string>
   <string name="diagnostics_page_all">الكل</string>
   <string name="setting_page_search_length_hint">الأحرف؛ 0 = بلا حد</string>

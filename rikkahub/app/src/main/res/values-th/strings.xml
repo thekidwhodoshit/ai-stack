@@ -2032,6 +2032,7 @@
   <string name="setting_page_diagnostics">การวินิจฉัย</string>
   <string name="setting_page_diagnostics_desc">บันทึกของแอปเอง เก็บไว้ในอุปกรณ์นี้ ไม่ต้องใช้ adb</string>
   <string name="diagnostics_page_title">การวินิจฉัย</string>
+  <string name="diagnostics_page_profiler">ตัววิเคราะห์ประสิทธิภาพ</string>
   <string name="diagnostics_page_empty">ยังไม่มีรายการบันทึก</string>
   <string name="diagnostics_page_all">ทั้งหมด</string>
   <string name="setting_page_search_length_hint">จำนวนอักขระ; 0 = ไม่จำกัด</string>

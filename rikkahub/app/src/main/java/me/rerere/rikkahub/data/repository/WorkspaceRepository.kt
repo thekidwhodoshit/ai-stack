@@ -20,6 +20,7 @@ import me.rerere.rikkahub.data.model.SshWorkspaceSettings
 import me.rerere.rikkahub.data.model.WorkspaceStorageMount
 import me.rerere.rikkahub.data.model.normalizeStorageMountPath
 import me.rerere.rikkahub.utils.JsonInstant
+import me.rerere.rikkahub.utils.Profiler
 import me.rerere.rikkahub.utils.SecretCipher
 import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstaller
@@ -410,8 +411,10 @@ class WorkspaceRepository(
     ): WorkspaceCommandResult {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
         // runInterruptible 让协程取消转化为线程中断，从而打断阻塞的 Process.waitFor 并杀掉进程
-        return runInterruptible(Dispatchers.IO) {
-            backendOf(workspace).executeCommand(command, cwd, timeoutMillis, stdin)
+        return Profiler.traceSuspend("shell") {
+            runInterruptible(Dispatchers.IO) {
+                backendOf(workspace).executeCommand(command, cwd, timeoutMillis, stdin)
+            }
         }
     }
 
@@ -421,7 +424,9 @@ class WorkspaceRepository(
         command: String,
         cwd: String,
         taskId: String,
-    ): WorkspaceBackgroundCommand = withBackend(id) { it.startBackgroundCommand(command, cwd, taskId) }
+    ): WorkspaceBackgroundCommand = Profiler.traceSuspend("shell.bg") {
+        withBackend(id) { it.startBackgroundCommand(command, cwd, taskId) }
+    }
 
     suspend fun delete(id: String): Boolean {
         val workspace = dao.getById(id) ?: return false

@@ -2032,6 +2032,7 @@
   <string name="setting_page_diagnostics">Диагностика</string>
   <string name="setting_page_diagnostics_desc">Собственный журнал приложения, хранится на этом устройстве. adb не нужен.</string>
   <string name="diagnostics_page_title">Диагностика</string>
+  <string name="diagnostics_page_profiler">Профайлер</string>
   <string name="diagnostics_page_empty">Записей журнала ещё нет.</string>
   <string name="diagnostics_page_all">Все</string>
   <string name="setting_page_search_length_hint">Символы; 0 = без ограничения</string>

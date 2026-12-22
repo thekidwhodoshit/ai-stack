@@ -18,6 +18,7 @@ import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.rikkahub.service.BackgroundShellTask
+import me.rerere.rikkahub.utils.Profiler
 import me.rerere.rikkahub.utils.generateUnifiedDiff
 import me.rerere.workspace.WorkspaceCapabilities
 import me.rerere.workspace.WorkspaceFileEntry
@@ -107,17 +108,19 @@ suspend fun createWorkspaceTools(
                     null
                 }
                 runCatching {
-                    WorkspaceRetrieval.retrieve(
-                        conversationId = stateKey,
-                        workspaceId = workspaceId,
-                        workspaceRepository = workspaceRepository,
-                        toolName = tool.name,
-                        args = args,
-                        latestUserMessage = message,
-                        embeddingModelId = embeddingModelId,
-                        excludePath = excludePath,
-                        retrievalDir = workspace.retrievalDir,
-                    )
+                    Profiler.traceSuspend("retrieval") {
+                        WorkspaceRetrieval.retrieve(
+                            conversationId = stateKey,
+                            workspaceId = workspaceId,
+                            workspaceRepository = workspaceRepository,
+                            toolName = tool.name,
+                            args = args,
+                            latestUserMessage = message,
+                            embeddingModelId = embeddingModelId,
+                            excludePath = excludePath,
+                            retrievalDir = workspace.retrievalDir,
+                        )
+                    }
                 }.getOrNull()
             } else {
                 null
