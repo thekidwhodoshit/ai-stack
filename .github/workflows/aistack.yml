@@ -332,6 +332,27 @@ jobs:
           tail -n 200 "$RUNNER_TEMP/assemble.log"
           exit $status
 
+      # The workspace module has plain JVM JUnit tests (runner, rootfs repair,
+      # l2s, layout, ssh backends) that have never run in CI. Run them on the
+      # same Gradle build so a broken test turns the build red; the APK is
+      # already assembled, and Publish the release is skipped on failure.
+      - name: Run the workspace unit tests
+        if: steps.version.outputs.skip != 'true'
+        working-directory: rikkahub
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          {
+            ./gradlew --stacktrace --build-cache \
+              "-PaistackVersionCode=$VERSION_CODE" \
+              "-PaistackVersionName=$VERSION_NAME" \
+              :workspace:testReleaseUnitTest
+          } > "$RUNNER_TEMP/tests.log" 2>&1
+          status=$?
+          tail -n 200 "$RUNNER_TEMP/tests.log"
+          exit $status
+
       # The published log keeps only the last 400 lines of the build, which is
       # not enough: a module whose Kotlin compile runs early falls outside that
       # window, so its warnings never reach the logs branch. A site missing from
@@ -508,7 +529,7 @@ jobs:
             echo "- commit: $GITHUB_SHA"
             echo "- result: ${{ job.status }}"
             echo
-            for name in resolve signing gservices qairt assemble warnings schemas publish dispatch; do
+            for name in resolve signing gservices qairt assemble tests warnings schemas publish dispatch; do
               echo "## $name"
               echo
               echo '```'
