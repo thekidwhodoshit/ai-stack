@@ -53,7 +53,7 @@ internal class ChrootTerminalTransport(
 
         override fun flush() {
             synchronized(writeLock) {
-                runCatching { pty.outputStream.flush() }
+                runCatching { pty.outputStream.flush() }.let { }
             }
         }
 
