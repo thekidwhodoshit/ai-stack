@@ -172,6 +172,11 @@ class WorkspaceRepository(
         dao.setChrootEnabled(id, enabled, System.currentTimeMillis())
     }
 
+    /** chroot 失败时是否回落到 PRoot (默认开启); 关闭后 chroot 失败直接返回错误。 */
+    suspend fun setChrootFallbackEnabled(id: String, enabled: Boolean) {
+        dao.setChrootFallbackEnabled(id, enabled, System.currentTimeMillis())
+    }
+
     /** 检索预步骤的每个工作区开关 (默认关闭); 只影响之后的工作区工具调用。 */
     suspend fun setRetrievalEnabled(id: String, enabled: Boolean) {
         dao.setRetrievalEnabled(id, enabled, System.currentTimeMillis())
@@ -461,6 +466,7 @@ class WorkspaceRepository(
                 shellCompatibilityMode = workspace.shellCompatibilityMode,
                 extraMounts = workspace.extraBindMounts(),
                 useChroot = workspace.chrootEnabled,
+                fallbackToProot = workspace.chrootFallbackEnabled,
             )
         }
 

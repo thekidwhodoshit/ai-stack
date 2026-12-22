@@ -264,6 +264,7 @@ fun WorkspaceDetailPage(id: String) {
                         onToolApprovalChange = vm::setToolApproval,
                         onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
                         onChrootEnabledChange = vm::setChrootEnabled,
+                        onChrootFallbackEnabledChange = vm::setChrootFallbackEnabled,
                         onRetrievalEnabledChange = vm::setRetrievalEnabled,
                         onRetrievalDirChange = vm::setRetrievalDir,
                         checkRetrievalDir = vm::checkRetrievalDir,
@@ -453,6 +454,7 @@ private fun WorkspaceBasicPage(
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
     onChrootEnabledChange: (Boolean) -> Unit,
+    onChrootFallbackEnabledChange: (Boolean) -> Unit,
     onRetrievalEnabledChange: (Boolean) -> Unit,
     onRetrievalDirChange: (String) -> Unit,
     checkRetrievalDir: suspend (String) -> RetrievalDirCheck,
@@ -557,6 +559,16 @@ private fun WorkspaceBasicPage(
                             },
                             leadingContent = { CardGroupIcon(HugeIcons.Key01) },
                             headlineContent = { Text(stringResource(R.string.workspace_detail_chroot)) },
+                        )
+                        switchItem(
+                            checked = workspace?.chrootFallbackEnabled ?: true,
+                            onCheckedChange = onChrootFallbackEnabledChange,
+                            enabled = workspace != null && workspace.chrootEnabled,
+                            supportingContent = {
+                                Text(stringResource(R.string.workspace_detail_chroot_fallback_desc))
+                            },
+                            leadingContent = { CardGroupIcon(HugeIcons.Route01) },
+                            headlineContent = { Text(stringResource(R.string.workspace_detail_chroot_fallback)) },
                         )
                     }
                 }

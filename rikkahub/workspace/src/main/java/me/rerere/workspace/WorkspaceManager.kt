@@ -39,7 +39,9 @@ class WorkspaceManager(
         shellCompatibilityMode: Boolean = false,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
         useChroot: Boolean = false,
-    ): WorkspaceBackend = LocalWorkspaceBackend(this, root, shellCompatibilityMode, extraMounts, useChroot)
+        fallbackToProot: Boolean = true,
+    ): WorkspaceBackend =
+        LocalWorkspaceBackend(this, root, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot)
 
     private fun mountsOf(extraMounts: List<WorkspaceBindMount>): List<WorkspaceBindMount> =
         if (extraMounts.isEmpty()) bindMounts else bindMounts + extraMounts
@@ -250,8 +252,11 @@ class WorkspaceManager(
         shellCompatibilityMode: Boolean = false,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
         useChroot: Boolean = false,
+        fallbackToProot: Boolean = true,
     ): WorkspaceCommandResult = shellRunner.execute(
-        shellContext(root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode, extraMounts, useChroot)
+        shellContext(
+            root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot
+        )
     )
 
     fun startBackgroundCommand(
@@ -262,8 +267,9 @@ class WorkspaceManager(
         shellCompatibilityMode: Boolean = false,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
         useChroot: Boolean = false,
+        fallbackToProot: Boolean = true,
     ): WorkspaceBackgroundCommand = shellRunner.startBackground(
-        shellContext(root, command, cwd, 0, null, shellCompatibilityMode, extraMounts, useChroot),
+        shellContext(root, command, cwd, 0, null, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot),
         id,
     )
 
@@ -276,6 +282,7 @@ class WorkspaceManager(
         shellCompatibilityMode: Boolean,
         extraMounts: List<WorkspaceBindMount>,
         useChroot: Boolean,
+        fallbackToProot: Boolean,
     ): WorkspaceShellContext {
         require(command.isNotBlank()) { "Command is required" }
         requireMountsAvailable(extraMounts)
@@ -296,6 +303,7 @@ class WorkspaceManager(
             bindMounts = mountsOf(extraMounts),
             shellCompatibilityMode = shellCompatibilityMode,
             useChroot = useChroot,
+            fallbackToProot = fallbackToProot,
         )
     }
 
@@ -311,6 +319,7 @@ class WorkspaceManager(
         shellCompatibilityMode: Boolean,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
         useChroot: Boolean = false,
+        fallbackToProot: Boolean = true,
     ): WorkspaceTerminalLaunch? {
         requireMountsAvailable(extraMounts)
         return shellRunner.terminalLaunch(
@@ -321,6 +330,7 @@ class WorkspaceManager(
                 bindMounts = mountsOf(extraMounts),
                 shellCompatibilityMode = shellCompatibilityMode,
                 useChroot = useChroot,
+                fallbackToProot = fallbackToProot,
             )
         )
     }

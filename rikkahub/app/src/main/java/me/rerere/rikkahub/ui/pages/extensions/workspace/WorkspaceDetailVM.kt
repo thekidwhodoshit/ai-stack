@@ -419,6 +419,21 @@ class WorkspaceDetailVM(
         }
     }
 
+    /** chroot 失败时是否回落到 PRoot (默认开启); 关闭后 chroot 失败直接返回错误。 */
+    fun setChrootFallbackEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setChrootFallbackEnabled(id, enabled)
+                val workspace = repository.getById(id)
+                _state.update { it.copy(workspace = workspace) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _settingsError.value = error.message.orEmpty()
+            }
+        }
+    }
+
     /** 每个工作区的检索预步骤开关 (默认关闭); 只影响之后的工作区工具调用。 */
     fun setRetrievalEnabled(enabled: Boolean) {
         viewModelScope.launch {

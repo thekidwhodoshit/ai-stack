@@ -119,6 +119,63 @@ class ChrootShellRunnerTest {
     }
 
     @Test
+    fun `chroot failure with the PRoot fallback off returns the reason instead of running on PRoot`() {
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = emptyList(),
+        )
+        val context = context(useChroot = true, fallbackToProot = false)
+        val terminal = WorkspaceTerminalContext(
+            filesDir = tmp.newFolder("files"),
+            linuxDir = tmp.newFolder("linux"),
+            tempDir = tmp.newFolder("tmp"),
+            useChroot = true,
+            fallbackToProot = false,
+        )
+
+        val result = runner.execute(context)
+        assertEquals(ChrootShellRunner.CHROOT_FAILURE_EXIT, result.exitCode)
+        assertEquals("", result.stdout)
+        assertTrue(result.stderr.contains("root unavailable"))
+        assertTrue(result.stderr.contains("PRoot fallback disabled"))
+        val backgroundError = runCatching { runner.startBackground(context, "bg") }.exceptionOrNull()
+        assertTrue(backgroundError is ChrootUnavailableException)
+        assertTrue(backgroundError?.message?.contains("root unavailable") == true)
+        assertTrue(backgroundError?.message?.contains("PRoot fallback disabled") == true)
+        val terminalError = runCatching { runner.terminalLaunch(terminal) }.exceptionOrNull()
+        assertTrue(terminalError is ChrootUnavailableException)
+        assertTrue(terminalError?.message?.contains("root unavailable") == true)
+        assertEquals(0, fallback.executeCalls)
+        assertEquals(0, fallback.backgroundCalls)
+        assertEquals(0, fallback.terminalCalls)
+    }
+
+    @Test
+    fun `the fallback switch does not touch a workspace without the chroot opt-in`() {
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = emptyList(),
+        )
+        val context = context(useChroot = false, fallbackToProot = false)
+        val terminal = WorkspaceTerminalContext(
+            filesDir = tmp.newFolder("files"),
+            linuxDir = tmp.newFolder("linux"),
+            tempDir = tmp.newFolder("tmp"),
+            useChroot = false,
+            fallbackToProot = false,
+        )
+
+        assertEquals("fallback", runner.execute(context).stdout)
+        assertEquals("bg", runner.startBackground(context, "bg").logPath)
+        assertEquals("launch", runner.terminalLaunch(terminal)?.executable)
+        assertEquals(1, fallback.executeCalls)
+        assertEquals(1, fallback.backgroundCalls)
+        assertEquals(1, fallback.terminalCalls)
+    }
+
+    @Test
     fun `request line carries seven base64 fields`() {
         val skills = File(tmp.root, "skills").apply { mkdirs() }
         val line = ChrootShellRunner.buildRequestLine(
@@ -228,7 +285,7 @@ class ChrootShellRunnerTest {
         return su
     }
 
-    private fun context(useChroot: Boolean = false): WorkspaceShellContext {
+    private fun context(useChroot: Boolean = false, fallbackToProot: Boolean = true): WorkspaceShellContext {
         val dir = tmp.newFolder("ws")
         return WorkspaceShellContext(
             root = "ws",
@@ -240,6 +297,7 @@ class ChrootShellRunnerTest {
             workingDir = dir,
             timeoutMillis = 1_000,
             useChroot = useChroot,
+            fallbackToProot = fallbackToProot,
         )
     }
 

@@ -24,7 +24,15 @@ data class WorkspaceTerminalContext(
     val shellCompatibilityMode: Boolean = false,
     /** 该工作区是否启用了 chroot 执行 (默认关闭: 终端留在 PRoot) */
     val useChroot: Boolean = false,
+    /** chroot 起不来时是否回落到 PRoot (默认开启; 关闭时直接拒绝并给出原因) */
+    val fallbackToProot: Boolean = true,
 )
+
+/**
+ * chroot 调用失败且该工作区关闭了 PRoot 回落: 后台命令启动和终端直接抛出它, 消息里带着原因;
+ * 前台的 execute 不抛, 返回 [ChrootShellRunner.CHROOT_FAILURE_EXIT] 和非空 stderr。
+ */
+class ChrootUnavailableException(message: String) : IllegalStateException(message)
 
 /** 交给终端模拟器拉起的本地进程 */
 data class WorkspaceTerminalLaunch(
@@ -55,6 +63,8 @@ data class WorkspaceShellContext(
     val shellCompatibilityMode: Boolean = false,
     /** 该工作区是否启用了 chroot 执行 (默认关闭: 命令留在 PRoot) */
     val useChroot: Boolean = false,
+    /** chroot 起不来时是否回落到 PRoot (默认开启; 关闭时直接返回错误结果) */
+    val fallbackToProot: Boolean = true,
 )
 
 class HostShellRunner : WorkspaceShellRunner {

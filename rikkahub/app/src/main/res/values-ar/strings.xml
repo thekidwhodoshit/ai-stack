@@ -2059,6 +2059,8 @@
   <string name="workspace_detail_retrieval_local_failed">فشل التنزيل: %1$s</string>
   <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
   <string name="workspace_detail_chroot_desc">تُنفَّذ أوامر مساحة العمل هذه والأوامر الخلفية والطرفية داخل سجن chroot بمستخدم عادي بدل PRoot. يتطلب root (KernelSU) وRootfs المثبَّت — يُنسخ rootfs الخاص بـ chroot من rootfs الخاص بـ PRoot، لذا يجب إبقاء Rootfs مثبَّتًا. يعود إلى PRoot عند غياب root.</string>
+  <string name="workspace_detail_chroot_fallback">العودة إلى PRoot</string>
+  <string name="workspace_detail_chroot_fallback_desc">عند تعذّر تشغيل chroot (لا root، فشل تهيئة rootfs، رفض wrapper)، شغّل الأمر على PRoot بدلًا من ذلك. عند إيقاف هذا الخيار تُرجع أخطاء chroot الخطأ نفسه — يحصل shell على رمز خروج غير صفري مع السبب، وترفض الأوامر الخلفية والطرفية مع السبب — بدلًا من تغيير بيئة التنفيذ بصمت.</string>
   <string name="setting_page_preferences_network_force_http1">فرض HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">جرّب تفعيل هذا إذا فشلت المحادثات الطويلة مع رسالة \"stream was reset\" خلف بعض البروكسيات. يُطبَّق بعد إعادة تشغيل التطبيق.</string>
   <string name="safe_mode_report_hint">يمكنك نسخ تفاصيل الخطأ أدناه والإبلاغ عنها إلى المطوّر.</string>

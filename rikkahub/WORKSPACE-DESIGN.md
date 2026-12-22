@@ -770,6 +770,28 @@ the rootfs card) that is only shown while Developer mode is on (`Settings.develo
 button stays: the chroot rootfs is seeded from the PRoot rootfs and PRoot is the fallback.
 Turning developer mode off only hides the switch; the stored flag keeps governing execution.
 
+**PRoot fallback switch (2026-12-22, operator).** The fallback to PRoot is now per workspace: a
+second switch directly under the chroot switch (`workspace_detail_chroot_fallback`, developer
+mode only, enabled only while the chroot switch is on) decides what a chroot failure does.
+`WorkspaceEntity.chrootFallbackEnabled` (column `chroot_fallback_enabled`, default 1,
+hand-written `Migration_39_40`, AppDatabase version 40) is plumbed as
+`WorkspaceShellContext.fallbackToProot` / `WorkspaceTerminalContext.fallbackToProot` through
+`WorkspaceRepository.backendOf`, `LocalWorkspaceBackend`, `WorkspaceManager` and
+`WorkspaceTerminalSessionManager`. **On (default, existing behaviour):** root unavailable,
+bootstrap failure, wrapper rejection or exec failure run the call on PRoot as before. **Off:**
+the failure is returned instead of silently changing the execution environment — `execute`
+returns exit code 125 with an empty stdout and `stderr = "chroot: <reason> (PRoot fallback
+disabled)"`, `startBackground` and `terminalLaunch` throw
+`ChrootUnavailableException("chroot: <reason> (PRoot fallback disabled)")` (the model sees the
+message, the terminal tab shows it as its start error). Reasons: `root unavailable (<detect
+reason>)`, `rootfs bootstrap failed`, `exec failed (<message>)`, `wrapper rejected the call
+(<wrapper stderr>)`, `background wrapper rejected the call (<log tail>)`, `background exec
+failed (<message>)`. Diagnostics logs `chroot: <reason>; PRoot fallback disabled` (the old
+`…; falling back to PRoot` lines are unchanged when the switch is on). The switch only applies
+when the chroot switch is on: with chroot off a call is a PRoot call, not a chroot failure.
+Unit tests cover the refusal on all three entry points and that the switch is ignored with
+chroot off. Runtime not yet device-verified (needs the next build).
+
 **Slice 3 — background commands and the terminal in the jail (2026-12-21).** Source-verified
 (unit tests written, not run by CI); no device run yet. `execute` still uses the shared
 per-workspace rootfs under `execLock`, but the mounts there are global: the next foreground

@@ -67,6 +67,11 @@ data class WorkspaceEntity(
     // 开关只在开发者模式下显示
     @ColumnInfo(name = "chroot_enabled", defaultValue = "0")
     val chrootEnabled: Boolean = false,
+    // chroot 失败时是否回落到 PRoot: 打开时 chroot 起不来 (没有 root、rootfs 引导失败、wrapper 拒绝)
+    // 就改走 PRoot; 关闭时失败直接返回错误 (execute 非零退出码 + stderr 原因, 后台命令和终端直接拒绝),
+    // 不悄悄换执行环境。默认开启; 只在 chroot 开关打开时才有意义, 同样只在开发者模式下显示
+    @ColumnInfo(name = "chroot_fallback_enabled", defaultValue = "1")
+    val chrootFallbackEnabled: Boolean = true,
 ) {
     fun isSsh(): Boolean = type == WorkspaceType.SSH.name
 

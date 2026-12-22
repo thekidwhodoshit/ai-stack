@@ -13,6 +13,8 @@ class LocalWorkspaceBackend(
     private val extraMounts: List<WorkspaceBindMount> = emptyList(),
     /** 该工作区的 chroot 执行开关 (默认关闭) */
     private val useChroot: Boolean = false,
+    /** chroot 起不来时是否回落到 PRoot (默认开启; 关闭时直接返回错误) */
+    private val fallbackToProot: Boolean = true,
 ) : WorkspaceBackend {
     override val layout: WorkspaceLayout = manager.layout(extraMounts)
 
@@ -117,12 +119,15 @@ class LocalWorkspaceBackend(
             shellCompatibilityMode = shellCompatibilityMode,
             extraMounts = extraMounts,
             useChroot = useChroot,
+            fallbackToProot = fallbackToProot,
         )
     }
 
     override fun startBackgroundCommand(command: String, cwd: String, id: String): WorkspaceBackgroundCommand {
         manager.ensureWorkspace(root)
-        return manager.startBackgroundCommand(root, command, cwd, id, shellCompatibilityMode, extraMounts, useChroot)
+        return manager.startBackgroundCommand(
+            root, command, cwd, id, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot
+        )
     }
 
     private fun runCommand(action: String, command: String, stdin: ByteArray?): WorkspaceCommandResult {

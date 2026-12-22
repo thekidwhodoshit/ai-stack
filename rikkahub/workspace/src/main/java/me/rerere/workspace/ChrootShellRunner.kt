@@ -34,6 +34,10 @@ import kotlin.concurrent.withLock
  * Everything falls back to [fallback] when root is not available, when the bootstrap fails,
  * or when the wrapper rejects a request it can answer synchronously (foreground calls always;
  * a background start checks the pid file the wrapper writes once the jail is running).
+ * The fallback is per workspace ([WorkspaceShellContext.fallbackToProot] /
+ * [WorkspaceTerminalContext.fallbackToProot]): with it off a chroot failure is returned
+ * instead of silently running the call on PRoot — `execute` gets a non-zero result whose
+ * stderr names the reason, `startBackground` and `terminalLaunch` throw it.
  */
 class ChrootShellRunner(
     private val fallback: WorkspaceShellRunner,
@@ -87,9 +91,11 @@ class ChrootShellRunner(
         // Opt-in per workspace (WORKSPACE-DESIGN.md): without the switch everything stays on PRoot.
         if (!context.useChroot) return fallback.execute(context)
         val ready = availability()
-        if (ready !is Availability.Ready) return fallback.execute(context)
+        if (ready !is Availability.Ready) return executeFailed(context, "root unavailable (${ready.reason})")
         execLock.withLock {
-            if (!ensureBootstrapped(ready.su, context.linuxDir)) return fallback.execute(context)
+            if (!ensureBootstrapped(ready.su, context.linuxDir)) {
+                return executeFailed(context, "rootfs bootstrap failed")
+            }
             repairWorkspaceOnce(context.filesDir, context.root)
             val result = try {
                 ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
@@ -98,26 +104,75 @@ class ChrootShellRunner(
             } catch (e: InterruptedException) {
                 throw e
             } catch (e: Exception) {
-                logWarn("chroot: exec failed (${e.message}); falling back to PRoot")
-                return fallback.execute(context)
+                return executeFailed(context, "exec failed (${e.message})", logFallback = true)
             }
             if (result.exitCode == WRAPPER_ERROR_EXIT &&
                 result.stdout.isEmpty() &&
                 result.stderr.trimEnd().lineSequence().lastOrNull()
                     ?.startsWith(WRAPPER_ERROR_PREFIX) == true
             ) {
-                logWarn("chroot: wrapper rejected the call (${result.stderr.trim().replace("\n", " ").takeLast(300)}); falling back to PRoot")
-                return fallback.execute(context)
+                val detail = result.stderr.trim().replace("\n", " ").takeLast(300)
+                return executeFailed(context, "wrapper rejected the call ($detail)", logFallback = true)
             }
             return result
         }
     }
 
+    /**
+     * A foreground chroot call failed before running (or the wrapper rejected it): PRoot when
+     * the workspace allows the fallback, else a non-zero result whose stderr carries the reason.
+     */
+    private fun executeFailed(
+        context: WorkspaceShellContext,
+        reason: String,
+        logFallback: Boolean = false,
+    ): WorkspaceCommandResult {
+        if (context.fallbackToProot) {
+            if (logFallback) logWarn("chroot: $reason; falling back to PRoot")
+            return fallback.execute(context)
+        }
+        logWarn("chroot: $reason; PRoot fallback disabled")
+        return WorkspaceCommandResult(
+            exitCode = CHROOT_FAILURE_EXIT,
+            stdout = "",
+            stderr = "chroot: $reason (PRoot fallback disabled)",
+        )
+    }
+
+    /** A background chroot start failed: PRoot when allowed, else throw with the reason. */
+    private fun backgroundFailed(
+        context: WorkspaceShellContext,
+        id: String,
+        reason: String,
+        logFallback: Boolean = false,
+    ): WorkspaceBackgroundCommand {
+        if (context.fallbackToProot) {
+            if (logFallback) logWarn("chroot: $reason; falling back to PRoot")
+            return fallback.startBackground(context, id)
+        }
+        logWarn("chroot: $reason; PRoot fallback disabled")
+        throw ChrootUnavailableException("chroot: $reason (PRoot fallback disabled)")
+    }
+
+    /** The chroot terminal cannot start: PRoot when allowed, else throw with the reason. */
+    private fun terminalFailed(
+        context: WorkspaceTerminalContext,
+        reason: String,
+    ): WorkspaceTerminalLaunch? {
+        if (context.fallbackToProot) return fallback.terminalLaunch(context)
+        logWarn("chroot: $reason; PRoot fallback disabled")
+        throw ChrootUnavailableException("chroot: $reason (PRoot fallback disabled)")
+    }
+
     override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand {
         if (!context.useChroot) return fallback.startBackground(context, id)
         val ready = availability()
-        if (ready !is Availability.Ready) return fallback.startBackground(context, id)
-        if (!ensureBootstrapped(ready.su, context.linuxDir)) return fallback.startBackground(context, id)
+        if (ready !is Availability.Ready) {
+            return backgroundFailed(context, id, "root unavailable (${ready.reason})")
+        }
+        if (!ensureBootstrapped(ready.su, context.linuxDir)) {
+            return backgroundFailed(context, id, "rootfs bootstrap failed")
+        }
         repairWorkspaceOnce(context.filesDir, context.root)
         val session = "$BACKGROUND_SESSION_PREFIX$id"
         return try {
@@ -151,23 +206,33 @@ class ChrootShellRunner(
             if (!awaitSessionStart(process, pidFile)) {
                 process.waitFor(REAP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 val detail = runCatching { logFile.readText().trim().takeLast(300) }.getOrDefault("")
-                logWarn("chroot: background wrapper rejected the call (${detail.replace("\n", " ")}); falling back to PRoot")
-                return fallback.startBackground(context, id)
+                return backgroundFailed(
+                    context,
+                    id,
+                    "background wrapper rejected the call (${detail.replace("\n", " ")})",
+                    logFallback = true,
+                )
             }
             ChrootBackgroundCommand(process, logFile, "$BACKGROUND_LOG_PATH_DIR/$id.log", pidFile)
         } catch (e: InterruptedException) {
             throw e
+        } catch (e: ChrootUnavailableException) {
+            // the wrapper rejection above already refused with the fallback off: keep its reason
+            throw e
         } catch (e: Exception) {
-            logWarn("chroot: background exec failed (${e.message}); falling back to PRoot")
-            fallback.startBackground(context, id)
+            backgroundFailed(context, id, "background exec failed (${e.message})", logFallback = true)
         }
     }
 
     override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? {
         if (!context.useChroot) return fallback.terminalLaunch(context)
         val ready = availability()
-        if (ready !is Availability.Ready) return fallback.terminalLaunch(context)
-        if (!ensureBootstrapped(ready.su, context.linuxDir)) return fallback.terminalLaunch(context)
+        if (ready !is Availability.Ready) {
+            return terminalFailed(context, "root unavailable (${ready.reason})")
+        }
+        if (!ensureBootstrapped(ready.su, context.linuxDir)) {
+            return terminalFailed(context, "rootfs bootstrap failed")
+        }
         repairWorkspaceOnce(context.filesDir, workspaceRootOf(context.linuxDir, context.filesDir))
         val session = TERMINAL_SESSION_PREFIX + UUID.randomUUID().toString().substring(0, 8)
         val line = buildRequestLine(
@@ -324,6 +389,9 @@ class ChrootShellRunner(
         private const val REAP_TIMEOUT_MS = 1_000L
         private const val WRAPPER_ERROR_EXIT = 125
         private const val WRAPPER_ERROR_PREFIX = "chroot-run:"
+
+        /** Exit code of a failed chroot call returned to the caller when the PRoot fallback is off. */
+        internal const val CHROOT_FAILURE_EXIT = 125
 
         /** Request modes of the wrapper's `MODE` field. */
         internal const val MODE_EXEC = "exec"

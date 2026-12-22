@@ -39,6 +39,9 @@ interface WorkspaceDAO {
     @Query("UPDATE workspaces SET chroot_enabled = :enabled, updated_at = :updatedAt WHERE id = :id")
     suspend fun setChrootEnabled(id: String, enabled: Boolean, updatedAt: Long): Int
 
+    @Query("UPDATE workspaces SET chroot_fallback_enabled = :enabled, updated_at = :updatedAt WHERE id = :id")
+    suspend fun setChrootFallbackEnabled(id: String, enabled: Boolean, updatedAt: Long): Int
+
     @Query("DELETE FROM workspaces WHERE id = :id")
     suspend fun deleteById(id: String): Int
 }
