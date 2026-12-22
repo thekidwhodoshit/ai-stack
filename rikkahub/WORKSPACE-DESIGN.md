@@ -980,9 +980,16 @@ fixed and what is still open:
   deletes `filesDir/tool_outputs` on every start (the bind source vanished → strict bind fail →
   PRoot fallback; fixed by skipping missing sources); `deleteWorkspace` deletes
   `workspaces/<root>` but leaves `/data/local/linux/ws/<root>` — the seeded rootfs, a full copy,
-  plus its sessions — behind forever, root-owned so the app cannot clean it. Mitigation: a
-  wrapper "forget" request called from `WorkspaceManager.deleteWorkspace` (purge the sessions,
-  `rm -rf` the ws dir). **Open.**
+  plus its sessions — behind forever, root-owned so the app cannot clean it. **FIXED
+  2026-12-22:** the wrapper has a third `MODE=forget` — it derives `ws/<root>` from FILES like
+  the other modes (FILES and the rootfs checks are skipped, the request carries no CMD/SESSION),
+  runs the normal stale-session sweep, refuses a session whose lock is still held (`session in
+  use`), purges the rest with `purge_session`, `rm -rf`s the ws dir and prints
+  `chroot-forget: removed <wsdir>`. `WorkspaceShellRunner.forgetWorkspace(linuxDir)` is a
+  no-op by default and `ChrootShellRunner` overrides it (needs root; skipped silently without
+  it) to send that request on stdin through `su -c <wrapper>` under `execLock`, logging the
+  wrapper's answer or rejection; `WorkspaceManager.deleteWorkspace` calls it before removing
+  the workspace dir. Not yet device-verified.
 - **Root configuration the app cannot see.** KernelSU's `su` path and classic-su toggle, the
   AIStack profile caps (SYS_ADMIN, MKNOD, CHOWN, FOWNER, SETUID/SETGID/SETPCAP/SYS_CHROOT,
   DAC_OVERRIDE), the Global mount namespace, the per-uid grant, hidepid (no `/proc/<pid>` of a

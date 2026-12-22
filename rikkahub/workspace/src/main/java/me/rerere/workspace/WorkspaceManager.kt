@@ -80,7 +80,12 @@ class WorkspaceManager(
 
     fun rootfsShell(root: String): String = rootfsShell(linuxDir(root))
 
-    fun deleteWorkspace(root: String): Boolean = workspaceDir(root).deleteRecursively()
+    fun deleteWorkspace(root: String): Boolean {
+        // The chroot runner keeps its rootfs copy + sessions outside the workspace dir; ask it
+        // to remove them (best effort, root-owned) before the workspace dir itself goes.
+        shellRunner.forgetWorkspace(linuxDir(root))
+        return workspaceDir(root).deleteRecursively()
+    }
 
     fun listFiles(
         root: String,

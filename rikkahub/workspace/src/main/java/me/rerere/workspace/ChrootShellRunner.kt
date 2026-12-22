@@ -260,6 +260,48 @@ class ChrootShellRunner(
         )
     }
 
+    /**
+     * Deletes this workspace's chroot state through the wrapper's `forget` mode: the seeded
+     * rootfs copy and its sessions under `/data/local/linux/ws/<root>` are root-owned, so the
+     * app cannot remove them itself when the workspace is deleted. Skips silently without root
+     * (nothing root-owned to remove), logs the wrapper's answer (or its rejection) otherwise.
+     */
+    override fun forgetWorkspace(linuxDir: File) {
+        val ready = availability() as? Availability.Ready ?: return
+        execLock.withLock {
+            val filesDir = File(linuxDir.parentFile, "files")
+            val line = buildRequestLine(
+                filesDir = filesDir.absolutePath,
+                cwd = "",
+                command = "",
+                stdin = null,
+                bindMounts = emptyList(),
+                mode = MODE_FORGET,
+                session = "",
+            )
+            try {
+                val result = ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
+                    .start()
+                    .readResult(FORGET_TIMEOUT_MS, line.toByteArray(Charsets.UTF_8))
+                val lastLine = result.stderr.trimEnd().lineSequence().lastOrNull()
+                if (result.exitCode == WRAPPER_ERROR_EXIT &&
+                    result.stdout.isEmpty() &&
+                    lastLine?.startsWith(WRAPPER_ERROR_PREFIX) == true
+                ) {
+                    logWarn("chroot: forget rejected (${result.stderr.trim().replace("\n", " ").takeLast(300)})")
+                } else {
+                    val detail = result.stdout.trim().lineSequence().lastOrNull().orEmpty()
+                    if (detail.isNotEmpty()) logInfo(detail)
+                    else logWarn("chroot: forget failed (exit=${result.exitCode})")
+                }
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                logWarn("chroot: forget failed (${e.message})")
+            }
+        }
+    }
+
     /** Waits until the wrapper wrote the session pid file or exited; true = the jail is coming up. */
     private fun awaitSessionStart(process: Process, pidFile: File): Boolean {
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SESSION_START_TIMEOUT_MS)
@@ -390,6 +432,7 @@ class ChrootShellRunner(
         private const val BOOTSTRAP_TIMEOUT_MS = 120_000L
         private const val SESSION_START_TIMEOUT_MS = 5_000L
         private const val REAP_TIMEOUT_MS = 1_000L
+        private const val FORGET_TIMEOUT_MS = 30_000L
         private const val WRAPPER_ERROR_EXIT = 125
         private const val WRAPPER_ERROR_PREFIX = "chroot-run:"
 
@@ -399,6 +442,7 @@ class ChrootShellRunner(
         /** Request modes of the wrapper's `MODE` field. */
         internal const val MODE_EXEC = "exec"
         internal const val MODE_TERM = "term"
+        internal const val MODE_FORGET = "forget"
 
         /** Session ids of background commands / terminal tabs (the wrapper validates the charset). */
         internal const val BACKGROUND_SESSION_PREFIX = "bg-"
@@ -522,7 +566,7 @@ class ChrootShellRunner(
             SESSION=§(dec "§SESSION_B64")
 
             case "§MODE" in
-              exec|term) ;;
+              exec|term|forget) ;;
               *) die "mode rejected" ;;
             esac
             if [ "§MODE" = term ] && [ "§TTY" != 1 ]; then die "term needs a tty"; fi
@@ -532,7 +576,7 @@ class ChrootShellRunner(
               /data/*/files/workspaces/*/files) ;;
               *) die "files dir rejected" ;;
             esac
-            [ -d "§FILES" ] || die "files dir missing"
+            [ "§MODE" = forget ] || [ -d "§FILES" ] || die "files dir missing"
 
             # Rootfs per workspace: FILES is .../workspaces/<root>/files; the chroot rootfs and
             # its marker live under /data/local/linux/ws/<root>/ (seeded from that workspace's
@@ -564,8 +608,8 @@ class ChrootShellRunner(
             if [ "§MODE" = term ] && [ -z "§SESSION" ]; then die "term needs a session"; fi
             if [ -n "§SESSION" ] && [ "§STDIN_B64" != "-" ]; then die "stdin not supported in a session"; fi
 
-            [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
-            [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
+            [ "§MODE" = forget ] || [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
+            [ "§MODE" = forget ] || [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
 
             # Session liveness is an flock on sessions/<id>/lock: the session's shell inherits the
             # locked fd, so the lock is held for as long as the session has a process. /proc/<pid>
@@ -622,6 +666,27 @@ class ChrootShellRunner(
                   purge_session "§d"
                 fi
               done
+            fi
+
+            # MODE=forget: the workspace is being deleted, remove its root-owned state (the
+            # seeded rootfs copy and any sessions left after the sweep above) - the app cannot
+            # delete /data/local/linux/ws/<root> itself. A live session refuses the forget.
+            if [ "§MODE" = forget ]; then
+              [ -n "§CMD" ] && die "forget takes no command"
+              [ -n "§SESSION" ] && die "forget takes no session"
+              if [ -d "§SESSIONS" ]; then
+                for d in "§SESSIONS"/*; do
+                  [ -d "§d" ] || continue
+                  if [ "§HAVE_FLOCK" = 1 ] && [ -e "§d/lock" ] && ! flock -n 8 8<"§d/lock" 2>/dev/null; then
+                    die "session in use"
+                  fi
+                  purge_session "§d" || die "session not removable"
+                done
+              fi
+              rm -rf "§WSDIR" 2>/dev/null
+              if [ -e "§WSDIR" ]; then die "workspace state not removable"; fi
+              echo "chroot-forget: removed §WSDIR"
+              exit 0
             fi
 
             IN=""

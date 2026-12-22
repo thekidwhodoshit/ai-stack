@@ -14,6 +14,13 @@ interface WorkspaceShellRunner {
 
     /** 交互式终端的启动参数, 不支持交互式终端时返回 null */
     fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? = null
+
+    /**
+     * Removes runner-owned state for a workspace that is being deleted (the chroot rootfs copy +
+     * sessions live outside the workspace dir under /data/local/linux/ws/<root>, root-owned, so
+     * the app cannot delete them itself); no-op for runners that keep no host-side state.
+     */
+    fun forgetWorkspace(linuxDir: File) {}
 }
 
 data class WorkspaceTerminalContext(

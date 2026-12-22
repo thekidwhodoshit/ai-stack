@@ -176,6 +176,21 @@ class ChrootShellRunnerTest {
     }
 
     @Test
+    fun `forget without root never runs su`() {
+        val marker = File(tmp.root, "su-ran")
+        val su = fakeSu("touch '${marker.absolutePath}'\necho 0")
+        val runner = ChrootShellRunner(
+            fallback = RecordingRunner(),
+            suCandidates = listOf(su.absolutePath + ".gone"),
+        )
+        val dir = tmp.newFolder("ws")
+
+        runner.forgetWorkspace(File(dir, "linux"))
+
+        assertFalse(marker.exists())
+    }
+
+    @Test
     fun `request line carries seven base64 fields`() {
         val skills = File(tmp.root, "skills").apply { mkdirs() }
         val line = ChrootShellRunner.buildRequestLine(
@@ -274,6 +289,11 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mkdir -p /tmp/rikkahub/chroot"))
         assertFalse(ChrootShellRunner.WRAPPER_SCRIPT.contains("TMPDIR/rikkahub/chroot"))
         assertEquals("rikkahub/chroot", ChrootShellRunner.CONTROL_DIR)
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec|term|forget"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("forget takes no command"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("forget takes no session"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-forget: removed"))
+        assertEquals("forget", ChrootShellRunner.MODE_FORGET)
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))
