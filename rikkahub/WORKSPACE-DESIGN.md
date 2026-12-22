@@ -851,8 +851,17 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   tapped again; a pasted `s` with CTRL on is `^S` = XOFF and stops tty output in cooked
   mode), not the runner — a second tab did not freeze. What the run did expose: the
   stale-session sweep used `/proc/<pid>` and therefore tore down live sessions (see "Why not
-  `/proc/<pid>`" above); fixed in 565 with the flock lock. Still not exercised: the
-  background-command path (pid file / kill tree) on the device.
+  `/proc/<pid>`" above); fixed in 565 with the flock lock.
+- **564 background-command run (2026-12-22)**: `workspace_shell` with `run_in_background`
+  returned a task id and the task finished with exit code 0, but its `id` printed
+  `uid=0(root) gid=0(root) groups=0(root),1077(...),3003(...)…` — the PRoot fake root, i.e.
+  the chroot background start had fallen back to PRoot. Cause: `ChrootShellRunner.startBackground`
+  set `.redirectInput(File("/dev/null"))` on the `su` process while also writing the request
+  line to its stdin; the wrapper read EOF from /dev/null, died with `incomplete request`, never
+  wrote the session pid file, and the app fell back to PRoot as designed. Fixed: no
+  redirectInput on that process (the request is the pipe); the wrapper sets the jail's own
+  stdin to /dev/null itself in its `exec chroot … < /dev/null`. Not yet re-run on device
+  (needs the next build).
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =

@@ -136,10 +136,13 @@ class ChrootShellRunner(
                 mode = MODE_EXEC,
                 session = session,
             )
+            // No redirectInput here: the wrapper reads the request line from stdin (the jail's
+            // own stdin is /dev/null, set by the wrapper's `exec chroot ... < /dev/null`).
+            // Redirecting stdin to /dev/null would leave the request nowhere and the wrapper
+            // would die with "incomplete request" -> silent PRoot fallback (the 564 device run).
             val process = ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
                 .redirectErrorStream(true)
                 .redirectOutput(logFile)
-                .redirectInput(File("/dev/null"))
                 .start()
             process.outputStream.use { out ->
                 out.write(line.toByteArray(Charsets.UTF_8))
