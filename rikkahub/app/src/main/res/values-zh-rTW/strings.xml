@@ -2058,9 +2058,9 @@
   <string name="workspace_detail_retrieval_local_downloading">下載中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">下載失敗：%1$s</string>
   <string name="workspace_detail_chroot">Chroot 執行（實驗性）</string>
-  <string name="workspace_detail_chroot_desc">此工作區的指令、背景指令和終端機改在 chroot 沙箱裡以一般使用者身分執行，不再走 PRoot。需要 root（KernelSU）和已安裝的 Rootfs——chroot 的 rootfs 從 PRoot 的 rootfs 複製而來，所以 Rootfs 要保持安裝。沒有 root 時回落到 PRoot。</string>
+  <string name="workspace_detail_chroot_desc">指令和終端機改在 chroot 沙箱裡執行，不再走 PRoot。需要 root（KernelSU）和已安裝的 Rootfs。</string>
   <string name="workspace_detail_chroot_fallback">回落到 PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">chroot 無法啟動時（沒有 root、rootfs 引導失敗、wrapper 拒絕請求）改在 PRoot 上執行指令。關閉後 chroot 失敗直接回傳錯誤——shell 得到帶原因的非零結束碼，背景指令和終端機直接拒絕並給出原因——不再悄悄更換執行環境。</string>
+  <string name="workspace_detail_chroot_fallback_desc">chroot 無法啟動時改在 PRoot 上執行。關閉後 chroot 失敗直接報錯。</string>
   <string name="setting_page_preferences_network_force_http1">強制使用 HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">若在部分代理環境下，長時間對話因 \"stream was reset\" 而失敗，請嘗試啟用此選項。重新啟動應用程式後生效。</string>
   <string name="safe_mode_report_hint">您可以複製下方的錯誤詳細資訊，並回報給開發人員。</string>

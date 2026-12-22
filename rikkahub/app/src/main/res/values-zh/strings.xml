@@ -2060,9 +2060,9 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="workspace_detail_retrieval_local_downloading">下载中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">下载失败：%1$s</string>
   <string name="workspace_detail_chroot">Chroot 执行（实验性）</string>
-  <string name="workspace_detail_chroot_desc">该工作区的命令、后台命令和终端改在 chroot 沙箱里以普通用户身份运行，不再走 PRoot。需要 root（KernelSU）和已安装的 Rootfs——chroot 的 rootfs 从 PRoot 的 rootfs 复制而来，所以 Rootfs 要保持安装。没有 root 时回落到 PRoot。</string>
+  <string name="workspace_detail_chroot_desc">命令和终端改在 chroot 沙箱里运行，不再走 PRoot。需要 root（KernelSU）和已安装的 Rootfs。</string>
   <string name="workspace_detail_chroot_fallback">回落到 PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">chroot 无法启动时（没有 root、rootfs 引导失败、wrapper 拒绝请求）改在 PRoot 上运行命令。关闭后 chroot 失败直接返回错误——shell 得到带原因的非零退出码，后台命令和终端直接拒绝并给出原因——不再悄悄换执行环境。</string>
+  <string name="workspace_detail_chroot_fallback_desc">chroot 无法启动时改在 PRoot 上运行。关闭后 chroot 失败直接报错。</string>
   <string name="setting_page_preferences_network_force_http1">强制使用 HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">部分代理环境下长对话请求报 \"stream was reset\" 时可尝试开启，重启应用后生效</string>
   <string name="safe_mode_report_hint">可以复制下方的报错信息，报告给作者。</string>

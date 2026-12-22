@@ -2060,9 +2060,9 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval_local_downloading">ダウンロード中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">ダウンロードに失敗しました: %1$s</string>
   <string name="workspace_detail_chroot">Chroot 実行（実験的）</string>
-  <string name="workspace_detail_chroot_desc">このワークスペースのコマンド、バックグラウンドコマンド、ターミナルを PRoot ではなく chroot ジェイル内で一般ユーザーとして実行します。root（KernelSU）とインストール済みの Rootfs が必要です。chroot の rootfs は PRoot の rootfs から作られるため、Rootfs はインストールしたままにしてください。root がない場合は PRoot にフォールバックします。</string>
+  <string name="workspace_detail_chroot_desc">コマンドとターミナルを PRoot ではなく chroot ジェイルで実行します。root（KernelSU）とインストール済みの Rootfs が必要です。</string>
   <string name="workspace_detail_chroot_fallback">PRoot にフォールバック</string>
-  <string name="workspace_detail_chroot_fallback_desc">chroot ランナーが起動できない場合（root なし、rootfs のシード失敗、wrapper による拒否）、代わりに PRoot でコマンドを実行します。オフにすると chroot の失敗はエラーを返します — シェルは理由付きの非ゼロ終了コードを受け取り、バックグラウンドコマンドとターミナルは理由付きで拒否されます — 実行環境を黙って切り替えません。</string>
+  <string name="workspace_detail_chroot_fallback_desc">chroot を起動できない場合は PRoot で実行します。オフにすると chroot の失敗はエラーを返します。</string>
   <string name="setting_page_preferences_network_force_http1">HTTP/1.1 を強制</string>
   <string name="setting_page_preferences_network_force_http1_desc">一部のプロキシ環境で、長時間の会話が \"stream was reset\" で失敗する場合は、この設定を有効にしてみてください。アプリを再起動すると反映されます。</string>
   <string name="safe_mode_report_hint">以下のエラー詳細をコピーして、開発者に報告できます。</string>

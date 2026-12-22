@@ -2060,9 +2060,9 @@
   <string name="workspace_detail_retrieval_local_downloading">Загрузка… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Ошибка загрузки: %1$s</string>
   <string name="workspace_detail_chroot">Chroot-запуск (экспериментально)</string>
-  <string name="workspace_detail_chroot_desc">Команды, фоновые команды и терминал этого рабочего пространства выполняются не через PRoot, а в chroot-тюрьме от имени обычного пользователя. Нужен root (KernelSU) и установленный Rootfs — chroot-rootfs копируется из PRoot-rootfs, поэтому Rootfs должен оставаться установленным. Без root используется PRoot.</string>
+  <string name="workspace_detail_chroot_desc">Команды и терминал выполняются в chroot-тюрьме вместо PRoot. Нужен root (KernelSU) и установленный Rootfs.</string>
   <string name="workspace_detail_chroot_fallback">Откат к PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">Если chroot-раннер не может запуститься (нет root, сбой подготовки rootfs, отказ wrapper), выполнить команду в PRoot. Если выключить, сбои chroot будут возвращать ошибку — оболочка получит ненулевой код выхода с причиной, фоновые команды и терминал откажут с ней — вместо тихой смены окружения.</string>
+  <string name="workspace_detail_chroot_fallback_desc">При сбое chroot выполнять в PRoot. Выкл.: сбои chroot возвращают ошибку.</string>
   <string name="setting_page_preferences_network_force_http1">Принудительно использовать HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">Попробуйте включить эту опцию, если длинные диалоги завершаются ошибкой \"stream was reset\" при использовании некоторых прокси. Вступает в силу после перезапуска приложения.</string>
   <string name="safe_mode_report_hint">Вы можете скопировать детали ошибки ниже и сообщить о них разработчику.</string>

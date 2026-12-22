@@ -2058,9 +2058,9 @@
   <string name="workspace_detail_retrieval_local_downloading">กำลังดาวน์โหลด… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">ดาวน์โหลดล้มเหลว: %1$s</string>
   <string name="workspace_detail_chroot">การรันแบบ Chroot (ทดลอง)</string>
-  <string name="workspace_detail_chroot_desc">รันคำสั่ง คำสั่งเบื้องหลัง และเทอร์มินัลของเวิร์กสเปซนี้ในคุก chroot ในฐานะผู้ใช้ทั่วไปแทน PRoot ต้องมี root (KernelSU) และ Rootfs ที่ติดตั้งแล้ว — rootfs ของ chroot คัดลอกจาก rootfs ของ PRoot จึงต้องคง Rootfs ไว้ หากไม่มี root จะกลับไปใช้ PRoot</string>
+  <string name="workspace_detail_chroot_desc">รันคำสั่งและเทอร์มินัลในคุก chroot แทน PRoot ต้องมี root (KernelSU) และ Rootfs ที่ติดตั้งแล้ว</string>
   <string name="workspace_detail_chroot_fallback">ถอยกลับไปใช้ PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">เมื่อ chroot รันไม่ขึ้น (ไม่มี root, seed rootfs ล้มเหลว, wrapper ปฏิเสธ) ให้รันคำสั่งบน PRoot แทน ปิดตัวเลือกนี้แล้วความล้มเหลวของ chroot จะคืนค่าข้อผิดพลาด — shell ได้ exit code ที่ไม่ใช่ศูนย์พร้อมเหตุผล คำสั่งเบื้องหลังและเทอร์มินัลจะปฏิเสธพร้อมเหตุผล — แทนที่จะสลับสภาพแวดล้อมการรันเงียบ ๆ</string>
+  <string name="workspace_detail_chroot_fallback_desc">รันบน PRoot เมื่อ chroot เริ่มไม่ได้ ปิดแล้วความล้มเหลวของ chroot จะคืนค่าข้อผิดพลาด</string>
   <string name="setting_page_preferences_network_force_http1">บังคับใช้ HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">ลองเปิดใช้งานตัวเลือกนี้หากบทสนทนายาวๆ ล้มเหลวด้วยข้อความ \"stream was reset\" เมื่อใช้งานผ่านพร็อกซี่บางประเภท มีผลหลังจากรีสตาร์ทแอป</string>
   <string name="safe_mode_report_hint">คุณสามารถคัดลอกรายละเอียดข้อผิดพลาดด้านล่างและส่งรายงานให้นักพัฒนาได้</string>

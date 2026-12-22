@@ -2058,9 +2058,9 @@
   <string name="workspace_detail_retrieval_local_downloading">Wird heruntergeladen… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Download fehlgeschlagen: %1$s</string>
   <string name="workspace_detail_chroot">Chroot-Runner (experimentell)</string>
-  <string name="workspace_detail_chroot_desc">Befehle, Hintergrundbefehle und Terminal dieses Arbeitsbereichs laufen statt über PRoot in einem Chroot-Gefängnis als unprivilegierter Benutzer. Benötigt Root (KernelSU) und das installierte Rootfs – das Chroot-Rootfs wird aus dem PRoot-Rootfs befüllt, es muss also installiert bleiben. Ohne Root wird auf PRoot zurückgefallen.</string>
+  <string name="workspace_detail_chroot_desc">Befehle und Terminal laufen in einem Chroot-Gefängnis statt über PRoot. Benötigt Root (KernelSU) und das installierte Rootfs.</string>
   <string name="workspace_detail_chroot_fallback">Auf PRoot zurückfallen</string>
-  <string name="workspace_detail_chroot_fallback_desc">Wenn der Chroot-Runner nicht starten kann (kein Root, Rootfs-Seed fehlgeschlagen, Wrapper-Ablehnung), den Befehl stattdessen auf PRoot ausführen. Ausschalten lässt Chroot-Fehler den Fehler zurückgeben — die Shell erhält einen Exit-Code ungleich 0 mit der Ursache, Hintergrundbefehle und das Terminal lehnen mit ihr ab — statt still die Ausführungsumgebung zu wechseln.</string>
+  <string name="workspace_detail_chroot_fallback_desc">Bei Chroot-Fehlern auf PRoot ausführen. Aus: Chroot-Fehler geben stattdessen einen Fehler zurück.</string>
   <string name="setting_page_preferences_network_force_http1">HTTP/1.1 erzwingen</string>
   <string name="setting_page_preferences_network_force_http1_desc">Versuche, dies zu aktivieren, wenn lange Unterhaltungen hinter einigen Proxys mit \"stream was reset\" fehlschlagen. Wird nach einem Neustart der App wirksam.</string>
   <string name="safe_mode_report_hint">Du kannst die Fehlerdetails unten kopieren und sie dem Entwickler melden.</string>

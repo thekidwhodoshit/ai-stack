@@ -2058,9 +2058,9 @@
   <string name="setting_provider_page_remove_provider_override">Remove provider override</string>
   <string name="error_card_copy_message">Copy error message</string>
   <string name="workspace_detail_chroot">Chroot runner (experimental)</string>
-  <string name="workspace_detail_chroot_desc">Run this workspace\'s shell, background commands and terminal in a chroot jail as an unprivileged user instead of PRoot. Needs root (KernelSU) and the installed rootfs — the chroot rootfs is seeded from the PRoot one, so the rootfs must stay installed. Falls back to PRoot when root is unavailable.</string>
+  <string name="workspace_detail_chroot_desc">Run shell commands and the terminal in a chroot jail instead of PRoot. Needs root (KernelSU) and the installed Rootfs.</string>
   <string name="workspace_detail_chroot_fallback">Fall back to PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">When the chroot runner cannot start (no root, rootfs seed failure, wrapper rejection), run the command on PRoot instead. Turn this off to make chroot failures return the error — the shell gets a non-zero exit code with the reason, background commands and the terminal refuse with it — instead of silently changing the execution environment.</string>
+  <string name="workspace_detail_chroot_fallback_desc">Run on PRoot when chroot cannot start. Off: chroot failures return an error instead.</string>
   <string name="setting_page_preferences_network_force_http1">Force HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">Try enabling this if long conversations fail with \"stream was reset\" behind some proxies. Takes effect after restarting the app.</string>
   <string name="safe_mode_report_hint">You can copy the error details below and report them to the developer.</string>
