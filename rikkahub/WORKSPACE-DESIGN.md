@@ -951,9 +951,14 @@ fixed and what is still open:
   running**. They have no pty, so nothing SIGHUPs them when the app dies; they inherited the
   session lock fd, so the flock sweep sees the session as live forever and never unmounts or
   removes it — the orphan and its session dir stay pinned until reboot. PRoot background jobs
-  also outlive the app, but they hold no mounts and no lock. Mitigation: an app-start reaper —
-  kill same-uid processes whose `/proc/<pid>/root` resolves under `/data/local/linux/ws/` (the
-  app can read same-uid `/proc/<pid>/root`; the root wrapper cannot, hidepid). **Open.**
+  also outlive the app, but they hold no mounts and no lock. **FIXED 2026-12-22:** an app-start
+  reaper (`workspace/.../ChrootOrphans.kt`, called from `RikkaHubApp.onCreate` on the IO scope)
+  scans `/proc`, and for every same-uid process whose `/proc/<pid>/root` resolves under
+  `/data/local/linux/ws/` (the app can read same-uid `/proc/<pid>/root` + `status`; the root
+  wrapper cannot, hidepid) sends SIGTERM, waits up to 500 ms and SIGKILLs the survivors; logs
+  `chroot: reaped N orphaned jail process(es)` under tag `WorkspaceChroot` when it hit any.
+  Killing the shells releases the session flocks; the next chroot wrapper call's stale-session
+  sweep unmounts and removes the sessions. Not yet device-verified.
 - **Root writes through agent-writable paths — FIXED 2026-12-22.** The background start used
   to write the session pid file as root at `$TMPDIR/rikkahub/chroot/<session>.pid`, where
   `$TMPDIR` is mounted as the jail's `/tmp` and owned by uid 10408, so a jailed process could

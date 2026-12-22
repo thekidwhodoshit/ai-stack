@@ -46,6 +46,7 @@ import me.rerere.rikkahub.utils.CrashHandler
 import me.rerere.rikkahub.utils.DatabaseUtil
 import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.workspace.WorkspaceManager
+import me.rerere.workspace.reapOrphanedChrootProcesses
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -101,6 +102,9 @@ class RikkaHubApp : Application() {
 
         // cleanup workspace temp dirs (proot + rootfs /tmp)
         cleanupWorkspaceTempDirs()
+
+        // kill jail processes orphaned by a previous app process (they hold the session lock)
+        reapChrootOrphans()
 
         // check workspace integrity (mark workspaces with missing files as broken after backup restore)
         checkWorkspaceIntegrity()
@@ -173,6 +177,19 @@ class RikkaHubApp : Application() {
                 get<WorkspaceManager>().cleanupAllTempDirs()
             }.onFailure {
                 Log.e(TAG, "cleanupWorkspaceTempDirs failed", it)
+            }
+        }
+    }
+
+    private fun reapChrootOrphans() {
+        get<AppScope>().launch(Dispatchers.IO) {
+            runCatching {
+                val reaped = reapOrphanedChrootProcesses()
+                if (reaped > 0) {
+                    Log.i("WorkspaceChroot", "chroot: reaped $reaped orphaned jail process(es)")
+                }
+            }.onFailure {
+                Log.w(TAG, "reapChrootOrphans failed: ${it.message}")
             }
         }
     }
