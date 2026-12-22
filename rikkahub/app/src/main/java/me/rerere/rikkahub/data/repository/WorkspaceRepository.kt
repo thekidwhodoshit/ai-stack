@@ -411,7 +411,7 @@ class WorkspaceRepository(
     ): WorkspaceCommandResult {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
         // runInterruptible 让协程取消转化为线程中断，从而打断阻塞的 Process.waitFor 并杀掉进程
-        return Profiler.traceSuspend("shell") {
+        return Profiler.traceSuspend("shell", detail = command.lineSequence().firstOrNull()?.trim()?.take(80)) {
             runInterruptible(Dispatchers.IO) {
                 backendOf(workspace).executeCommand(command, cwd, timeoutMillis, stdin)
             }
@@ -424,7 +424,10 @@ class WorkspaceRepository(
         command: String,
         cwd: String,
         taskId: String,
-    ): WorkspaceBackgroundCommand = Profiler.traceSuspend("shell.bg") {
+    ): WorkspaceBackgroundCommand = Profiler.traceSuspend(
+        "shell.bg",
+        detail = command.lineSequence().firstOrNull()?.trim()?.take(80),
+    ) {
         withBackend(id) { it.startBackgroundCommand(command, cwd, taskId) }
     }
 

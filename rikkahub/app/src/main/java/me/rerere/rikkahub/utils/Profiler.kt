@@ -32,6 +32,8 @@ object Profiler {
     private const val SAMPLE_INTERVAL_MS = 1_000L
     private const val SESSION_MILLIS = 10 * 60_000L
     private const val TOP_THREADS = 8
+    private const val SLOW_CALL_MS = 1_000L
+    private const val MAX_SLOW_CALLS = 8
 
     data class SpanStat(
         val name: String,
@@ -43,6 +45,9 @@ object Profiler {
     )
 
     data class ThreadLoad(val name: String, val cpuPercent: Double)
+
+    /** One call of a span that took at least [SLOW_CALL_MS], with its optional detail text. */
+    data class SlowCall(val name: String, val ms: Double, val detail: String)
 
     data class Snapshot(
         val running: Boolean,
@@ -56,6 +61,7 @@ object Profiler {
         val nativeHeapMb: Double,
         val threadCount: Int,
         val spans: List<SpanStat>,
+        val slowCalls: List<SlowCall>,
         val counters: Map<String, Long>,
     )
 
@@ -70,6 +76,8 @@ object Profiler {
     private val startedAt = AtomicLong(0L)
     private val stats = ConcurrentHashMap<String, Stat>()
     private val counters = ConcurrentHashMap<String, AtomicLong>()
+    private val slowLock = Any()
+    private val slowCalls = ArrayList<SlowCall>()
 
     @Volatile
     private var lastCpuPercent: Double? = null
@@ -119,25 +127,30 @@ object Profiler {
     private fun clearNumbers() {
         stats.clear()
         counters.clear()
+        synchronized(slowLock) { slowCalls.clear() }
     }
 
-    fun <T> trace(name: String, block: () -> T): T {
+    /**
+     * Times [block] under [name]. [detail] (e.g. the command's first line) is kept only for the
+     * few slowest calls (>= [SLOW_CALL_MS]) so the report can name what took the time.
+     */
+    fun <T> trace(name: String, detail: String? = null, block: () -> T): T {
         if (!enabled.get()) return block()
         val start = System.nanoTime()
         try {
             return block()
         } finally {
-            record(name, System.nanoTime() - start)
+            record(name, System.nanoTime() - start, detail)
         }
     }
 
-    suspend fun <T> traceSuspend(name: String, block: suspend () -> T): T {
+    suspend fun <T> traceSuspend(name: String, detail: String? = null, block: suspend () -> T): T {
         if (!enabled.get()) return block()
         val start = System.nanoTime()
         try {
             return block()
         } finally {
-            record(name, System.nanoTime() - start)
+            record(name, System.nanoTime() - start, detail)
         }
     }
 
@@ -146,12 +159,19 @@ object Profiler {
         (counters[name] ?: counters.computeIfAbsent(name) { AtomicLong() }).addAndGet(amount)
     }
 
-    private fun record(name: String, nanos: Long) {
+    private fun record(name: String, nanos: Long, detail: String?) {
         val stat = stats[name] ?: stats.computeIfAbsent(name) { Stat() }
         stat.count.incrementAndGet()
         stat.totalNanos.addAndGet(nanos)
         stat.lastNanos.set(nanos)
         stat.maxNanos.accumulateAndGet(nanos) { old, new -> if (new > old) new else old }
+        if (detail != null && nanos >= SLOW_CALL_MS * 1_000_000L) {
+            val call = SlowCall(name, nanos / 1_000_000.0, detail.replace('\n', ' ').trim().take(80))
+            synchronized(slowLock) {
+                slowCalls.add(call)
+                if (slowCalls.size > MAX_SLOW_CALLS) slowCalls.removeAt(0)
+            }
+        }
     }
 
     /** A snapshot of the current numbers; safe to call from the UI every second. */
@@ -192,6 +212,7 @@ object Profiler {
             nativeHeapMb = nativeHeap,
             threadCount = memory?.threadCount ?: Thread.activeCount(),
             spans = spans,
+            slowCalls = synchronized(slowLock) { slowCalls.toList() },
             counters = counters.mapValues { it.value.get() },
         )
     }
@@ -237,6 +258,15 @@ object Profiler {
                 append(" ${span.count} calls  total ${formatMillis(span.totalMs)}")
                 append("  avg ${formatMillis(span.avgMs)}")
                 append("  max ${formatMillis(span.maxMs)}")
+                append('\n')
+            }
+        }
+        if (s.slowCalls.isNotEmpty()) {
+            append("slow (>= 1s):\n")
+            for (call in s.slowCalls) {
+                append("  ")
+                append(call.name.padEnd(12))
+                append(" ${formatMillis(call.ms)}  ${call.detail}")
                 append('\n')
             }
         }

@@ -798,7 +798,7 @@ internal object WorkspaceVector {
     /** Embeds [texts] in [EMBED_BATCH] batches; every batch must agree on the dimensions. */
     private suspend fun embedAll(modelId: String, texts: List<String>): EmbedOutcome {
         Profiler.count("embed.chunks", texts.size.toLong())
-        return Profiler.traceSuspend("embed") { embedAllInternal(modelId, texts) }
+        return Profiler.traceSuspend("embed", detail = "${texts.size} chunks") { embedAllInternal(modelId, texts) }
     }
 
     private suspend fun embedAllInternal(modelId: String, texts: List<String>): EmbedOutcome {
