@@ -178,8 +178,9 @@ class ChrootShellRunner(
         repairWorkspaceOnce(context.filesDir, context.root)
         val session = "$BACKGROUND_SESSION_PREFIX$id"
         return try {
-            // The wrapper writes the jailed shell's pid here once the session is set up: the
-            // app reads it to kill the tree and treats its appearance as "started".
+            // The jailed shell writes its own pid here as the first step of its script (uid
+            // 10408, its own /tmp; root never writes into the agent-writable temp dir): the app
+            // reads it to kill the tree and treats its appearance as "started".
             val controlDir = File(context.tempDir, CONTROL_DIR).apply { mkdirs() }
             val pidFile = File(controlDir, "$session.pid").apply { delete() }
             val logDir = File(context.tempDir, BACKGROUND_LOG_DIR).apply { mkdirs() }
@@ -789,11 +790,16 @@ class ChrootShellRunner(
             §CMD"
 
             if [ -n "§SESSION" ]; then
-              # background command: the wrapper replaces itself with the jail, so the pid it
-              # writes is the jailed shell's (the app kills the tree under it) and the process
-              # exit code is the command's.
-              mkdir -p "§TMPDIR/rikkahub/chroot" 2>/dev/null
-              printf '%s\n' "§§" > "§TMPDIR/rikkahub/chroot/§SESSION.pid" 2>/dev/null
+              # background command: the wrapper replaces itself with the jail, so the process
+              # pid becomes the jailed shell's (the app kills the tree under it) and the process
+              # exit code is the command's. The pid FILE is written by the jailed shell itself
+              # (uid 10408, into its own /tmp = the workspace temp dir): root must never write
+              # into the agent-writable temp dir, a planted symlink there would turn that into
+              # a root write at a chosen path. $$ below is the exec chain's pid, i.e. the jailed
+              # shell's, because exec preserves the pid.
+              SCRIPT="mkdir -p /tmp/rikkahub/chroot 2>/dev/null
+            printf '%s\n' \"\$\$\" > \"/tmp/rikkahub/chroot/§SESSION.pid\" 2>/dev/null
+            §SCRIPT"
               exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
                 /bin/sh -c "§SCRIPT" < /dev/null

@@ -870,9 +870,10 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   `shared` and `workspace` left under their session dirs. The lock is owned by the session's
   processes only, so no visibility of other uids is needed.
 - **Background command**: `ChrootShellRunner.startBackground` writes the request, waits for
-  the pid file the wrapper writes at `$TMPDIR/rikkahub/chroot/<session>.pid` right before
-  the `exec` (the app's handle; the jail's `/tmp` is the workspace temp dir, which the app
-  can read unlike the root-owned rootfs), and returns `ChrootBackgroundCommand`; no pid file
+  the pid file the jailed shell writes at `/tmp/rikkahub/chroot/<session>.pid` (the
+  workspace temp dir on the host; uid 10408 writes it as the first line of SCRIPT, so root
+  never writes into the agent-writable dir) right before `cd`/the command, and returns
+  `ChrootBackgroundCommand`; no pid file
   and an exited process means the wrapper rejected the call → PRoot fallback, the wrapper's
   stderr (flattened to 300 chars) is logged. The log is `$TMPDIR/rikkahub/background/<id>.log`,
   shown to the model as `/tmp/rikkahub/background/<id>.log` like PRoot's. `kill` →
@@ -953,14 +954,18 @@ fixed and what is still open:
   also outlive the app, but they hold no mounts and no lock. Mitigation: an app-start reaper —
   kill same-uid processes whose `/proc/<pid>/root` resolves under `/data/local/linux/ws/` (the
   app can read same-uid `/proc/<pid>/root`; the root wrapper cannot, hidepid). **Open.**
-- **Root writes through agent-writable paths.** The background start writes the session pid
-  file as root at `$TMPDIR/rikkahub/chroot/<session>.pid`. `$TMPDIR` (the workspace temp dir)
-  is mounted as `/tmp` inside the jail, is owned by uid 10408 — the jail's own uid — and
-  `rikkahub`/`rikkahub/chroot` are created by the app as 10408, so a jailed process can replace
-  them with a symlink and the root `printf >` follows it (root file creation/truncation at a
-  chosen path; the session id is random, the directory symlink needs no id). Mitigation: the
-  wrapper refuses a symlinked parent, and writes with `rm -f` + `set -C` (noclobber, O_EXCL —
-  fails on a planted symlink), or the control files move to a root-owned dir. **Open.**
+- **Root writes through agent-writable paths — FIXED 2026-12-22.** The background start used
+  to write the session pid file as root at `$TMPDIR/rikkahub/chroot/<session>.pid`, where
+  `$TMPDIR` is mounted as the jail's `/tmp` and owned by uid 10408, so a jailed process could
+  replace the dir with a symlink and turn the root `printf >` into a root write at a chosen
+  path. Now root writes nothing into the workspace temp dir: the pid file is written by the
+  jailed shell itself as the first line of its SCRIPT (`mkdir -p /tmp/rikkahub/chroot` +
+  `printf '%s\n' "$$" > /tmp/rikkahub/chroot/<session>.pid`, uid 10408, into its own /tmp)
+  right before `cd`/the command; `$$` there is the exec chain's pid, i.e. the jailed shell's.
+  The app still creates `tempDir/rikkahub/chroot` as 10408 and deletes a stale pid file
+  before the start, so a symlink planted in the temp dir can only redirect a write the jail
+  could already make itself. `sessions/<id>/pid` (root-written into the root-owned session
+  dir) is unrelated and unchanged.
 - **SELinux label mix.** Files made inside the jail carry the ksu domain's label
   (`app_data_file` without the app's MCS categories, slice-2 device finding); files made by the
   app or by PRoot carry the app's categories. Cross-mode access breaks in places: the two
