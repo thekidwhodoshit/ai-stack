@@ -1,6 +1,13 @@
 package me.rerere.rikkahub.ui.pages.setting
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -143,6 +150,7 @@ fun SettingAboutPage() {
                     )
                     Column(
                         modifier = Modifier
+                            .animateItem()
                             .fillMaxWidth()
                             .padding(start = 8.dp, end = 8.dp, bottom = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -186,7 +194,7 @@ fun SettingAboutPage() {
                 item {
                     val containerColor = MaterialTheme.colorScheme.primaryContainer
                     val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    CardGroup {
+                    CardGroup(modifier = Modifier.animateItem()) {
                         item(
                             modifier = Modifier.combinedClickable(
                                 onClick = {},
@@ -224,7 +232,16 @@ fun SettingAboutPage() {
                                             }
                                         }
                                     }
-                                    Text(text)
+                                    AnimatedContent(
+                                        targetState = text,
+                                        transitionSpec = {
+                                            (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 }) togetherWith
+                                                (fadeOut(tween(120)) + slideOutVertically(tween(120)) { -it / 2 })
+                                        },
+                                        label = "updateCheckText",
+                                    ) { line ->
+                                        Text(line)
+                                    }
                                 },
                                 headlineContent = { Text(stringResource(R.string.about_page_check_updates)) },
                             )
@@ -237,7 +254,9 @@ fun SettingAboutPage() {
                     val currentCode = BuildConfig.VERSION_CODE.toIntOrNull() ?: 0
                     if (state is UiState.Success && state.data.versionCode > currentCode) {
                         item {
-                            UpdateCard(state)
+                            Box(Modifier.animateItem()) {
+                                UpdateCard(state)
+                            }
                         }
                     }
                 }
@@ -245,7 +264,7 @@ fun SettingAboutPage() {
                 item {
                     val containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     val contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    CardGroup {
+                    CardGroup(modifier = Modifier.animateItem()) {
                         item(
                             onClick = { context.openUrl("https://github.com/thekidwhodoshit/ai-stack") },
                             leadingContent = { CardGroupIcon(HugeIcons.Earth, containerColor = containerColor, contentColor = contentColor) },

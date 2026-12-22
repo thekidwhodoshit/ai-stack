@@ -1,5 +1,14 @@
 package me.rerere.rikkahub.ui.components.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +30,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,43 +88,62 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
         var showDetail by remember { mutableStateOf(false) }
         var dismissed by remember { mutableStateOf(false) }
         val currentVersionCode = remember { BuildConfig.VERSION_CODE.toIntOrNull() ?: 0 }
-        if (info.versionCode > currentVersionCode && !dismissed) {
-            Card(
-                onClick = {
-                    showDetail = true
-                }
+        val showUpdate = info.versionCode > currentVersionCode && !dismissed
+        // Animate the card in when a check finds an update and out when dismissed. `composed`
+        // keeps the composable out of the tree (no extra spacing in the drawer/profile columns)
+        // until the first time an update exists and after the exit animation finishes.
+        var composed by remember { mutableStateOf(showUpdate) }
+        LaunchedEffect(showUpdate) {
+            if (showUpdate) composed = true
+        }
+        if (composed) {
+            val visibility = remember { MutableTransitionState(false) }
+            visibility.targetState = showUpdate
+            LaunchedEffect(visibility.isIdle, visibility.currentState) {
+                if (visibility.isIdle && !visibility.currentState) composed = false
+            }
+            AnimatedVisibility(
+                visibleState = visibility,
+                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
             ) {
-                Column(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Card(
+                    onClick = {
+                        showDetail = true
+                    }
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.update_card_new_version_found, info.version),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { dismissed = true }) {
-                            Icon(
-                                imageVector = HugeIcons.Cancel01,
-                                contentDescription = stringResource(R.string.update_card_close),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_card_new_version_found, info.version),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { dismissed = true }) {
+                                Icon(
+                                    imageVector = HugeIcons.Cancel01,
+                                    contentDescription = stringResource(R.string.update_card_close),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (info.changelog.isNotBlank()) {
+                            MarkdownBlock(
+                                content = info.changelog,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.heightIn(max = 200.dp)
                             )
                         }
-                    }
-                    if (info.changelog.isNotBlank()) {
-                        MarkdownBlock(
-                            content = info.changelog,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.heightIn(max = 200.dp)
-                        )
                     }
                 }
             }
@@ -184,50 +213,71 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                             }
                         }
                     }
-                    when (val download = downloadState) {
-                        is UpdateChecker.DownloadState.Running -> {
-                            LinearProgressIndicator(
-                                progress = { download.progress },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.update_card_downloading,
-                                    (download.progress * 100).roundToInt(),
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-
-                        is UpdateChecker.DownloadState.Ready -> {
-                            OutlinedCard(
-                                onClick = { updateChecker.installUpdate() },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                ListItem(
-                                    leadingContent = {
-                                        Icon(
-                                            imageVector = HugeIcons.Download01,
-                                            contentDescription = null
-                                        )
-                                    },
-                                ) {
+                    // Content-keyed by phase: progress ticks stay in place (no transition), but
+                    // Running -> Ready animates the Install update row in instead of popping it.
+                    AnimatedContent(
+                        targetState = downloadState,
+                        contentKey = { phase ->
+                            when (phase) {
+                                UpdateChecker.DownloadState.Idle -> 0
+                                is UpdateChecker.DownloadState.Running -> 1
+                                is UpdateChecker.DownloadState.Ready -> 2
+                                is UpdateChecker.DownloadState.Failed -> 3
+                            }
+                        },
+                        transitionSpec = {
+                            (fadeIn(tween(220)) + expandVertically(tween(220))) togetherWith
+                                (fadeOut(tween(120)) + shrinkVertically(tween(160)))
+                        },
+                        label = "updateDownloadState",
+                    ) { download ->
+                        when (download) {
+                            is UpdateChecker.DownloadState.Running -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    LinearProgressIndicator(
+                                        progress = { download.progress },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
                                     Text(
-                                        text = stringResource(R.string.update_card_install),
+                                        text = stringResource(
+                                            R.string.update_card_downloading,
+                                            (download.progress * 100).roundToInt(),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
                             }
-                        }
 
-                        is UpdateChecker.DownloadState.Failed -> {
-                            Text(
-                                text = stringResource(R.string.update_card_download_failed, download.message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
+                            is UpdateChecker.DownloadState.Ready -> {
+                                OutlinedCard(
+                                    onClick = { updateChecker.installUpdate() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    ListItem(
+                                        leadingContent = {
+                                            Icon(
+                                                imageVector = HugeIcons.Download01,
+                                                contentDescription = null
+                                            )
+                                        },
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.update_card_install),
+                                        )
+                                    }
+                                }
+                            }
 
-                        UpdateChecker.DownloadState.Idle -> Unit
+                            is UpdateChecker.DownloadState.Failed -> {
+                                Text(
+                                    text = stringResource(R.string.update_card_download_failed, download.message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+
+                            UpdateChecker.DownloadState.Idle -> Unit
+                        }
                     }
                 }
             }
