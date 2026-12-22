@@ -507,7 +507,7 @@ internal object WorkspaceVector {
         workspaceRepository: WorkspaceRepository,
         workspaceId: String,
         root: String = "",
-    ): List<ListedFile> = Profiler.traceSuspend("vector.list") {
+    ): List<ListedFile> = Profiler.traceSuspend("vector.list", detail = "root=${root.ifBlank { "." }}") {
         listFilesInternal(workspaceRepository, workspaceId, root)
     }
 
@@ -574,6 +574,7 @@ internal object WorkspaceVector {
             "list: exit=${result.exitCode} timedOut=${result.timedOut} chars=${text.length} lines=$lines " +
                 "parsed=${files.size} stderr=\"${stderrHead(result.stderr)}\" ($workspaceId)",
         )
+        Profiler.count("vector.list.files", files.size.toLong())
         return files.values.toList()
     }
 
