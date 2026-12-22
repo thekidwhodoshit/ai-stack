@@ -153,7 +153,7 @@ fun DiagnosticsPage() {
                 Text(
                     text = profileText,
                     style = MaterialTheme.typography.bodySmall,
-                    fontFamily = JetBrainsMono,
+                    fontFamily = JetbrainsMono,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
