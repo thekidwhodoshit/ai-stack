@@ -1,6 +1,7 @@
 package me.rerere.workspace
 
 import android.os.Process
+import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
@@ -36,7 +37,7 @@ fun reapOrphanedChrootProcesses(graceMillis: Long = 500L): Int {
         orphans.add(pid)
     }
     if (orphans.isEmpty()) return 0
-    for (pid in orphans) runCatching { Os.kill(pid, OsConstants.SIGTERM) }
+    for (pid in orphans) killQuietly(pid, OsConstants.SIGTERM)
     var alive: List<Int> = orphans
     if (graceMillis > 0) {
         val deadline = System.currentTimeMillis() + graceMillis
@@ -46,8 +47,16 @@ fun reapOrphanedChrootProcesses(graceMillis: Long = 500L): Int {
             Thread.sleep(20)
         }
     }
-    for (pid in alive) runCatching { Os.kill(pid, OsConstants.SIGKILL) }
+    for (pid in alive) killQuietly(pid, OsConstants.SIGKILL)
     return orphans.size
+}
+
+private fun killQuietly(pid: Int, signal: Int) {
+    try {
+        Os.kill(pid, signal)
+    } catch (_: ErrnoException) {
+        // already gone, or recycled to a pid we cannot signal
+    }
 }
 
 private fun procUid(pid: Int): Int? {
