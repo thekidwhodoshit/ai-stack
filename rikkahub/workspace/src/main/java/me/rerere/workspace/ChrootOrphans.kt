@@ -37,7 +37,7 @@ fun reapOrphanedChrootProcesses(graceMillis: Long = 500L): Int {
     }
     if (orphans.isEmpty()) return 0
     for (pid in orphans) runCatching { Os.kill(pid, OsConstants.SIGTERM) }
-    var alive = orphans
+    var alive: List<Int> = orphans
     if (graceMillis > 0) {
         val deadline = System.currentTimeMillis() + graceMillis
         while (true) {
