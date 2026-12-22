@@ -563,7 +563,7 @@ private fun WorkspaceBasicPage(
                         switchItem(
                             checked = workspace?.chrootFallbackEnabled ?: true,
                             onCheckedChange = onChrootFallbackEnabledChange,
-                            enabled = workspace != null && workspace.chrootEnabled,
+                            enabled = workspace?.chrootEnabled == true,
                             supportingContent = {
                                 Text(stringResource(R.string.workspace_detail_chroot_fallback_desc))
                             },

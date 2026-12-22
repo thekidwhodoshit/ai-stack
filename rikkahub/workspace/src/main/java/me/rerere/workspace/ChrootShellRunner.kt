@@ -90,8 +90,10 @@ class ChrootShellRunner(
     override fun execute(context: WorkspaceShellContext): WorkspaceCommandResult {
         // Opt-in per workspace (WORKSPACE-DESIGN.md): without the switch everything stays on PRoot.
         if (!context.useChroot) return fallback.execute(context)
-        val ready = availability()
-        if (ready !is Availability.Ready) return executeFailed(context, "root unavailable (${ready.reason})")
+        val ready = when (val probed = availability()) {
+            is Availability.Ready -> probed
+            is Availability.Unavailable -> return executeFailed(context, "root unavailable (${probed.reason})")
+        }
         execLock.withLock {
             if (!ensureBootstrapped(ready.su, context.linuxDir)) {
                 return executeFailed(context, "rootfs bootstrap failed")
@@ -166,9 +168,9 @@ class ChrootShellRunner(
 
     override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand {
         if (!context.useChroot) return fallback.startBackground(context, id)
-        val ready = availability()
-        if (ready !is Availability.Ready) {
-            return backgroundFailed(context, id, "root unavailable (${ready.reason})")
+        val ready = when (val probed = availability()) {
+            is Availability.Ready -> probed
+            is Availability.Unavailable -> return backgroundFailed(context, id, "root unavailable (${probed.reason})")
         }
         if (!ensureBootstrapped(ready.su, context.linuxDir)) {
             return backgroundFailed(context, id, "rootfs bootstrap failed")
@@ -226,9 +228,9 @@ class ChrootShellRunner(
 
     override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? {
         if (!context.useChroot) return fallback.terminalLaunch(context)
-        val ready = availability()
-        if (ready !is Availability.Ready) {
-            return terminalFailed(context, "root unavailable (${ready.reason})")
+        val ready = when (val probed = availability()) {
+            is Availability.Ready -> probed
+            is Availability.Unavailable -> return terminalFailed(context, "root unavailable (${probed.reason})")
         }
         if (!ensureBootstrapped(ready.su, context.linuxDir)) {
             return terminalFailed(context, "rootfs bootstrap failed")
