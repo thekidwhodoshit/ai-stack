@@ -878,6 +878,61 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   request is built). The app re-creates `tool_outputs` on demand when a tool spills output.
   `cleanupToolOutputs` is vendored upstream code and left alone.
 
+**Root assumptions and fragility (2026-12-22, operator: "the app was never built with root in
+mind").** The chroot runner bolts root onto an app that assumes it owns its files, that its
+files carry its own SELinux label, that its process lives while it holds state, and that
+creating/deleting its own directories at any time is harmless. What breaks, what is already
+fixed and what is still open:
+
+- **The app process can die at any moment** (it was killed while gaming, 17:08 run). Per-process
+  state — the su probe, bootstrap states, the `.l2s` repair set, reinstalling the wrapper — is
+  rebuilt on the next start, which is fine. What is not: **background commands in the jail keep
+  running**. They have no pty, so nothing SIGHUPs them when the app dies; they inherited the
+  session lock fd, so the flock sweep sees the session as live forever and never unmounts or
+  removes it — the orphan and its session dir stay pinned until reboot. PRoot background jobs
+  also outlive the app, but they hold no mounts and no lock. Mitigation: an app-start reaper —
+  kill same-uid processes whose `/proc/<pid>/root` resolves under `/data/local/linux/ws/` (the
+  app can read same-uid `/proc/<pid>/root`; the root wrapper cannot, hidepid). **Open.**
+- **Root writes through agent-writable paths.** The background start writes the session pid
+  file as root at `$TMPDIR/rikkahub/chroot/<session>.pid`. `$TMPDIR` (the workspace temp dir)
+  is mounted as `/tmp` inside the jail, is owned by uid 10408 — the jail's own uid — and
+  `rikkahub`/`rikkahub/chroot` are created by the app as 10408, so a jailed process can replace
+  them with a symlink and the root `printf >` follows it (root file creation/truncation at a
+  chosen path; the session id is random, the directory symlink needs no id). Mitigation: the
+  wrapper refuses a symlinked parent, and writes with `rm -f` + `set -C` (noclobber, O_EXCL —
+  fails on a planted symlink), or the control files move to a root-owned dir. **Open.**
+- **SELinux label mix.** Files made inside the jail carry the ksu domain's label
+  (`app_data_file` without the app's MCS categories, slice-2 device finding); files made by the
+  app or by PRoot carry the app's categories. Cross-mode access breaks in places: the two
+  symlinks the vendor sync created inside the jail (`rikkahub/.claude/skills`,
+  `rikkahub/web-ui/AGENTS.md`) fail `readlink` and open-through with EACCES from PRoot while
+  direct reads of regular jail-made files work; `git status` in PRoot lists them as modified and
+  `git add -A` fails on them (in the chroot they are fine). Consistent with the missing MCS
+  categories (not yet confirmed with `ls -Z` on device). Mitigation: the SELinux-domain
+  hardening decision (shell transition to `untrusted_app`) or a relabel pass; until then a
+  workspace should stay on one runner. **Open.**
+- **Upstream cleanup code knows nothing about the chroot's dependencies.** `cleanupToolOutputs`
+  deletes `filesDir/tool_outputs` on every start (the bind source vanished → strict bind fail →
+  PRoot fallback; fixed by skipping missing sources); `deleteWorkspace` deletes
+  `workspaces/<root>` but leaves `/data/local/linux/ws/<root>` — the seeded rootfs, a full copy,
+  plus its sessions — behind forever, root-owned so the app cannot clean it. Mitigation: a
+  wrapper "forget" request called from `WorkspaceManager.deleteWorkspace` (purge the sessions,
+  `rm -rf` the ws dir). **Open.**
+- **Root configuration the app cannot see.** KernelSU's `su` path and classic-su toggle, the
+  AIStack profile caps (SYS_ADMIN, MKNOD, CHOWN, FOWNER, SETUID/SETGID/SETPCAP/SYS_CHROOT,
+  DAC_OVERRIDE), the Global mount namespace, the per-uid grant, hidepid (no `/proc/<pid>` of a
+  uid-10408 process from the wrapper). Any of them missing or edited degrades to PRoot with one
+  `chroot: wrapper rejected the call (…)` line. Mitigation: a bootstrap self-check that tries
+  each primitive in a scratch dir and logs which one failed, so the Diagnostics line names the
+  fix. **Open.**
+- **Global mounts.** Mounts are device-wide; there is one app process (no `android:process`),
+  the in-process `execLock` serializes foreground calls, sessions are per-root; a killed
+  wrapper's foreground mounts are cleared by the next call's umount-before-bind. A second
+  Android user would share `/data/local/linux` (workspace roots are UUIDs; low risk). Noted.
+- **Seed trust and the ksu jail domain** stand as recorded above: the rootfs the wrapper runs
+  as root is copied from the agent-writable PRoot rootfs, and jailed processes keep
+  `u:r:ksu:s0` (network on, same-uid ptrace not closed). **Open decisions.**
+
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
 `/workspace`, `/dev` is the tmpfs with the mknod'ed nodes, a probe file lands 10408:10408 in
