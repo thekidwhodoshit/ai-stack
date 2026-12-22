@@ -493,6 +493,14 @@ class ChrootShellRunner(
             [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
             [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
 
+            # Session liveness is an flock on sessions/<id>/lock: the session's shell inherits the
+            # locked fd, so the lock is held for as long as the session has a process. /proc/<pid>
+            # cannot be used - the wrapper (uid 0, no CAP_SYS_PTRACE, not in gid 3009) cannot see
+            # uid-10408 processes under Android's /proc hidepid=2, and a live session's pid then
+            # reads as gone (the 564 bug: the sweep tore down live terminal/background sessions).
+            HAVE_FLOCK=0
+            command -v flock >/dev/null 2>&1 && HAVE_FLOCK=1
+
             # Removes a session dir: unmounts whatever the session mounted under it (deepest
             # first), then removes the tree - never across a mount that is still active, so a
             # stuck bind can never turn rm -rf into a delete of the workspace files.
@@ -523,15 +531,22 @@ class ChrootShellRunner(
             }
 
             # Sessions of a dead process (a previous app run, a closed tab, an ended background
-            # command) left their mounts behind: sessions/<id>/pid is the wrapper pid that became
-            # the session's shell.
+            # command) left their mounts behind. A session is alive while its lock is held:
+            # flock -n on the lock fd succeeds only when no process of the session is left (the
+            # test child's fd closes on exit, so a free lock is not kept). Without flock nothing
+            # is swept - leaving a dir is safer than unmounting a live session.
             SESSIONS="§WSDIR/sessions"
-            if [ -d "§SESSIONS" ]; then
+            if [ "§HAVE_FLOCK" = 1 ] && [ -d "§SESSIONS" ]; then
               for d in "§SESSIONS"/*; do
                 [ -d "§d" ] || continue
-                p=§(cat "§d/pid" 2>/dev/null)
-                if [ -n "§p" ] && [ -d "/proc/§p" ]; then continue; fi
-                purge_session "§d"
+                if [ -e "§d/lock" ]; then
+                  if flock -n 8 8<"§d/lock" 2>/dev/null; then
+                    purge_session "§d"
+                  fi
+                else
+                  # no lock: a session made before the lock protocol
+                  purge_session "§d"
+                fi
               done
             fi
 
@@ -547,8 +562,9 @@ class ChrootShellRunner(
               chmod 700 "§SESSIONS" 2>/dev/null
               SDIR="§SESSIONS/§SESSION"
               if [ -e "§SDIR" ]; then
-                p=§(cat "§SDIR/pid" 2>/dev/null)
-                if [ -n "§p" ] && [ -d "/proc/§p" ]; then die "session id in use"; fi
+                if [ "§HAVE_FLOCK" = 1 ] && [ -e "§SDIR/lock" ] && ! flock -n 8 8<"§SDIR/lock" 2>/dev/null; then
+                  die "session id in use"
+                fi
                 purge_session "§SDIR" || die "stale session not removable"
               fi
               # a failure between here and the exec unmounts and removes the session again;
@@ -559,8 +575,12 @@ class ChrootShellRunner(
               mkdir -p "§NEW/root" || die "session dir failed"
               chown 0:0 "§NEW" 2>/dev/null
               chmod 700 "§NEW" 2>/dev/null
-              # liveness pid: this process execs the jail, so it becomes the session's shell
+              # pid for debugging; the lock below is what tells a live session from a dead one
               printf '%s\n' "§§" > "§NEW/pid" || die "session pid failed"
+              if [ "§HAVE_FLOCK" = 1 ]; then
+                exec 9>"§NEW/lock" || die "session lock failed"
+                flock -n 9 || die "session lock busy"
+              fi
               mv "§NEW" "§SDIR" || die "session move failed"
               SROOT="§SDIR/root"
               CHROOT_ROOT="§SROOT"

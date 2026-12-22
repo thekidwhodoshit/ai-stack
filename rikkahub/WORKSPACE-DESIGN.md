@@ -785,15 +785,30 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
 - **Request**: `MODE` is `exec` or `term`; `SESSION` is `-` (shared rootfs, foreground)
   or a session id. `exec` + a session is a background command (same script as a foreground
   call, no stdin).
-- **Long-lived process**: for session modes the wrapper writes the session's liveness pid
-  (`sessions/<id>/pid`, its own pid) and then `exec`s `chroot … setpriv … /bin/sh`, so the
-  process pid is the jailed shell's and the exit status is the command's. An EXIT trap
+- **Long-lived process**: for session modes the wrapper writes the session's pid file
+  (`sessions/<id>/pid`, for debugging), takes an **flock on `sessions/<id>/lock`** (fd 9,
+  inherited across the exec and by every child) and then `exec`s `chroot … setpriv … /bin/sh`,
+  so the process pid is the jailed shell's and the exit status is the command's. An EXIT trap
   `purge_session`s the session if setup fails before the exec; a successful `exec` replaces
   the shell, so the trap does not run. Session mounts stay attached after the shell exits
   and are removed by the **stale-session sweep** at the start of every wrapper call: a
-  session whose `pid` is no longer alive is unmounted (all `/proc/mounts` entries under its
-  dir, deepest first) and `rm -rf`'d — only after re-reading `/proc/mounts` and finding
-  nothing left, so a stuck bind can never turn `rm -rf` into a delete of `/workspace`.
+  session whose lock is free (`flock -n 8 8<lock` succeeds — the test child's fd closes on
+  exit, so a free lock is not kept) is unmounted (all `/proc/mounts` entries under its dir,
+  deepest first) and `rm -rf`'d — only after re-reading `/proc/mounts` and finding nothing
+  left, so a stuck bind can never turn `rm -rf` into a delete of `/workspace`. A session
+  dir without a `lock` file (made before the lock protocol) is treated as stale. If
+  `flock` is missing nothing is swept (leaving a dir is safer than unmounting a live one).
+  **Why not `/proc/<pid>` (564 device bug, 2026-12-22):** the first sweep checked
+  `[ -d /proc/$pid ]`, but Android mounts `/proc` with `gid=3009,hidepid=2` and the wrapper
+  runs as uid 0 with the AIStack profile caps (no `CAP_SYS_PTRACE`, groups none) — a
+  uid-10408 shell's `/proc/<pid>` is invisible to it, so every live terminal/background
+  session read as dead: the next wrapper call (any foreground `workspace_shell`) unmounted
+  the live session's `/dev`, `/tmp`, `/root`, `/skills`… (the shell's root and cwd keep
+  `shared` and `workspace` busy, so those stayed and the dir printed
+  `chroot-run: session kept (mounts active)` on every later call). Observed on device: two
+  `bash -i` processes alive (`Ss+`, ppid = the app) while `/proc/mounts` showed only
+  `shared` and `workspace` left under their session dirs. The lock is owned by the session's
+  processes only, so no visibility of other uids is needed.
 - **Background command**: `ChrootShellRunner.startBackground` writes the request, waits for
   the pid file the wrapper writes at `$TMPDIR/rikkahub/chroot/<session>.pid` right before
   the `exec` (the app's handle; the jail's `/tmp` is the workspace temp dir, which the app
@@ -827,8 +842,17 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
 - **Bootstrap** is now entered from execute, background and terminal: `ensureBootstrapped`
   serializes it (`bootstrapLock`) instead of relying on `execLock`; the `.l2s` repair runs
   once per process per workspace for all three.
-- **Not verified on device**: the session symlink tree and `exec` chain, the pty handshake,
-  `/dev/tty` mknod, the background pid file/kill tree, interactive job control.
+- **564 device run (2026-12-22)** — the terminal path works: the switch on, a tab opened,
+  `id` → `uid=10408(workspace)`, prompt `workspace@localhost:/workspace$`, `tty` says "not a
+  tty" (expected: `ttyname()` needs `/proc/self/fd`, the jail has no `/proc`), `sleep 100` +
+  `^C` interrupts the job and bash returns to the prompt, `set -o | grep monitor` → `on`
+  (job control is on; bash is the pty's session leader and owns the terminal). One reported
+  "frozen" was a CTRL-latched paste (the terminal page's CTRL extra key stays latched until
+  tapped again; a pasted `s` with CTRL on is `^S` = XOFF and stops tty output in cooked
+  mode), not the runner — a second tab did not freeze. What the run did expose: the
+  stale-session sweep used `/proc/<pid>` and therefore tore down live sessions (see "Why not
+  `/proc/<pid>`" above); fixed in 565 with the flock lock. Still not exercised: the
+  background-command path (pid file / kill tree) on the device.
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
