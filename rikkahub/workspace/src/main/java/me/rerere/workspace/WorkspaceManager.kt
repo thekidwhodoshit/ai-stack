@@ -186,6 +186,16 @@ class WorkspaceManager(
             )
         }
 
+        // /tmp in both runners is the workspace temp dir (PRoot binds it in prootArgs, the
+        // chroot wrapper binds it on the same dir), so files the shell writes under /tmp
+        // (the vector index listing, background logs) resolve to the same host dir either way.
+        if (trimmed == "/tmp" || trimmed.startsWith("/tmp/")) {
+            return RootfsLocation(
+                rootDir = tempDir(root),
+                relativePath = trimmed.removePrefix("/tmp").trimStart('/'),
+            )
+        }
+
         // 内核伪文件系统: 显式拒绝, 而不是回落到一个必然读不到的物理路径
         KERNEL_FS_MOUNTS.firstOrNull { trimmed == it || trimmed.startsWith("$it/") }?.let {
             error("$it is a kernel filesystem and cannot be read as a file, use workspace_shell instead")

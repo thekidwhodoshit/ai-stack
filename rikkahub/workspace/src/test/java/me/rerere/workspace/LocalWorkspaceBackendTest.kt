@@ -115,6 +115,7 @@ class LocalWorkspaceBackendTest {
         )
         assertTrue(launch.args.containsAll(listOf("-w", "/workspace")))
         assertTrue("${manager.filesDir(root).absolutePath}:/workspace" in launch.args)
+        assertTrue("${manager.tempDir(root).absolutePath}:/tmp" in launch.args)
         assertTrue("${skillsDir.absolutePath}:/skills" in launch.args)
         assertTrue(launch.args.any { it.endsWith(":/upload") })
         // 空 Rootfs 里没有 bash, 回退到 /bin/sh

@@ -816,6 +816,20 @@ PRoot-only job checks `workspace_mode` and exits with a message on chroot instea
 Scripts report their own mode in a header line (`mode: $(workspace_mode)`) rather than the
 runner printing a banner into every command's output.
 
+**`/tmp` is the workspace temp dir in both runners (2026-12-22).** The 576 device log showed
+the first chroot-only break of a feature that works on PRoot: `WorkspaceVector.listFiles`
+writes `/tmp/rikkahub-list-<id>.txt` in the jail and the app reads it through
+`resolveRootfsPath`; the chroot wrapper binds `/tmp` to the workspace temp dir (`$WDIR/tmp`)
+while `resolveRootfsPath` resolved `/tmp` to `<rootfs>/tmp`, so listing failed
+(`read failed: File does not exist: /tmp/rikkahub-list-<root>.txt`, `build: no files`, the
+vector index stayed empty, `sem=0/0`). Fixed by making `/tmp` the same host dir on both
+runners: `ProotShellRunner.prootArgs` now binds `tempDir:/tmp` (its exec/background pid files
+and background logs live under `tempDir/rikkahub/...` instead of `<rootfs>/tmp/rikkahub/...`;
+the in-jail paths and the `logPath` shown to the model are unchanged) and
+`WorkspaceManager.resolveRootfsPath` maps `/tmp[/…]` to `tempDir(root)`. Scratch writes under
+`/tmp` (`rikkahub-list-*`, `rikkahub-df-*`) are now readable by the app on either runner and
+wiped by `cleanupAllTempDirs` at app start. Not yet device-verified.
+
 **Slice 3 — background commands and the terminal in the jail (2026-12-21).** Source-verified
 (unit tests written, not run by CI); no device run yet. `execute` still uses the shared
 per-workspace rootfs under `execLock`, but the mounts there are global: the next foreground

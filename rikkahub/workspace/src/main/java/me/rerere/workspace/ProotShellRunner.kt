@@ -26,7 +26,9 @@ class ProotShellRunner(
                 stderr = reason,
             )
         }
-        val pidFile = File(context.linuxDir, "${EXEC_DIR.trimStart('/')}/${UUID.randomUUID()}.pid")
+        // jail /tmp is the workspace temp dir on the host (see prootArgs), so the pid file
+        // the shell writes to $EXEC_DIR lands under context.tempDir, not the rootfs
+        val pidFile = File(context.tempDir, "$TMP_HOST_DIR/exec/${UUID.randomUUID()}.pid")
         pidFile.parentFile?.mkdirs()
         val process = processBuilder(context, buildCommand(context, TRACKED_SCRIPT, "$EXEC_DIR/${pidFile.name}"))
             .redirectErrorStream(false)
@@ -41,8 +43,9 @@ class ProotShellRunner(
 
     override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand {
         unavailableReason(context)?.let { error(it) }
-        // 日志放在 Rootfs 的 /tmp 下, 模型可以用 shell 直接 tail/grep; 应用启动时随 /tmp 一起清理
-        val dir = File(context.linuxDir, BACKGROUND_DIR.trimStart('/')).apply { mkdirs() }
+        // 日志放在 jail 的 /tmp 下 (= 工作区临时目录), 模型可以用 shell 直接 tail/grep;
+        // 应用启动时随 /tmp 一起清理
+        val dir = File(context.tempDir, "$TMP_HOST_DIR/background").apply { mkdirs() }
         val logFile = File(dir, "$id.log")
         val pidFile = File(dir, "$id.pid")
         val process = processBuilder(context, buildCommand(context, TRACKED_SCRIPT, "$BACKGROUND_DIR/$id.pid"))
@@ -81,7 +84,7 @@ class ProotShellRunner(
 
     override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch {
         val shell = WorkspaceManager.rootfsShell(context.linuxDir)
-        val args = prootArgs(context.linuxDir, context.filesDir, WORKSPACE_DIR, context.bindMounts)
+        val args = prootArgs(context.linuxDir, context.filesDir, context.tempDir, WORKSPACE_DIR, context.bindMounts)
         args += rootfsEnv(context.useChroot)
         args += listOf(
             "USER=root",
@@ -112,7 +115,7 @@ class ProotShellRunner(
         vararg extraArgs: String,
     ): List<String> {
         val command = mutableListOf(File(nativeLibraryDir, PROOT_EXEC).absolutePath)
-        command += prootArgs(context.linuxDir, context.filesDir, context.prootCwd(), context.bindMounts)
+        command += prootArgs(context.linuxDir, context.filesDir, context.tempDir, context.prootCwd(), context.bindMounts)
         command += rootfsEnv(context.useChroot)
         command += listOf(
             // 非交互执行约定, 抑制各类 CLI 的交互行为 (确认提示/分页器/颜色转义)
@@ -135,9 +138,11 @@ class ProotShellRunner(
     private fun prootArgs(
         linuxDir: File,
         filesDir: File,
+        tempDir: File,
         cwd: String,
         bindMounts: List<WorkspaceBindMount>,
     ): MutableList<String> {
+        tempDir.mkdirs()
         val args = mutableListOf(
             "--root-id",
             "--link2symlink",
@@ -148,6 +153,11 @@ class ProotShellRunner(
             cwd,
             "-b",
             "${filesDir.absolutePath}:$WORKSPACE_DIR",
+            // /tmp is the workspace temp dir in both runners (the chroot wrapper binds it
+            // there too), so a path the shell writes under /tmp (the vector index listing,
+            // background logs, scratch files) lands where the app reads it on either runner.
+            "-b",
+            "${tempDir.absolutePath}:/tmp",
         )
 
         bindMounts.forEach { mount ->
@@ -195,11 +205,14 @@ class ProotShellRunner(
         // 先把 shell 与 PRoot 的进程号写入 $3, 终止时据此给整组进程发信号, 见 terminateProot
         private const val TRACKED_SCRIPT = "echo \"\$\$ \$PPID\" > \"\$3\"; $EXEC_SCRIPT"
 
-        /** Rootfs 内存放后台命令日志与进程号的目录 */
+        /** jail 内存放后台命令日志与进程号的目录 (= 工作区临时目录下) */
         private const val BACKGROUND_DIR = "/tmp/rikkahub/background"
 
-        /** Rootfs 内存放前台命令进程号的目录 */
+        /** jail 内存放前台命令进程号的目录 (= 工作区临时目录下) */
         private const val EXEC_DIR = "/tmp/rikkahub/exec"
+
+        /** 工作区临时目录里对应 jail /tmp 的宿主机子目录前缀 */
+        private const val TMP_HOST_DIR = "rikkahub"
 
         /** 清空宿主机环境变量后 Rootfs 内的基础环境; WORKSPACE_MODE 告诉脚本实际在哪个 runner 里 */
         private val ROOTFS_ENV = listOf(

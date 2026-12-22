@@ -97,6 +97,19 @@ class RootfsPathResolutionTest {
     }
 
     @Test
+    fun tmpPathResolvesToTheSharedWorkspaceTempDir() {
+        manager = createManager()
+        val listFile = File(manager.tempDir(root), "rikkahub-list-$root.txt").apply { writeText("1 2 a\n") }
+
+        val location = manager.resolveRootfsPath(root, "/tmp/rikkahub-list-$root.txt")
+        assertEquals(manager.tempDir(root), location.rootDir)
+        assertEquals("rikkahub-list-$root.txt", location.relativePath)
+        assertEquals(listFile.length(), manager.rootfsFileSize(root, "/tmp/rikkahub-list-$root.txt"))
+        assertEquals(manager.tempDir(root), manager.resolveRootfsPath(root, "/tmp").rootDir)
+        assertEquals(manager.linuxDir(root), manager.resolveRootfsPath(root, "/etc/hostname").rootDir)
+    }
+
+    @Test
     fun unknownAbsolutePathFallsBackToRootfsInterior() {
         manager = createManager()
         File(manager.linuxDir(root), "etc").mkdirs()
