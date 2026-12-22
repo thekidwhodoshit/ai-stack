@@ -377,7 +377,7 @@ class ChrootShellRunner(
                 .start()
                 .readResult(BOOTSTRAP_TIMEOUT_MS, script.toByteArray(Charsets.UTF_8))
             if (seed.exitCode != 0) {
-                val detail = seed.stderr.ifBlank { seed.stdout }.trim().take(200)
+                val detail = seed.stderr.ifBlank { seed.stdout }.trim().take(600)
                 logWarn("chroot: rootfs seed failed (exit=${seed.exitCode}: $detail)")
                 return false
             }
@@ -904,6 +904,49 @@ class ChrootShellRunner(
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
             MARKER=/data/local/linux/ws/§ROOTNAME/.seeded
+            # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
+            # "Root configuration the app cannot see"): each one tried in a scratch dir, one line
+            # per failure naming the capability, so a broken profile is a one-line diagnosis
+            # instead of a random "wrapper rejected the call". Runs on every bootstrap, before
+            # the rootfs-present shortcut.
+            CHECKFAIL=""
+            check_fail() { CHECKFAIL="§CHECKFAIL §1"; echo "chroot-check: §1 failed (§2)" >&2; }
+            SC="/data/local/linux/.check.§§"
+            rm -rf "§SC" 2>/dev/null
+            if ! mkdir -p "§SC/src" "§SC/dst" "§SC/tmp" 2>/dev/null; then
+              check_fail "scratch dir (DAC_OVERRIDE)" "mkdir §SC"
+            else
+              if ! ls "§SRC/.." >/dev/null 2>&1; then
+                check_fail "mount namespace (Global)" "cannot see §SRC/.."
+              fi
+              echo x > "§SC/src/f" 2>/dev/null
+              if ! mount --bind "§SC/src" "§SC/dst" 2>/dev/null; then
+                check_fail "bind mount (SYS_ADMIN)" "mount --bind"
+              else
+                umount "§SC/dst" 2>/dev/null
+              fi
+              if ! mount -t tmpfs -o mode=755 tmpfs "§SC/tmp" 2>/dev/null; then
+                check_fail "tmpfs mount (SYS_ADMIN)" "mount -t tmpfs"
+              else
+                umount "§SC/tmp" 2>/dev/null
+              fi
+              if ! mknod "§SC/null" c 1 3 2>/dev/null; then
+                check_fail "mknod (MKNOD)" "mknod c 1 3"
+              fi
+              if ! chown 10408:10408 "§SC/src/f" 2>/dev/null; then
+                check_fail "chown (CHOWN)" "chown 10408:10408"
+              elif ! chmod 644 "§SC/src/f" 2>/dev/null; then
+                check_fail "chmod others file (FOWNER)" "chmod on 10408-owned file"
+              fi
+              if ! chroot / /system/bin/sh -c : >/dev/null 2>&1; then
+                check_fail "chroot (SYS_CHROOT)" "chroot / /system/bin/sh -c :"
+              fi
+              rm -rf "§SC" 2>/dev/null
+            fi
+            if [ -n "§CHECKFAIL" ]; then
+              echo "chroot-check: FAILED:§CHECKFAIL - fix the AIStack KernelSU profile and re-apply it to dev.aistack" >&2
+              exit 1
+            fi
             if [ -e "§MARKER" ]; then
               if [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ]; then
                 if [ -d "§ROOT/tmp" ] && [ -d "§ROOT/var/tmp" ]; then

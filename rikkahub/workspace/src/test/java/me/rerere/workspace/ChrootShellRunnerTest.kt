@@ -301,6 +301,14 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mkdir -p \"\$ROOT/workspace\" \"\$ROOT/tmp\" \"\$ROOT/var/tmp\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-check: FAILED:"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mount namespace (Global)"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("bind mount (SYS_ADMIN)"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("tmpfs mount (SYS_ADMIN)"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mknod (MKNOD)"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chown (CHOWN)"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod others file (FOWNER)"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot (SYS_CHROOT)"))
     }
 
     private fun fakeSu(body: String): File {

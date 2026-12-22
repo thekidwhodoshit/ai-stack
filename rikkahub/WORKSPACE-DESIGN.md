@@ -995,13 +995,19 @@ fixed and what is still open:
   it) to send that request on stdin through `su -c <wrapper>` under `execLock`, logging the
   wrapper's answer or rejection; `WorkspaceManager.deleteWorkspace` calls it before removing
   the workspace dir. Not yet device-verified.
-- **Root configuration the app cannot see.** KernelSU's `su` path and classic-su toggle, the
-  AIStack profile caps (SYS_ADMIN, MKNOD, CHOWN, FOWNER, SETUID/SETGID/SETPCAP/SYS_CHROOT,
-  DAC_OVERRIDE), the Global mount namespace, the per-uid grant, hidepid (no `/proc/<pid>` of a
-  uid-10408 process from the wrapper). Any of them missing or edited degrades to PRoot with one
-  `chroot: wrapper rejected the call (…)` line. Mitigation: a bootstrap self-check that tries
-  each primitive in a scratch dir and logs which one failed, so the Diagnostics line names the
-  fix. **Open.**
+- **Root configuration the app cannot see — FIXED 2026-12-22.** KernelSU's `su` path and
+  classic-su toggle, the AIStack profile caps (SYS_ADMIN, MKNOD, CHOWN, FOWNER,
+  SETUID/SETGID/SETPCAP/SYS_CHROOT, DAC_OVERRIDE), the Global mount namespace, the per-uid
+  grant, hidepid (no `/proc/<pid>` of a uid-10408 process from the wrapper). Any of them
+  missing or edited used to degrade to PRoot with one `chroot: wrapper rejected the call (…)`
+  line. The bootstrap script now runs a self-check on every call (before the rootfs-present
+  shortcut): in a scratch dir `/data/local/linux/.check.$$` it tries each primitive and logs
+  `chroot-check: <capability> failed (<detail>)` per failure — `scratch dir (DAC_OVERRIDE)`,
+  `mount namespace (Global)` (`ls $SRC/..`), `bind mount (SYS_ADMIN)`, `tmpfs mount
+  (SYS_ADMIN)`, `mknod (MKNOD)`, `chown (CHOWN)`, `chmod others file (FOWNER)`, `chroot
+  (SYS_CHROOT)` — then prints `chroot-check: FAILED: …` and exits 1 (the app logs it as
+  `chroot: rootfs seed failed (… )`, 600 chars, and falls back to PRoot). Passing prints
+  nothing. Not yet device-verified.
 - **Global mounts.** Mounts are device-wide; there is one app process (no `android:process`),
   the in-process `execLock` serializes foreground calls, sessions are per-root; a killed
   wrapper's foreground mounts are cleared by the next call's umount-before-bind. A second
