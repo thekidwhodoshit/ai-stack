@@ -361,12 +361,18 @@ jobs:
         if: always()
         run: |
           {
-            echo "Every 'w:' line of the assemble log, one per line."
+            echo "Every 'w:' line of the build logs (assemble, tests), one per line."
             echo
-            if [ -f "$RUNNER_TEMP/assemble.log" ]; then
-              grep -E '^w: ' "$RUNNER_TEMP/assemble.log" || echo "(none)"
-            else
-              echo "(no assemble log: the assemble step did not run)"
+            found=0
+            for log in assemble tests; do
+              if [ -f "$RUNNER_TEMP/$log.log" ]; then
+                if grep -E '^w: ' "$RUNNER_TEMP/$log.log"; then found=1; fi
+              else
+                echo "($log.log missing: the step did not run)"
+              fi
+            done
+            if [ "$found" = 0 ]; then
+              echo "(none)"
             fi
           } > "$RUNNER_TEMP/warnings.log"
           cat "$RUNNER_TEMP/warnings.log"
