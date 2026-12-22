@@ -259,6 +259,8 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("MODE_B64 SESSION_B64"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stty -echo"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-ready"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("export WORKSPACE_MODE=chroot"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("USER=workspace WORKSPACE_MODE=chroot"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$CHROOT_ROOT/dev/tty\" c 5 0"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("purge_session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("HAVE_FLOCK"))

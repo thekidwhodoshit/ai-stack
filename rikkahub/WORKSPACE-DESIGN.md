@@ -792,6 +792,30 @@ when the chroot switch is on: with chroot off a call is a PRoot call, not a chro
 Unit tests cover the refusal on all three entry points and that the switch is ignored with
 chroot off. Runtime not yet device-verified (needs the next build).
 
+**Runner mode in the environment (2026-12-22).** Scripts can tell which runner is executing
+them without guessing: `ProotShellRunner` exports `WORKSPACE_MODE=proot` (in its `env -i`
+base vars, so exec, background and terminal all get it) and the chroot wrapper exports
+`WORKSPACE_MODE=chroot` (`env -i` for the terminal, the `SCRIPT` exports for exec and
+background). A chroot request that falls back runs through `ProotShellRunner` with the same
+context (`useChroot` still true), so it gets `WORKSPACE_MODE=proot` **and**
+`WORKSPACE_CHROOT_FALLBACK=1` — a script can never read `chroot` while the command is on
+PRoot. When the variable is unset (outside the app, e.g. CI) the structural probe is `/proc`:
+PRoot mounts the host `/proc`, the chroot leaves it an empty dir, so
+`[ -r /proc/self/status ]` means proot and its absence means chroot; `/data` is not a signal
+(nothing binds it). Convention for scripts:
+
+```sh
+workspace_mode() {
+  if [ -n "${WORKSPACE_MODE:-}" ]; then echo "$WORKSPACE_MODE"; return; fi
+  if [ -r /proc/self/status ]; then echo proot; else echo chroot; fi
+}
+```
+
+Read the variable first; only PRoot can install into the system tree (`apk`/`apt`), so a
+PRoot-only job checks `workspace_mode` and exits with a message on chroot instead of trying.
+Scripts report their own mode in a header line (`mode: $(workspace_mode)`) rather than the
+runner printing a banner into every command's output.
+
 **Slice 3 — background commands and the terminal in the jail (2026-12-21).** Source-verified
 (unit tests written, not run by CI); no device run yet. `execute` still uses the shared
 per-workspace rootfs under `execLock`, but the mounts there are global: the next foreground

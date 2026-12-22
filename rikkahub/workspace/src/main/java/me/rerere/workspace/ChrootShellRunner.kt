@@ -770,7 +770,7 @@ class ChrootShellRunner(
               exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
                 /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-                TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace \
+                TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
                 /bin/sh -c 'cd /workspace || exit 1
             if [ -x /bin/bash ]; then export SHELL=/bin/bash; exec /bin/bash -i; fi
             export SHELL=/bin/sh; exec /bin/sh -i'
@@ -784,6 +784,7 @@ class ChrootShellRunner(
             export CI=true
             export NO_COLOR=1
             export PAGER=cat
+            export WORKSPACE_MODE=chroot
             cd -- '/workspace/§CWD' || exit 1
             §CMD"
 
