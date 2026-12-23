@@ -1024,7 +1024,17 @@ fixed and what is still open:
   time and refusing chroot on mismatch. Also decided 2026-12-22: keep the 256-dim MRL
   embedding (revisit only on bad hit rates); sweep unreferenced `.litertlm` bundles from
   `filesDir/litert-models`; automate re-seeding when the PRoot rootfs changes; defer the
-  SearchMob integration questions. The code items are not built yet.
+  SearchMob integration questions.
+  **Probed 2026-12-23 (operator, `su --mount-master`):** host toybox 0.8.13-android
+  `chroot` is `chroot NEWROOT [COMMAND [ARG...]]` - no `--userspec`; no host `setpriv`
+  (`/system/bin/sh: setpriv: inaccessible or not found`); `/system/bin/runcon` exists
+  (toybox, `runcon CONTEXT COMMAND [ARGS...]`); `/data/user/0/dev.aistack` is
+  `u:object_r:app_data_file:s0:c152,c257,c512,c768`, so the app's MCS categories are
+  c152,c257,c512,c768. The `runcon` transition itself has not been run yet.
+  **Built so far:** the `.litertlm` sweep - `LitertModelStore.sweepUnreferenced` (deletes
+  every file in `filesDir/litert-models` except `EMBEDDING_NAME`) called from `RikkaHubApp`
+  at app start, log line `swept unreferenced litert models: <names>`. The seed-trust and
+  untrusted_app items are not built; source-verified only (no build yet).
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
