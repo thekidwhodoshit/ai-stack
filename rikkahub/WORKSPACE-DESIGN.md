@@ -1046,8 +1046,47 @@ fixed and what is still open:
   after" trick is refused: `proc_pid_attr_write` returns EPERM when `file->private_data`
   (the opener's `mm`) differs from `current->mm`, and exec replaces the mm - the write has
   to be a fresh open by the final process, e.g. binding `/proc/$$/attr` into the chroot
-  before an in-place `exec chroot` (same pid/task). Decision pending: relabel + transition,
-  or the one-runner-per-workspace fallback (keep ksu).
+  before an in-place `exec chroot` (same pid/task).
+
+**PLANNED 2026-12-23 — untrusted_app jail shell + seed trust (operator: plan it, do not
+build yet).** Two separate changes, each its own build and device check.
+
+- *Seed trust* (prerequisite, design still open). The probe ruled out the host-tool branch
+  (toybox 0.8.13 `chroot` has no `--userspec`, no host `setpriv`). The recorded fallback -
+  hash-verify `usr/bin/setpriv` (+ its libs) against hashes recorded at rootfs-install time
+  and refuse the chroot on mismatch - has a hole: a stock Alpine image has no setpriv (it is
+  apk-installed in PRoot after install, so there is nothing to record at install time), and
+  a PRoot-side `apk upgrade` of util-linux/musl changes the hashes and would make the seed
+  refuse the chroot. Option A: hash-verify as decided (record at install, missing manifest
+  refuses the seed, PRoot apk upgrades of those files refuse chroot until re-install).
+  Option B: ship our own drop-priv helper in the APK (native lib like `libproot_exec.so`),
+  installed root-owned beside the wrapper and bind-mounted into the jail: drops
+  groups/gid/uid, clears caps, sets no_new_privs, execs the jail shell - no seeded-tree
+  binary runs as root and `setpriv` is not needed in the rootfs at all. Recommendation: B.
+- *untrusted_app transition* (after seed trust):
+  1. Probe the labels the wrapper creates today (run a terminal/background session now that
+     the lock fix is in): `ls -Z` of the session root, its top-level symlinks, the tmpfs
+     `/dev` nodes, `/root`, and files the jail creates in `/root` and `/workspace`.
+  2. Seed relabel: `chcon -R u:object_r:system_file:s0 $ROOT` (system tree), jail `/root` ->
+     `app_data_file`; session creation relabels its own root/symlinks and `/dev` nodes
+     (tmpfs may need a `context=` mount option instead of chcon). Verify from an
+     untrusted_app shell that the rootfs is readable+executable and `/root` + `/workspace`
+     are writable; PRoot/chroot cross-reads clean.
+  3. Wiring: the app reads its own context from `/proc/self/attr/current` and sends it as an
+     8th validated request field (the device decides `untrusted_app` vs `untrusted_app_34`;
+     no guessing). The wrapper binds `/proc/$$/attr` to `$CHROOT_ROOT/.attr` - same task
+     only, so the wrapper must `exec chroot` in place: the non-session path either switches
+     to an in-place exec with next-call cleanup plus a stale `.in.*` sweep, or forks a
+     child `sh` that binds its own pid's attr dir; the in-jail script writes the context to
+     `/.attr/current` at the top (a fresh open after exec - the fd-across-exec route is
+     refused by `proc_pid_attr_write`'s opener-mm check).
+  4. Acceptance (one device checklist): `id`/`pwd`/`cat /proc/self/attr/current` in the jail
+     show uid 10408 and the app's context; git/rg run from the rootfs; files written in the
+     jail carry the app's categories and read/write from PRoot and back; background and
+     terminal sessions hold the lock; workspace binaries are known not to execve (scripts
+     through an interpreter do, `.git/hooks` do not) - documented as a limit.
+  5. Fallback if any step fails: keep the ksu jail and pin a workspace to one runner (no
+     silent chroot<->PRoot switching per workspace), so the label mix never crosses.
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
