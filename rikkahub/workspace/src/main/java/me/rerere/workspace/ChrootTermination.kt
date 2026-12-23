@@ -1,41 +1,39 @@
 package me.rerere.workspace
 
-import android.system.ErrnoException
-import android.system.Os
-import android.system.OsConstants
 import java.io.File
 import java.util.ArrayDeque
 import java.util.concurrent.TimeUnit
 
 private const val PID_WAIT_MS = 1_000L
-private const val KILL_ROUNDS = 3
-private const val KILL_ROUND_WAIT_MS = 200L
 private const val EXIT_WAIT_MS = 2_000L
 
 /**
  * 终止 chroot 后台命令: jailed shell (uid 10408) 及它派生出的进程。
  *
- * 包装脚本 (su) 是 root, app 发不了信号给它; jailed shell 一死, 它就自己退出。jailed shell 的
- * 进程号由包装脚本在 exec 之前写进 [pidFile], 之后这个 pid 就是 shell。子孙进程从
- * `/proc/<pid>/stat` 的 PPid 走: jail 没有 pid namespace, 自己 setsid 或双 fork 成守护进程的
- * 命令会脱离这棵树 (逃不掉的部分记在 WORKSPACE-DESIGN.md); 只会给同 uid 的进程发信号。
- * [graceMillis] 大于 0 时先发 SIGTERM 留出正常退出的时间。
+ * 信号必须由同 uid、同 `u:r:ksu:s0` 域的进程发出才能送达: app (untrusted_app) 发不了 ksu 域的
+ * 进程 (KernelSU 只给其他域 `ksu:process sigchld`), root 包装脚本也没有 CAP_KILL (uid 0 对 uid
+ * 10408) 且 hidepid=2 让 root 看不到 uid 10408 的 /proc。所以 app 走自己可见的同 uid /proc 算出
+ * 进程树, 把 pid 列表交给 [ChrootShellRunner.runKillRequest] (包装脚本的 MODE=kill 请求):
+ * 包装脚本 chroot 进 rootfs、setpriv 到 10408 后 kill (TERM、短暂等待、KILL), 发送者与目标同
+ * uid 同域。子孙进程从 `/proc/<pid>/stat` 的 PPid 走: jail 没有 pid namespace, 自己 setsid
+ * 或双 fork 成守护进程的命令会脱离这棵树 (逃不掉的部分记在 WORKSPACE-DESIGN.md)。
  */
-internal fun terminateChroot(process: Process, pidFile: File, graceMillis: Long = 0) {
+internal fun terminateChroot(
+    process: Process,
+    pidFile: File,
+    killTree: (List<Int>) -> Boolean,
+) {
     val root = readJailPid(process, pidFile)
     if (root == null) {
+        // the wrapper died before writing the pid file; the su process is gone or unsignalable
+        // from the app, so just wait it out
         process.destroyForcibly()
         process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)
         return
     }
-    if (graceMillis > 0) {
-        signalTree(root, OsConstants.SIGTERM)
-        if (process.waitFor(graceMillis, TimeUnit.MILLISECONDS)) return
-    }
-    repeat(KILL_ROUNDS) {
-        signalTree(root, OsConstants.SIGKILL)
-        if (process.waitFor(KILL_ROUND_WAIT_MS, TimeUnit.MILLISECONDS)) return
-    }
+    if (killTree(collectTree(root)) && process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)) return
+    // a second pass catches children spawned while the first request was in flight
+    killTree(collectTree(root))
     process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)
 }
 
@@ -50,23 +48,25 @@ private fun readJailPid(process: Process, pidFile: File): Int? {
     }
 }
 
-/** 给 [root] 及其所有子孙进程发 [signal] */
-private fun signalTree(root: Int, signal: Int) {
+/** [root] 及其所有子孙进程 (app 只看得见同 uid 的 /proc 条目, 正好是要终止的那些) */
+private fun collectTree(root: Int): List<Int> {
     val children = HashMap<Int, MutableList<Int>>()
     File("/proc").listFiles().orEmpty().forEach { dir ->
         val pid = dir.name.toIntOrNull() ?: return@forEach
         val parent = parentOf(pid) ?: return@forEach
         children.getOrPut(parent) { ArrayList() }.add(pid)
     }
+    val result = ArrayList<Int>()
     val queue = ArrayDeque<Int>()
     queue.add(root)
     val seen = HashSet<Int>()
     while (queue.isNotEmpty()) {
         val pid = queue.poll() ?: break
         if (!seen.add(pid)) continue
-        signal(pid, signal)
+        result.add(pid)
         children[pid]?.let { queue.addAll(it) }
     }
+    return result
 }
 
 private fun parentOf(pid: Int): Int? = runCatching {
@@ -75,11 +75,3 @@ private fun parentOf(pid: Int): Int? = runCatching {
     val tail = stat.substring(stat.lastIndexOf(')') + 2)
     tail.split(' ').getOrNull(1)?.toIntOrNull()
 }.getOrNull()
-
-private fun signal(pid: Int, signal: Int) {
-    try {
-        Os.kill(pid, signal)
-    } catch (_: ErrnoException) {
-        // 已经退出, 或者不是我们能发信号的进程
-    }
-}

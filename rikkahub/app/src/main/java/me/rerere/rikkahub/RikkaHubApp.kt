@@ -184,7 +184,7 @@ class RikkaHubApp : Application() {
     private fun reapChrootOrphans() {
         get<AppScope>().launch(Dispatchers.IO) {
             runCatching {
-                val reaped = reapOrphanedChrootProcesses()
+                val reaped = reapOrphanedChrootProcesses(this@RikkaHubApp.filesDir)
                 if (reaped > 0) {
                     Log.i("WorkspaceChroot", "chroot: reaped $reaped orphaned jail process(es)")
                 }

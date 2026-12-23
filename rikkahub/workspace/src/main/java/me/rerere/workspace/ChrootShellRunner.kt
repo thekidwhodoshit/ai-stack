@@ -216,7 +216,9 @@ class ChrootShellRunner(
                     logFallback = true,
                 )
             }
-            ChrootBackgroundCommand(process, logFile, "$BACKGROUND_LOG_PATH_DIR/$id.log", pidFile)
+            ChrootBackgroundCommand(process, logFile, "$BACKGROUND_LOG_PATH_DIR/$id.log", pidFile) { pids ->
+                runKillRequest(ready.su, context.filesDir, pids)
+            }
         } catch (e: InterruptedException) {
             throw e
         } catch (e: ChrootUnavailableException) {
@@ -433,6 +435,7 @@ class ChrootShellRunner(
         private const val SESSION_START_TIMEOUT_MS = 5_000L
         private const val REAP_TIMEOUT_MS = 1_000L
         private const val FORGET_TIMEOUT_MS = 30_000L
+        private const val KILL_TIMEOUT_MS = 30_000L
         private const val WRAPPER_ERROR_EXIT = 125
         private const val WRAPPER_ERROR_PREFIX = "chroot-run:"
 
@@ -443,6 +446,7 @@ class ChrootShellRunner(
         internal const val MODE_EXEC = "exec"
         internal const val MODE_TERM = "term"
         internal const val MODE_FORGET = "forget"
+        internal const val MODE_KILL = "kill"
 
         /** Session ids of background commands / terminal tabs (the wrapper validates the charset). */
         internal const val BACKGROUND_SESSION_PREFIX = "bg-"
@@ -502,6 +506,43 @@ class ChrootShellRunner(
             ).joinToString(" ") + "\n"
         }
 
+        /**
+         * Runs a `MODE=kill` request for [filesDir]'s workspace: the wrapper chroots into the
+         * workspace rootfs, `setpriv`s to 10408 and signals [pids] (TERM, a short pause, KILL).
+         * The app cannot signal `u:r:ksu:s0` processes (KernelSU allows other domains only
+         * `sigchld`) and the root wrapper has no CAP_KILL for uid 10408 (hidepid also hides the
+         * tree from it), so this is the one path that reaches a jailed tree - the sender is a
+         * uid-10408 ksu-domain shell, the same uid and domain as the targets. Returns true when
+         * the wrapper exited 0.
+         */
+        internal fun runKillRequest(
+            su: String,
+            filesDir: File,
+            pids: List<Int>,
+            timeoutMs: Long = KILL_TIMEOUT_MS,
+        ): Boolean {
+            if (pids.isEmpty()) return true
+            val line = buildRequestLine(
+                filesDir = filesDir.absolutePath,
+                cwd = "",
+                command = pids.joinToString(" "),
+                stdin = null,
+                bindMounts = emptyList(),
+                mode = MODE_KILL,
+                session = "",
+            )
+            return try {
+                val result = ProcessBuilder(su, "-c", WRAPPER_PATH)
+                    .start()
+                    .readResult(timeoutMs, line.toByteArray(Charsets.UTF_8))
+                result.exitCode == 0
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+        }
+
         // Fixed app constant: reads the wrapper text from stdin and installs it root-owned.
         private const val INSTALL_WRAPPER_COMMAND =
             "umask 077 && mkdir -p /data/local/linux && chown 0:0 /data/local/linux && " +
@@ -531,8 +572,9 @@ class ChrootShellRunner(
             # AIStack chroot runner — installed root-owned (0700) by the app; lives outside the jail.
             # The request arrives on stdin as ONE line of 7 space-separated base64 fields:
             #   FILES CWD CMD STDIN MOUNTS MODE SESSION   ("-" = empty)
-            # MODE is "exec" (empty = exec) or "term"; SESSION is "-" (the shared per-workspace
-            # rootfs; exec only) or a session id (a private session root under sessions/<id>).
+            # MODE is "exec" (empty = exec), "term", "forget" or "kill"; SESSION is "-" (the
+            # shared per-workspace rootfs; exec only) or a session id (a private session root
+            # under sessions/<id>).
             # On a tty (the terminal) the wrapper silences the echo, prints the handshake marker
             # and only then reads the line, so typing cannot be read as the request.
             PATH=/system/bin
@@ -566,7 +608,7 @@ class ChrootShellRunner(
             SESSION=§(dec "§SESSION_B64")
 
             case "§MODE" in
-              exec|term|forget) ;;
+              exec|term|forget|kill) ;;
               *) die "mode rejected" ;;
             esac
             if [ "§MODE" = term ] && [ "§TTY" != 1 ]; then die "term needs a tty"; fi
@@ -687,6 +729,24 @@ class ChrootShellRunner(
               if [ -e "§WSDIR" ]; then die "workspace state not removable"; fi
               echo "chroot-forget: removed §WSDIR"
               exit 0
+            fi
+
+            # MODE=kill: signal a session's process tree from inside the jail's own uid and
+            # domain. The app is untrusted_app and cannot signal u:r:ksu:s0 processes (KernelSU
+            # allows other domains only sigchld), and this wrapper has no CAP_KILL for uid 10408
+            # and cannot see uid-10408 /proc (hidepid). So the wrapper chroots into the
+            # workspace rootfs, setprivs to 10408 and runs kill there - same uid and domain as
+            # the targets. CMD is the space-separated pid list the app walked from same-uid
+            # /proc: TERM, a short pause, then KILL.
+            if [ "§MODE" = kill ]; then
+              [ -n "§SESSION" ] && die "kill takes no session"
+              [ -n "§CMD" ] || die "kill takes a pid list"
+              [ "§{#CMD}" -le 4000 ] || die "pid list too long"
+              printf '%s\n' "§CMD" | grep -Eq '^[0-9]+( [0-9]+)*$' || die "bad pid list"
+              chroot "§ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+                /bin/sh -c "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; kill -TERM §CMD 2>/dev/null; sleep 0.5; kill -KILL §CMD 2>/dev/null; exit 0"
+              exit §?
             fi
 
             IN=""

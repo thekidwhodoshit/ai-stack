@@ -260,6 +260,35 @@ class ChrootShellRunnerTest {
     }
 
     @Test
+    fun `kill request sends the pid list in the command field`() {
+        val capture = File(tmp.root, "request.txt")
+        val su = fakeSu("cat > '${capture.absolutePath}'\necho 0")
+        val files = tmp.newFolder("files")
+
+        assertTrue(ChrootShellRunner.runKillRequest(su.absolutePath, files, listOf(12, 34)))
+
+        val fields = capture.readText().trimEnd('\n').split(' ')
+        assertEquals(7, fields.size)
+        fun decode(field: String): String =
+            if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
+        assertEquals(files.absolutePath, decode(fields[0]))
+        assertEquals("", decode(fields[1]))
+        assertEquals("12 34", decode(fields[2]))
+        assertEquals("", decode(fields[3]))
+        assertEquals("", decode(fields[4]))
+        assertEquals(ChrootShellRunner.MODE_KILL, decode(fields[5]))
+        assertEquals("", decode(fields[6]))
+    }
+
+    @Test
+    fun `empty kill request never runs su`() {
+        val marker = File(tmp.root, "su-ran")
+        val su = fakeSu("touch '${marker.absolutePath}'\necho 0")
+        assertTrue(ChrootShellRunner.runKillRequest(su.absolutePath, tmp.newFolder("files"), emptyList()))
+        assertFalse(marker.exists())
+    }
+
+    @Test
     fun `wrapper and bootstrap scripts are fully substituted`() {
         for (script in listOf(ChrootShellRunner.WRAPPER_SCRIPT, ChrootShellRunner.BOOTSTRAP_SCRIPT)) {
             assertFalse(script.contains('§'))
@@ -292,11 +321,20 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mkdir -p /tmp/rikkahub/chroot"))
         assertFalse(ChrootShellRunner.WRAPPER_SCRIPT.contains("TMPDIR/rikkahub/chroot"))
         assertEquals("rikkahub/chroot", ChrootShellRunner.CONTROL_DIR)
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec|term|forget"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec|term|forget|kill"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("forget takes no command"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("forget takes no session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-forget: removed"))
         assertEquals("forget", ChrootShellRunner.MODE_FORGET)
+        assertEquals("kill", ChrootShellRunner.MODE_KILL)
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("kill takes no session"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("kill takes a pid list"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("bad pid list"))
+        assertTrue(
+            ChrootShellRunner.WRAPPER_SCRIPT.contains(
+                "kill -TERM \$CMD 2>/dev/null; sleep 0.5; kill -KILL \$CMD 2>/dev/null; exit 0"
+            )
+        )
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))

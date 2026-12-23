@@ -842,9 +842,9 @@ system tree is the same root-owned files, `/root` is bound from the shared rootf
 persist), `/tmp` is the workspace temp dir and `/dev` is a fresh tmpfs. Session ids come
 from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wrapper.
 
-- **Request**: `MODE` is `exec` or `term`; `SESSION` is `-` (shared rootfs, foreground)
-  or a session id. `exec` + a session is a background command (same script as a foreground
-  call, no stdin).
+- **Request**: `MODE` is `exec`, `term`, `forget` or `kill`; `SESSION` is `-` (shared
+  rootfs, foreground) or a session id. `exec` + a session is a background command (same
+  script as a foreground call, no stdin); `kill` carries a validated pid list in `CMD`.
 - **Long-lived process**: for session modes the wrapper writes the session's pid file
   (`sessions/<id>/pid`, for debugging), takes an **flock on `sessions/<id>/lock`** (fd 9,
   inherited across the exec and by every child) and then `exec`s `chroot … setpriv … /bin/sh`,
@@ -884,11 +884,18 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   and an exited process means the wrapper rejected the call → PRoot fallback, the wrapper's
   stderr (flattened to 300 chars) is logged. The log is `$TMPDIR/rikkahub/background/<id>.log`,
   shown to the model as `/tmp/rikkahub/background/<id>.log` like PRoot's. `kill` →
-  `terminateChroot` (`ChrootTermination.kt`): the wrapper is root and the app cannot signal
-  it, so the app walks `/proc/<pid>/stat` PPid from the jail pid and sends SIGTERM (3 s
-  grace), then SIGKILL rounds to the same-uid tree; the wrapper exits when its child is
-  gone. The jail has no pid namespace: a command that daemonises (reparents to init) escapes
-  the tree walk, and `execute` timeouts still only kill `su` (slice 2 note).
+  `terminateChroot` (`ChrootTermination.kt`): the app walks same-uid `/proc/<pid>/stat` PPid
+  from the jail pid and sends the tree to the wrapper's `MODE=kill` request
+  (`ChrootShellRunner.runKillRequest`), where the wrapper chroots into the workspace rootfs,
+  `setpriv`s to 10408 and runs `kill -TERM`, `sleep 0.5`, `kill -KILL` (same uid and domain
+  as the targets). **Why not from the app (2026-12-23 device run):** the jailed shell is
+  `u:r:ksu:s0`; KernelSU's policy gives other domains only `ksu:process sigchld`, so the
+  app's `Os.kill` got EPERM and `terminateChroot` silently signalled nothing (the task stayed
+  running, pid alive); the root wrapper cannot do it either - no `CAP_KILL` in the AIStack
+  profile (uid 0 vs 10408) and hidepid hides uid-10408 `/proc` from it. A uid-10408
+  ksu-domain shell (what `MODE=kill` execs) can: it killed the stuck shell on device. The
+  jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
+  walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in
   `ChrootTerminalTransport`, app module). The wrapper sees `[ -t 0 ]`, runs `stty -echo`,
   prints the handshake marker `ESC ] 0 ; chroot-ready BEL` and only then `read`s the request
@@ -962,10 +969,12 @@ fixed and what is still open:
   reaper (`workspace/.../ChrootOrphans.kt`, called from `RikkaHubApp.onCreate` on the IO scope)
   scans `/proc`, and for every same-uid process whose `/proc/<pid>/root` resolves under
   `/data/local/linux/ws/` (the app can read same-uid `/proc/<pid>/root` + `status`; the root
-  wrapper cannot, hidepid) sends SIGTERM, waits up to 500 ms and SIGKILLs the survivors; logs
-  `chroot: reaped N orphaned jail process(es)` under tag `WorkspaceChroot` when it hit any.
-  Killing the shells releases the session flocks; the next chroot wrapper call's stale-session
-  sweep unmounts and removes the sessions. Not yet device-verified.
+  wrapper cannot, hidepid) groups the pids by workspace root and signals them through the
+  wrapper's `MODE=kill` request (the app cannot signal ksu-domain processes itself - see the
+  background-kill note above); logs `chroot: reaped N orphaned jail process(es)` under tag
+  `WorkspaceChroot` when it hit any. Killing the shells releases the session flocks; the next
+  chroot wrapper call's stale-session sweep unmounts and removes the sessions. Not yet
+  device-verified.
 - **Root writes through agent-writable paths — FIXED 2026-12-22.** The background start used
   to write the session pid file as root at `$TMPDIR/rikkahub/chroot/<session>.pid`, where
   `$TMPDIR` is mounted as the jail's `/tmp` and owned by uid 10408, so a jailed process could
