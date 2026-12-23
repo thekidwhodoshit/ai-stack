@@ -848,7 +848,14 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
 - **Long-lived process**: for session modes the wrapper writes the session's pid file
   (`sessions/<id>/pid`, for debugging), takes an **flock on `sessions/<id>/lock`** (fd 9,
   inherited across the exec and by every child) and then `exec`s `chroot … setpriv … /bin/sh`,
-  so the process pid is the jailed shell's and the exit status is the command's. An EXIT trap
+  so the process pid is the jailed shell's and the exit status is the command's.
+  **mksh closes `exec n>` fds on exec (2026-12-23, device probe):** `/system/bin/sh` is
+  mksh, which marks fds above 2 opened by `exec n>` close-on-exec for every child command —
+  a plain `exec 9>` + `flock -n 9` gets EBADF in `flock`, and the exec'd shell would lose
+  the lock (a live session reading as dead). fd 9 is passed with a dup-self redirection
+  `9>&9` (mksh IODUPSELF clears close-on-exec for that one command): `flock -n 9 9>&9` and
+  `exec chroot … 9>&9` on both session exec sites; confirmed on device that `9>&9` reaches
+  a child and crosses `exec`. An EXIT trap
   `purge_session`s the session if setup fails before the exec; a successful `exec` replaces
   the shell, so the trap does not run. Session mounts stay attached after the shell exits
   and are removed by the **stale-session sweep** at the start of every wrapper call: a
@@ -1025,6 +1032,22 @@ fixed and what is still open:
   embedding (revisit only on bad hit rates); sweep unreferenced `.litertlm` bundles from
   `filesDir/litert-models`; automate re-seeding when the PRoot rootfs changes; defer the
   SearchMob integration questions. The code items are not built yet.
+  **Probed on device 2026-12-23 (untrusted_app / seed trust):** dyntransition from
+  `u:r:ksu:s0` works for all four candidate domains (`untrusted_app`, `_34`, `_32`, `_30`)
+  by writing the context to `/proc/self/attr/current` (rc=0, `id` shows the new context);
+  `runcon` fails with `exec sh: Permission denied` because app domains have no `entrypoint`
+  on `shell_exec` (apps enter their domain via setcon, not exec). Everything under
+  `/data/local/linux` (rootfs tree, `bin/sh`, `usr/bin/setpriv`, the jail `/root`) is
+  `system_data_file:s0` and the app domain cannot touch it: an untrusted_app jail needs a
+  seed-time relabel (rootfs tree -> `system_file`, jail `/root` -> `app_data_file`) plus
+  labels for the per-session root and the tmpfs `/dev` nodes, and it loses `execve` on
+  `app_data_file` (targetSdk 37 has no `execute_no_trans`; scripts through an interpreter
+  still run, binaries and `.git/hooks` do not). The "open an attr fd before exec, write
+  after" trick is refused: `proc_pid_attr_write` returns EPERM when `file->private_data`
+  (the opener's `mm`) differs from `current->mm`, and exec replaces the mm - the write has
+  to be a fresh open by the final process, e.g. binding `/proc/$$/attr` into the chroot
+  before an in-place `exec chroot` (same pid/task). Decision pending: relabel + transition,
+  or the one-runner-per-workspace fallback (keep ksu).
 
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =

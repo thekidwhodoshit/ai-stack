@@ -716,9 +716,13 @@ class ChrootShellRunner(
               chmod 700 "§NEW" 2>/dev/null
               # pid for debugging; the lock below is what tells a live session from a dead one
               printf '%s\n' "§§" > "§NEW/pid" || die "session pid failed"
+              # /system/bin/sh is mksh: it marks fds above 2 opened by `exec n>` close-on-exec
+              # for every child command, so `flock -n 9` alone gets EBADF and the exec'd jail
+              # shell would lose the lock. A dup-self redirection (`9>&9`) clears close-on-exec
+              # for that one command, so fd 9 is passed to flock and again to the final exec.
+              exec 9>"§NEW/lock" || die "session lock failed"
               if [ "§HAVE_FLOCK" = 1 ]; then
-                exec 9>"§NEW/lock" || die "session lock failed"
-                flock -n 9 || die "session lock busy"
+                flock -n 9 9>&9 || die "session lock busy"
               fi
               mv "§NEW" "§SDIR" || die "session move failed"
               SROOT="§SDIR/root"
@@ -839,7 +843,7 @@ class ChrootShellRunner(
                 TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
                 /bin/sh -c 'cd /workspace || exit 1
             if [ -x /bin/bash ]; then export SHELL=/bin/bash; exec /bin/bash -i; fi
-            export SHELL=/bin/sh; exec /bin/sh -i'
+            export SHELL=/bin/sh; exec /bin/sh -i' 9>&9
             fi
 
             SCRIPT="export HOME=/root
@@ -867,7 +871,7 @@ class ChrootShellRunner(
             §SCRIPT"
               exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
-                /bin/sh -c "§SCRIPT" < /dev/null
+                /bin/sh -c "§SCRIPT" < /dev/null 9>&9
             fi
 
             if [ -n "§IN" ]; then
