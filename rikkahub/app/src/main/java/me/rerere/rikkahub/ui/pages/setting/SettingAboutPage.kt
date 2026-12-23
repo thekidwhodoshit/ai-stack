@@ -134,7 +134,7 @@ fun SettingAboutPage() {
                 contentPadding = innerPadding + PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
+                item(key = "logo") {
                     val interactionSource = remember { MutableInteractionSource() }
                     val pressed by interactionSource.collectIsPressedAsState()
                     val logoScale by animateFloatAsState(
@@ -191,7 +191,7 @@ fun SettingAboutPage() {
                     }
                 }
 
-                item {
+                item(key = "info") {
                     val containerColor = MaterialTheme.colorScheme.primaryContainer
                     val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     CardGroup(modifier = Modifier.animateItem()) {
@@ -253,7 +253,7 @@ fun SettingAboutPage() {
                     val state = updateState
                     val currentCode = BuildConfig.VERSION_CODE.toIntOrNull() ?: 0
                     if (state is UiState.Success && state.data.versionCode > currentCode) {
-                        item {
+                        item(key = "update") {
                             Box(Modifier.animateItem()) {
                                 UpdateCard(state)
                             }
@@ -261,7 +261,7 @@ fun SettingAboutPage() {
                     }
                 }
 
-                item {
+                item(key = "links") {
                     val containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     val contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     CardGroup(modifier = Modifier.animateItem()) {
