@@ -217,7 +217,7 @@ class ChrootShellRunner(
                 )
             }
             ChrootBackgroundCommand(process, logFile, "$BACKGROUND_LOG_PATH_DIR/$id.log", pidFile) { pids ->
-                runKillRequest(ready.su, context.filesDir, pids)
+                runKillRequest(ready.su, context.filesDir, pids) { detail -> debugLog(pidFile, detail) }
             }
         } catch (e: InterruptedException) {
             throw e
@@ -520,6 +520,7 @@ class ChrootShellRunner(
             filesDir: File,
             pids: List<Int>,
             timeoutMs: Long = KILL_TIMEOUT_MS,
+            onResult: (String) -> Unit = {},
         ): Boolean {
             if (pids.isEmpty()) return true
             val line = buildRequestLine(
@@ -535,10 +536,15 @@ class ChrootShellRunner(
                 val result = ProcessBuilder(su, "-c", WRAPPER_PATH)
                     .start()
                     .readResult(timeoutMs, line.toByteArray(Charsets.UTF_8))
+                onResult(
+                    "kill request pids=$pids exit=${result.exitCode} timedOut=${result.timedOut} " +
+                        "out=${result.stdout.trim().takeLast(160)} err=${result.stderr.trim().takeLast(240)}"
+                )
                 result.exitCode == 0
             } catch (e: InterruptedException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                onResult("kill request pids=$pids exception=${e.message}")
                 false
             }
         }

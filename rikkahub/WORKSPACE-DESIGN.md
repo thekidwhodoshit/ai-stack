@@ -893,7 +893,11 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   app's `Os.kill` got EPERM and `terminateChroot` silently signalled nothing (the task stayed
   running, pid alive); the root wrapper cannot do it either - no `CAP_KILL` in the AIStack
   profile (uid 0 vs 10408) and hidepid hides uid-10408 `/proc` from it. A uid-10408
-  ksu-domain shell (what `MODE=kill` execs) can: it killed the stuck shell on device. The
+  ksu-domain shell (what `MODE=kill` execs) can: it killed the stuck shell on device.
+  **594 is diagnostics only:** on 593 the kill still did nothing on device, so a temporary
+  `kill.log` next to each session pid file (workspace temp dir, written by the app) records
+  the computed tree, each `killTree` result and the wrapper's exit code / timedOut / stderr
+  until the request path is explained; remove it once fixed. The
   jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
   walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in

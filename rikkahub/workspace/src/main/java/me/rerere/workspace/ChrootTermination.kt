@@ -17,6 +17,9 @@ private const val EXIT_WAIT_MS = 2_000L
  * 包装脚本 chroot 进 rootfs、setpriv 到 10408 后 kill (TERM、短暂等待、KILL), 发送者与目标同
  * uid 同域。子孙进程从 `/proc/<pid>/stat` 的 PPid 走: jail 没有 pid namespace, 自己 setsid
  * 或双 fork 成守护进程的命令会脱离这棵树 (逃不掉的部分记在 WORKSPACE-DESIGN.md)。
+ *
+ * 调试期每个会话在 pid 文件旁留一份 `kill.log` (工作区临时目录里, 应用自己写, 非 root),
+ * 记录算出的进程树、每次 killTree 的结果和包装脚本的退出码/stderr。
  */
 internal fun terminateChroot(
     process: Process,
@@ -24,6 +27,7 @@ internal fun terminateChroot(
     killTree: (List<Int>) -> Boolean,
 ) {
     val root = readJailPid(process, pidFile)
+    debugLog(pidFile, "terminate: root=$root alive=${process.isAlive}")
     if (root == null) {
         // the wrapper died before writing the pid file; the su process is gone or unsignalable
         // from the app, so just wait it out
@@ -31,10 +35,22 @@ internal fun terminateChroot(
         process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)
         return
     }
-    if (killTree(collectTree(root)) && process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)) return
+    val firstTree = collectTree(root)
+    val first = killTree(firstTree)
+    debugLog(pidFile, "kill #1 root=$root tree=$firstTree ok=$first")
+    if (first && process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)) return
     // a second pass catches children spawned while the first request was in flight
-    killTree(collectTree(root))
+    val secondTree = collectTree(root)
+    val second = killTree(secondTree)
+    debugLog(pidFile, "kill #2 tree=$secondTree ok=$second")
     process.waitFor(EXIT_WAIT_MS, TimeUnit.MILLISECONDS)
+}
+
+/** 诊断日志: 写在 [pidFile] 旁 (工作区临时目录, app 自己写; 调试完删掉这处记录) */
+internal fun debugLog(pidFile: File, line: String) {
+    runCatching {
+        File(pidFile.parentFile, "kill.log").appendText("${System.currentTimeMillis()} $line\n")
+    }
 }
 
 // 刚启动时包装脚本可能还没写 pid 文件, 稍等片刻
