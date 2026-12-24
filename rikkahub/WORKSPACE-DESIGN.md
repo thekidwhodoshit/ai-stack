@@ -894,10 +894,15 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   running, pid alive); the root wrapper cannot do it either - no `CAP_KILL` in the AIStack
   profile (uid 0 vs 10408) and hidepid hides uid-10408 `/proc` from it. A uid-10408
   ksu-domain shell (what `MODE=kill` execs) can: it killed the stuck shell on device.
-  **594 is diagnostics only:** on 593 the kill still did nothing on device, so a temporary
-  `kill.log` next to each session pid file (workspace temp dir, written by the app) records
-  the computed tree, each `killTree` result and the wrapper's exit code / timedOut / stderr
-  until the request path is explained; remove it once fixed. The
+  **596 kill.log explained it:** the app's tree walk returned only the root pid (it cannot
+  read `/proc/<pid>/stat` of ksu-domain tasks), and the helper's `kill ... 2>/dev/null`
+  failed inside the chroot (no `/dev` mounted there): a failed redirection skips the command,
+  so both kills never ran while the wrapper exited 0. Fixed in 597: `MODE=kill` builds a
+  private root at `/data/local/linux/.kill.$$` (binds of the rootfs's bin/lib/usr plus
+  `/proc`), setprivs to 10408 and runs `kill.sh`, which walks `/proc/<pid>/stat` itself to
+  expand the PPid tree from the given pids (the app now sends only the root pid), then
+  TERM / `sleep 0.5` / KILL, no `/dev/null` redirects. The temporary `kill.log` stays until
+  the fix is confirmed on device. The
   jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
   walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in

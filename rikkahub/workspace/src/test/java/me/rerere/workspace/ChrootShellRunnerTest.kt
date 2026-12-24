@@ -332,11 +332,11 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("kill takes no session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("kill takes a pid list"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("bad pid list"))
-        assertTrue(
-            ChrootShellRunner.WRAPPER_SCRIPT.contains(
-                "kill -TERM \$CMD 2>/dev/null; sleep 0.5; kill -KILL \$CMD 2>/dev/null; exit 0"
-            )
-        )
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/.kill."))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mount --bind /proc \"\$K/proc\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("kill -TERM \$TREE"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("KILLEOF"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("TREE=\"\$*\""))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))

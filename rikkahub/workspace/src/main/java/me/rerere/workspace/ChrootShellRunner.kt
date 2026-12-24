@@ -738,21 +738,58 @@ class ChrootShellRunner(
             fi
 
             # MODE=kill: signal a session's process tree from inside the jail's own uid and
-            # domain. The app is untrusted_app and cannot signal u:r:ksu:s0 processes (KernelSU
-            # allows other domains only sigchld), and this wrapper has no CAP_KILL for uid 10408
-            # and cannot see uid-10408 /proc (hidepid). So the wrapper chroots into the
-            # workspace rootfs, setprivs to 10408 and runs kill there - same uid and domain as
-            # the targets. CMD is the space-separated pid list the app walked from same-uid
-            # /proc: TERM, a short pause, then KILL.
+            # domain. The app is untrusted_app: it cannot signal u:r:ksu:s0 processes (KernelSU
+            # allows other domains only sigchld) and it cannot read their /proc/<pid>/stat, so
+            # it passes only the session's root pid. This wrapper cannot see uid-10408 /proc
+            # (hidepid) and has no CAP_KILL for uid 10408. So it builds a private chroot under
+            # /data/local/linux/.kill.$$ (binds of the workspace rootfs's bin/lib/usr plus
+            # /proc), setprivs to 10408 inside it and runs a small kill script: as uid 10408 in
+            # the ksu domain it can read /proc/<pid>/stat of the jailed processes, expands the
+            # PPid tree from the given pids, then TERM, a short pause, KILL. There is no /dev
+            # in this private root - the script must not redirect to /dev/null (a failed
+            # redirection would skip the kill).
             if [ "§MODE" = kill ]; then
               [ -n "§SESSION" ] && die "kill takes no session"
               [ -n "§CMD" ] || die "kill takes a pid list"
               [ "§{#CMD}" -le 4000 ] || die "pid list too long"
               printf '%s\n' "§CMD" | grep -Eq '^[0-9]+( [0-9]+)*$' || die "bad pid list"
-              chroot "§ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
+              K="/data/local/linux/.kill.§§"
+              rm -rf "§K"
+              mkdir -p "§K/bin" "§K/lib" "§K/usr" "§K/proc" || die "kill root failed"
+              trap 'umount "§K/proc" 2>/dev/null; umount "§K/usr" 2>/dev/null; umount "§K/lib" 2>/dev/null; umount "§K/bin" 2>/dev/null; rm -rf "§K" 2>/dev/null' EXIT
+              mount --bind "§ROOT/bin" "§K/bin" || die "kill root bind failed (bin)"
+              mount --bind "§ROOT/lib" "§K/lib" || die "kill root bind failed (lib)"
+              mount --bind "§ROOT/usr" "§K/usr" || die "kill root bind failed (usr)"
+              mount --bind /proc "§K/proc" || die "kill root bind failed (proc)"
+              cat > "§K/kill.sh" <<'KILLEOF'
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            TREE="§*"
+            CHANGED=1
+            while [ "§CHANGED" = 1 ]; do
+              CHANGED=0
+              for f in /proc/[0-9]*/stat; do
+                [ -r "§f" ] || continue
+                read -r line < "§f" || continue
+                rest=§{line##*) }
+                set -- §rest
+                [ -n "§2" ] || continue
+                ppid=§2
+                pid=§{f#/proc/}
+                pid=§{pid%/stat}
+                case " §TREE " in *" §pid "*) continue ;; esac
+                case " §TREE " in *" §ppid "*) TREE="§TREE §pid"; CHANGED=1 ;; esac
+              done
+            done
+            kill -TERM §TREE
+            sleep 0.5
+            kill -KILL §TREE
+            exit 0
+            KILLEOF
+              chroot "§K" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
-                /bin/sh -c "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; kill -TERM §CMD 2>/dev/null; sleep 0.5; kill -KILL §CMD 2>/dev/null; exit 0"
-              exit §?
+                /bin/sh /kill.sh §CMD
+              rc=§?
+              exit §rc
             fi
 
             IN=""
