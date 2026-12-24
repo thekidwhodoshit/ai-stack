@@ -107,4 +107,20 @@ object LitertModelStore {
     }
 
     fun delete(context: Context, name: String): Boolean = File(dir(context), name).delete()
+
+    /**
+     * Removes every file in the store that is not the built-in embedding bundle: stale
+     * `.litertlm` files from earlier experiments and leftover `.partial` downloads. The only
+     * model the app references is [EMBEDDING_NAME]; anything else is dead weight (the bundles
+     * are ~200 MB each). Returns the names it deleted.
+     */
+    fun sweepUnreferenced(context: Context): List<String> {
+        val removed = ArrayList<String>()
+        dir(context).listFiles()?.forEach { file ->
+            if (file.isFile && file.name != EMBEDDING_NAME && file.delete()) {
+                removed.add(file.name)
+            }
+        }
+        return removed
+    }
 }

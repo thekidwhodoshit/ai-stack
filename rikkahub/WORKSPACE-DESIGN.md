@@ -1066,7 +1066,14 @@ fixed and what is still open:
   time and refusing chroot on mismatch. Also decided 2026-12-22: keep the 256-dim MRL
   embedding (revisit only on bad hit rates); sweep unreferenced `.litertlm` bundles from
   `filesDir/litert-models`; automate re-seeding when the PRoot rootfs changes; defer the
-  SearchMob integration questions. The code items are not built yet.
+  SearchMob integration questions. The seed-trust and untrusted_app code items are not
+  built yet.
+  **Probed 2026-12-23 (operator, `su --mount-master`):** host toybox 0.8.13-android
+  `chroot` is `chroot NEWROOT [COMMAND [ARG...]]` - no `--userspec`; no host `setpriv`
+  (`/system/bin/sh: setpriv: inaccessible or not found`); `/system/bin/runcon` exists
+  (toybox, `runcon CONTEXT COMMAND [ARGS...]`); `/data/user/0/dev.aistack` is
+  `u:object_r:app_data_file:s0:c152,c257,c512,c768`, so the app's MCS categories are
+  c152,c257,c512,c768.
   **Probed on device 2026-12-23 (untrusted_app / seed trust):** dyntransition from
   `u:r:ksu:s0` works for all four candidate domains (`untrusted_app`, `_34`, `_32`, `_30`)
   by writing the context to `/proc/self/attr/current` (rc=0, `id` shows the new context);
@@ -1082,6 +1089,10 @@ fixed and what is still open:
   (the opener's `mm`) differs from `current->mm`, and exec replaces the mm - the write has
   to be a fresh open by the final process, e.g. binding `/proc/$$/attr` into the chroot
   before an in-place `exec chroot` (same pid/task).
+  **Built so far:** the `.litertlm` sweep - `LitertModelStore.sweepUnreferenced` (deletes
+  every file in `filesDir/litert-models` except `EMBEDDING_NAME`) called from `RikkaHubApp`
+  at app start, log line `swept unreferenced litert models: <names>`. Source-verified only -
+  the next build (the one carrying this merge) is its first compile.
 
 **PLANNED 2026-12-23 — untrusted_app jail shell + seed trust (operator: plan it, do not
 build yet).** Two separate changes, each its own build and device check.

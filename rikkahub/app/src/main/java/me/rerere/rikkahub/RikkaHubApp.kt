@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import me.rerere.ai.provider.providers.litert.LitertModelStore
 import me.rerere.common.android.appTempFolder
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
 import me.rerere.rikkahub.data.datastore.SettingsStore
@@ -99,6 +100,9 @@ class RikkaHubApp : Application() {
 
         // cleanup stale tool output files
         cleanupToolOutputs()
+
+        // remove litert model bundles that are not the built-in embedding model
+        sweepLitertModels()
 
         // cleanup workspace temp dirs (proot + rootfs /tmp)
         cleanupWorkspaceTempDirs()
@@ -223,6 +227,19 @@ class RikkaHubApp : Application() {
                     dir.deleteRecursively()
                 }
             }.let { }
+        }
+    }
+
+    private fun sweepLitertModels() {
+        get<AppScope>().launch(Dispatchers.IO) {
+            runCatching {
+                val removed = LitertModelStore.sweepUnreferenced(this@RikkaHubApp)
+                if (removed.isNotEmpty()) {
+                    Log.i(TAG, "swept unreferenced litert models: ${removed.joinToString(", ")}")
+                }
+            }.onFailure {
+                Log.w(TAG, "sweepLitertModels failed: ${it.message}")
+            }
         }
     }
 
