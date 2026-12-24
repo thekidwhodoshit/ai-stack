@@ -1599,5 +1599,10 @@ internal fun String.toShellStatusLabel(): String = when (this) {
     else -> lowercase()
 }
 
+// Prefilled by the Install Rootfs dialog (the operator can edit it before installing). Alpine
+// latest-stable (3.25.1, 2026-12-15) aarch64 minirootfs: 4 MB and musl-based, so the per-workspace
+// seed copy is fast. Bump on a new Alpine point release; the listing is
+// https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/aarch64/ . No /usr/bin/setpriv out
+// of the box: the agent installs util-linux with apk inside PRoot before a chroot seed works.
 private const val DEFAULT_ROOTFS_URL =
-    "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-arm64.tar.gz"
+    "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/aarch64/alpine-minirootfs-3.25.1-aarch64.tar.gz"
