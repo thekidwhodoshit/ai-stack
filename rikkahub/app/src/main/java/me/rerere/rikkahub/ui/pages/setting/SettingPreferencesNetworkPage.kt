@@ -57,6 +57,8 @@ import me.rerere.rikkahub.data.remote.toProxyOrNull
 import me.rerere.rikkahub.di.FORCE_HTTP1_PREFERENCE
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.ConnectedChoiceButtons
+import me.rerere.rikkahub.ui.components.ui.ConnectedChoiceLabel
 import me.rerere.rikkahub.ui.components.ui.switchItem
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.hooks.rememberSharedPreferenceBoolean
@@ -327,6 +329,33 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                             Text(stringResource(R.string.setting_page_preferences_network_force_http1))
                         },
                     )
+                    formItem(
+                        headlineContent = { Text("Rate-limit quarantine") },
+                        supportingContent = {
+                            Text(
+                                "How long a key that hit a 429 or a server error is skipped " +
+                                    "by the key rotation before it is used again."
+                            )
+                        },
+                    ) {
+                        ConnectedChoiceButtons(
+                            options = listOf(15, 60, 360, 1440),
+                            selected = settings.keyQuarantineMinutes,
+                            onSelect = { minutes ->
+                                vm.updateSettings { latest -> latest.copy(keyQuarantineMinutes = minutes) }
+                            },
+                        ) { minutes, selected ->
+                            ConnectedChoiceLabel(
+                                text = when (minutes) {
+                                    15 -> "15 min"
+                                    360 -> "6 h"
+                                    1440 -> "24 h"
+                                    else -> "1 h"
+                                },
+                                selected = selected,
+                            )
+                        }
+                    }
                 }
             }
             item {

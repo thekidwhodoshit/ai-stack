@@ -40,6 +40,7 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.ai.ui.isEmptyInputMessage
 import me.rerere.ai.util.HttpException
+import me.rerere.ai.util.KeyRoulette
 import me.rerere.common.android.Logging
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.R
@@ -828,7 +829,10 @@ class ChatService(
                     } catch (e: Throwable) {
                         // provider 失败：按 FAILOVER.md 的规则换 key，别的错误原样抛出去。
                         // 已经展示的半截回复会带着重试（下面把它接进 target.history 接着写）。
-                        val decision = classifyFailover(e)
+                        val decision = classifyFailover(
+                            e,
+                            quarantineWindowMillis = settings.keyQuarantineMinutes * 60_000L,
+                        )
                         val status = (e as? HttpException)?.statusCode
                         Log.w(
                             TAG,
@@ -838,6 +842,15 @@ class ChatService(
                         // 诊断日志里已经有 step / status / keyFailovers；界面上的错误文本不再
                         // 追加 "(HTTP 429, ...)" 标记，原样把 provider 的错误抛出去。
                         if (decision.step == FailoverStep.NONE) throw e
+                        // 刚失败的 key 隔离一个窗口（Preferences 里选，默认 1 小时）：下一次
+                        // 请求从下一个 key 开始，窗口过后它自己回到轮转里。哪个 key 是轮转器
+                        // 自己记着的最后一次 pick，这里不需要知道。
+                        if (decision.quarantineMillis > 0L) {
+                            KeyRoulette.lru(context).quarantine(
+                                turn.providerSetting.id.toString(),
+                                System.currentTimeMillis() + decision.quarantineMillis,
+                            )
+                        }
                         // 失败前已经输出的部分回复带上：换 key / fallback 模型后接着写，不从头重新
                         // 生成；同一轮里再次失败时替换掉上一次带上的那条，不会越叠越多。
                         partialReplyOf(session, replyNodeId)?.let { partial ->

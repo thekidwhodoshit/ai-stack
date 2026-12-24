@@ -147,6 +147,9 @@ internal val SETTINGS_FIELDS: List<SettingsField<*, *>> = with(SettingsStore) {
         plain(SETTINGS_LOCK_ENABLED, Settings::settingsLockEnabled) { copy(settingsLockEnabled = it) },
         plain(SETTINGS_LOCK_COOLDOWN_SECONDS, Settings::settingsLockCooldownSeconds) { copy(settingsLockCooldownSeconds = it) },
 
+        // compat: key failover quarantine (429 / 5xx)
+        plain(KEY_QUARANTINE_MINUTES, Settings::keyQuarantineMinutes) { copy(keyQuarantineMinutes = it) },
+
         // WebDAV
         json(WEBDAV_CONFIG, Settings::webDavConfig) { copy(webDavConfig = it) },
 

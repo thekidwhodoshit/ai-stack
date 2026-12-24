@@ -96,6 +96,9 @@ data class Settings(
     // compat: settings lock (apply-compat.sh edit 10) - same gate, navigation-triggered
     val settingsLockEnabled: Boolean = false, // ask for the device lock every time Settings is opened
     val settingsLockCooldownSeconds: Int = 10, // grace after LEAVING Settings; re-entering within it is free
+    // compat: key failover quarantine - how long a key that hit a 429 / 5xx is skipped by the
+    // rotation. Minutes: 15 / 60 / 360 / 1440 (Preferences row), default 1 hour.
+    val keyQuarantineMinutes: Int = 60,
 ) {
     companion object {
         // 构造一个用于初始化的settings, 但它不能用于保存，防止使用初始值存储

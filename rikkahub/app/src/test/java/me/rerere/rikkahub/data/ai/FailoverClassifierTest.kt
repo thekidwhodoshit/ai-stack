@@ -71,4 +71,37 @@ class FailoverClassifierTest {
             classifyFailover(IllegalStateException("no response")).step,
         )
     }
+
+    @Test
+    fun `the default quarantine window is one hour`() {
+        assertEquals(
+            60 * 60_000L,
+            classifyFailover(HttpException("rate limited", 429)).quarantineMillis,
+        )
+        assertEquals(
+            60 * 60_000L,
+            classifyFailover(HttpException("server overloaded", 503)).quarantineMillis,
+        )
+        assertEquals(
+            60 * 60_000L,
+            classifyFailover(Throwable("quota"), limitReached = true).quarantineMillis,
+        )
+    }
+
+    @Test
+    fun `the quarantine window follows the preference`() {
+        val decision = classifyFailover(
+            HttpException("rate limited", 429),
+            quarantineWindowMillis = 15 * 60_000L,
+        )
+        assertEquals(FailoverStep.NEXT_KEY, decision.step)
+        assertEquals(15 * 60_000L, decision.quarantineMillis)
+    }
+
+    @Test
+    fun `no failover means no quarantine`() {
+        assertEquals(0L, classifyFailover(HttpException("unauthorized", 401)).quarantineMillis)
+        assertEquals(0L, classifyFailover(HttpException("bad request", 400)).quarantineMillis)
+        assertEquals(0L, classifyFailover(IllegalStateException("no response")).quarantineMillis)
+    }
 }

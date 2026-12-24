@@ -158,6 +158,9 @@ class SettingsStore internal constructor(
         val SETTINGS_LOCK_ENABLED = booleanPreferencesKey("settings_lock_enabled")
         val SETTINGS_LOCK_COOLDOWN_SECONDS = intPreferencesKey("settings_lock_cooldown_seconds")
 
+        // compat: key failover quarantine (429 / 5xx)
+        val KEY_QUARANTINE_MINUTES = intPreferencesKey("key_quarantine_minutes")
+
         // WebDAV
         val WEBDAV_CONFIG = stringPreferencesKey("webdav_config")
 

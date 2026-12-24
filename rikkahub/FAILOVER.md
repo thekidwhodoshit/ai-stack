@@ -32,6 +32,24 @@ agree on which keys are sick.
 plan is above; read the forks first).
 The facts were re-read from the code, not carried over from the backlog.
 
+**Built 2026-12-24 — the quarantine is back, with the picker the 2026-12-22 decision asked
+for (source-verified only; the next dispatched build is the compile check).** The roulette
+cache entry is `KeyEntry(lastUsedAt, quarantinedUntil?)` again and `KeyRoulette` gains
+`quarantine(providerId, untilMillis)`; `next()` skips live quarantines and, when every key
+in the pool is quarantined, takes the one whose quarantine ends first. Both failover loops
+(`ChatService.runTurn`, `SubAgentTools`) call
+`classifyFailover(e, quarantineWindowMillis = settings.keyQuarantineMinutes * 60_000L)`
+and on `NEXT_KEY` quarantine the last-picked key until `now + decision.quarantineMillis`.
+The window is a preference: Preferences → Network → Rate-limit quarantine, 15 min / 1 h /
+6 h / 24 h, default 1 h (`Settings.keyQuarantineMinutes`, DataStore key
+`key_quarantine_minutes`; the row's labels are English strings in the page like the
+app-lock rows, no translated resources). The `UsageLimits` path (real reset time) is still
+not wired into either loop — nothing passes `limitReached` or a reset time there today;
+when it lands it passes `resetsAt - now` as the window. Tests: `KeyRouletteTest` in the ai
+module (rotation, fallback last, quarantine skip and expiry, all-quarantined
+earliest-expiry, no recorded pick) and three new `FailoverClassifierTest` cases — compiled
+only, like every other unit test.
+
 ## The seam
 
 - The provider call lives in the ai module: `AgentLoop.stream` calls
@@ -155,7 +173,9 @@ before either shipped in a build that could be turned on.
 - 429 → swap to the next key. The rotation is the state: the pick takes the
   least-recently-used key, so A → B → C → A, and the fallback key is simply the last
   member of that rotation. No quarantine window, no timer (operator, 2026-12-17 — this
-  replaced the one-hour window the first version carried). 402 was briefly treated as a
+  replaced the one-hour window the first version carried). *(Amended 2026-12-22, built
+  2026-12-24: a key that hits a 429 / 5xx is quarantined for the pickable window (default
+  1 h) and the rotation skips it until then — see the top.)* 402 was briefly treated as a
   limit and removed the same day (not conventional; SandBase is going away). Only 429 and
   the 5xx below trigger a swap.
 - limitReached (the app's own quota signal — `ProviderQuota.UsageLimits.limitReached`,
@@ -297,6 +317,8 @@ neither depends on the worker model.
 
 - **The quarantine window for a bare 429 is a user preference** (pickable in
   Preferences), default 1 hour; the `UsageLimits` path still uses the real reset time.
+  Values chosen 2026-12-24: 15 min / 1 h / 6 h / 24 h, default 1 h; built the same day
+  (see the top).
   Note: the tree's `KeyRoulette` (ai/.../util/KeyRoulette.kt) today is the plain LRU
   rotation with `fallbackApiKey` and has no `KeyEntry`/`quarantine` (the step-1 lines
   above are stale) — building the preference means building the quarantine with it.

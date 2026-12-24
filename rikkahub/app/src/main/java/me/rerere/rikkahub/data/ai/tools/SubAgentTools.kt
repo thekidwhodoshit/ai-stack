@@ -40,6 +40,7 @@ import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.ai.util.CompatCapture
 import me.rerere.ai.util.HttpException
+import me.rerere.ai.util.KeyRoulette
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import java.io.File
@@ -412,10 +413,20 @@ internal fun createSubAgentDispatchTool(
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Throwable) {
-                    // 和聊天路径同一套规则：429 / 5xx 先换下一个 key 重跑，key 轮转用完了
-                    // 再换定义里的 fallback 模型（同一模型在另一个 provider 上也算）
-                    val decision = classifyFailover(e)
+                    // 和聊天路径同一套规则：429 / 5xx 先换下一个 key 重跑，刚失败的 key 隔离
+                    // 一个窗口（Preferences 里选，默认 1 小时）；key 轮转用完了再换定义里的
+                    // fallback 模型（同一模型在另一个 provider 上也算）
+                    val decision = classifyFailover(
+                        e,
+                        quarantineWindowMillis = settings.keyQuarantineMinutes * 60_000L,
+                    )
                     if (decision.step != FailoverStep.NEXT_KEY) throw e
+                    if (decision.quarantineMillis > 0L) {
+                        KeyRoulette.lru(SubAgentSupport.appContext).quarantine(
+                            worker.providerSetting.id.toString(),
+                            System.currentTimeMillis() + decision.quarantineMillis,
+                        )
+                    }
                     // 失败前已经输出的部分带上：换 key / fallback 模型后接着写（同聊天路径）
                     partial?.continuableReply()?.let { reply ->
                         messages = if (messages.lastOrNull()?.role == MessageRole.ASSISTANT) {

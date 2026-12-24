@@ -625,6 +625,13 @@ list on a non-2xx — existing behaviour, deliberately not changed), and the two
 failures of a 200 response. Nothing is compile-verified yet: the next dispatched build is
 the check. `ERROR-CONTRACT.md` on `main` holds the full list and the rule that was
 applied.)*
+*(BUILT 2026-12-24, source-verified only: the 429 / 5xx quarantine and its pickable window —
+`KeyEntry(lastUsedAt, quarantinedUntil)` in the roulette cache, `KeyRoulette.quarantine()`,
+`next()` skipping live quarantines (all quarantined → earliest expiry), the classifier's
+`quarantineMillis` with `quarantineWindowMillis` (default 1 h), both loops quarantining the
+last-picked key, and Preferences → Network → Rate-limit quarantine with 15 min / 1 h / 6 h /
+24 h (default 1 h, `Settings.keyQuarantineMinutes`). See `FAILOVER.md` top. The next
+dispatched build is the compile check.)*
 
 ## 8. In-app diagnostics — the app keeps no log we can read (operator, 2026-12-17)
 
