@@ -1123,6 +1123,17 @@ build yet).** Two separate changes, each its own build and device check.
   5. Fallback if any step fails: keep the ksu jail and pin a workspace to one runner (no
      silent chroot<->PRoot switching per workspace), so the label mix never crosses.
 
+**DECIDED 2026-12-24 (operator): seed trust is Option B — the APK-shipped drop-priv
+helper.** No seeded-tree binary runs as root: the helper (a native lib shipped in the APK
+like `libproot_exec.so`) is installed root-owned beside the wrapper and bind-mounted into
+the jail; it drops groups/gid/uid, clears caps, sets no_new_privs and execs the jail shell,
+so `setpriv` is not needed in the rootfs at all and the PRoot-writable tree is never
+executed as root. Option A (hash-verify `usr/bin/setpriv` + libs) is dropped: a stock
+Alpine image has no setpriv to record at install time, and a PRoot-side `apk upgrade` of
+util-linux/musl would make the seed refuse the chroot. Nothing built yet; next step is the
+label probe (step 1 above) with a chroot terminal/background session, then the relabel and
+the wiring, one change per build.
+
 **557 device run — chroot works.** With `CAP_MKNOD` in dev.aistack's profile the wrapper ran
 end to end: `id` = `uid=10408(10408) gid=10408(10408) groups=10408(10408)`, `pwd` =
 `/workspace`, `/dev` is the tmpfs with the mknod'ed nodes, a probe file lands 10408:10408 in
