@@ -48,8 +48,10 @@ internal fun terminateChroot(
 
 /** 诊断日志: 写在 [pidFile] 旁 (工作区临时目录, app 自己写; 调试完删掉这处记录) */
 internal fun debugLog(pidFile: File, line: String) {
-    runCatching {
+    try {
         File(pidFile.parentFile, "kill.log").appendText("${System.currentTimeMillis()} $line\n")
+    } catch (_: Exception) {
+        // best effort: diagnostics must never break the kill path
     }
 }
 
