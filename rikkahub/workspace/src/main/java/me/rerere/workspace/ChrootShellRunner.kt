@@ -785,8 +785,11 @@ class ChrootShellRunner(
             kill -KILL §TREE
             exit 0
             KILLEOF
+              # No --reset-env here: setpriv --reset-env segfaults in this minimal root (device
+              # probe: the other flags alone are fine, --reset-env alone crashes without /etc);
+              # kill.sh sets its own PATH and needs no environment.
               chroot "§K" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
-                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs \
                 /bin/sh /kill.sh §CMD
               rc=§?
               exit §rc

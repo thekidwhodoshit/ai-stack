@@ -901,8 +901,12 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   private root at `/data/local/linux/.kill.$$` (binds of the rootfs's bin/lib/usr plus
   `/proc`), setprivs to 10408 and runs `kill.sh`, which walks `/proc/<pid>/stat` itself to
   expand the PPid tree from the given pids (the app now sends only the root pid), then
-  TERM / `sleep 0.5` / KILL, no `/dev/null` redirects. The temporary `kill.log` stays until
-  the fix is confirmed on device. The
+  TERM / `sleep 0.5` / KILL, no `/dev/null` redirects.
+  **597 probe:** the helper now ran and died with SIGSEGV (exit 139); bisected from Termux full
+  root on the same private chroot: bare dash/setpriv fine, `--no-new-privs`, caps flags and
+  `--bounding-set=-all` fine, only `setpriv --reset-env` segfaults without `/etc` in the minimal
+  root (A/B/D/E=0, C=139). Fixed in 599: the kill helper's setpriv drops `--reset-env` (kill.sh
+  sets its own PATH). The temporary `kill.log` stays until the fix is confirmed on device. The
   jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
   walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in
