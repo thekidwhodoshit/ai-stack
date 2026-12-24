@@ -447,6 +447,7 @@ class ChrootShellRunner(
         internal const val MODE_TERM = "term"
         internal const val MODE_FORGET = "forget"
         internal const val MODE_KILL = "kill"
+        internal const val MODE_REAP = "reap"
 
         /** Session ids of background commands / terminal tabs (the wrapper validates the charset). */
         internal const val BACKGROUND_SESSION_PREFIX = "bg-"
@@ -478,8 +479,8 @@ class ChrootShellRunner(
          * Base64 keeps every field free of spaces and newlines, and the sync decoding keeps
          * whitespace-only byte payloads intact. The line ends with "\n" (the wrapper's `read`
          * sees a complete line; EOF without a newline makes `read` return nonzero on some
-         * shells). MODE is "exec" or "term"; SESSION is "" for the shared rootfs (foreground
-         * calls) or a session id for a private session root.
+         * shells). MODE is "exec", "term", "forget", "kill" or "reap"; SESSION is "" for the
+         * shared rootfs (foreground calls) or a session id for a private session root.
          */
         internal fun buildRequestLine(
             filesDir: String,
@@ -540,6 +541,44 @@ class ChrootShellRunner(
                 throw e
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        /**
+         * Runs a `MODE=reap` request for [filesDir]'s workspace: the wrapper's helper (uid 10408
+         * in the ksu domain, /proc bound inside its private root) lists every process whose
+         * `/proc/<pid>/root` is under `/data/local/linux/ws/`, then TERM / pause / KILL. The app
+         * cannot read `/proc/<pid>/root` of ksu-domain tasks, so the scan runs in the helper.
+         * Returns the number of pids the helper reported (0 when it found none) or null when the
+         * wrapper refused.
+         */
+        internal fun runReapRequest(
+            su: String,
+            filesDir: File,
+            timeoutMs: Long = KILL_TIMEOUT_MS,
+        ): Int? {
+            val line = buildRequestLine(
+                filesDir = filesDir.absolutePath,
+                cwd = "",
+                command = "",
+                stdin = null,
+                bindMounts = emptyList(),
+                mode = MODE_REAP,
+                session = "",
+            )
+            return try {
+                val result = ProcessBuilder(su, "-c", WRAPPER_PATH)
+                    .start()
+                    .readResult(timeoutMs, line.toByteArray(Charsets.UTF_8))
+                if (result.exitCode != 0) return null
+                val report = result.stdout.lineSequence().firstOrNull { it.startsWith("reap:") }
+                    ?: return null
+                val pids = report.removePrefix("reap:").trim()
+                if (pids.isEmpty() || pids == "none") 0 else pids.split(' ').size
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (_: Exception) {
+                null
             }
         }
 
@@ -608,7 +647,7 @@ class ChrootShellRunner(
             SESSION=§(dec "§SESSION_B64")
 
             case "§MODE" in
-              exec|term|forget|kill) ;;
+              exec|term|forget|kill|reap) ;;
               *) die "mode rejected" ;;
             esac
             if [ "§MODE" = term ] && [ "§TTY" != 1 ]; then die "term needs a tty"; fi
@@ -731,22 +770,28 @@ class ChrootShellRunner(
               exit 0
             fi
 
-            # MODE=kill: signal a session's process tree from inside the jail's own uid and
+            # MODE=kill / MODE=reap: signal a session's process tree (kill, CMD = pid list) or
+            # every orphaned jail process (reap, no CMD) from inside the jail's own uid and
             # domain. The app is untrusted_app: it cannot signal u:r:ksu:s0 processes (KernelSU
-            # allows other domains only sigchld) and it cannot read their /proc/<pid>/stat, so
-            # it passes only the session's root pid. This wrapper cannot see uid-10408 /proc
-            # (hidepid) and has no CAP_KILL for uid 10408. So it builds a private chroot under
-            # /data/local/linux/.kill.$$ (binds of the workspace rootfs's bin/lib/usr plus
-            # /proc), setprivs to 10408 inside it and runs a small kill script: as uid 10408 in
-            # the ksu domain it can read /proc/<pid>/stat of the jailed processes, expands the
-            # PPid tree from the given pids, then TERM, a short pause, KILL. There is no /dev
-            # in this private root - the script must not redirect to /dev/null (a failed
-            # redirection would skip the kill).
-            if [ "§MODE" = kill ]; then
+            # allows other domains only sigchld) and it cannot read their /proc/<pid>/stat or
+            # /proc/<pid>/root, so kill passes only the session's root pid and reap passes
+            # nothing. This wrapper cannot see uid-10408 /proc (hidepid) and has no CAP_KILL for
+            # uid 10408. So it builds a private chroot under /data/local/linux/.kill.$$ (binds of
+            # the workspace rootfs's bin/lib/usr plus /proc), setprivs to 10408 inside it and
+            # runs a small script: as uid 10408 in the ksu domain it can read /proc/<pid>/stat
+            # and /proc/<pid>/root of the jailed processes, expands the PPid tree (kill) or
+            # picks every process rooted under /data/local/linux/ws/ (reap), then TERM, a short
+            # pause, KILL. There is no /dev in this private root - the scripts must not redirect
+            # to /dev/null (a failed redirection would skip the command).
+            if [ "§MODE" = kill ] || [ "§MODE" = reap ]; then
               [ -n "§SESSION" ] && die "kill takes no session"
-              [ -n "§CMD" ] || die "kill takes a pid list"
-              [ "§{#CMD}" -le 4000 ] || die "pid list too long"
-              printf '%s\n' "§CMD" | grep -Eq '^[0-9]+( [0-9]+)*$' || die "bad pid list"
+              if [ "§MODE" = kill ]; then
+                [ -n "§CMD" ] || die "kill takes a pid list"
+                [ "§{#CMD}" -le 4000 ] || die "pid list too long"
+                printf '%s\n' "§CMD" | grep -Eq '^[0-9]+( [0-9]+)*$' || die "bad pid list"
+              else
+                [ -n "§CMD" ] && die "reap takes no command"
+              fi
               K="/data/local/linux/.kill.§§"
               rm -rf "§K"
               mkdir -p "§K/bin" "§K/lib" "§K/usr" "§K/proc" || die "kill root failed"
@@ -755,7 +800,8 @@ class ChrootShellRunner(
               mount --bind "§ROOT/lib" "§K/lib" || die "kill root bind failed (lib)"
               mount --bind "§ROOT/usr" "§K/usr" || die "kill root bind failed (usr)"
               mount --bind /proc "§K/proc" || die "kill root bind failed (proc)"
-              cat > "§K/kill.sh" <<'KILLEOF'
+              if [ "§MODE" = kill ]; then
+                cat > "§K/act.sh" <<'KILLEOF'
             PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
             TREE="§*"
             CHANGED=1
@@ -779,12 +825,37 @@ class ChrootShellRunner(
             kill -KILL §TREE
             exit 0
             KILLEOF
+                ARGS="§CMD"
+              else
+                cat > "§K/act.sh" <<'REAPEOF'
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            TREE=""
+            for f in /proc/[0-9]*/root; do
+              root=§(readlink "§f") || continue
+              case "§root" in
+                /data/local/linux/ws/*) ;;
+                *) continue ;;
+              esac
+              pid=§{f#/proc/}
+              pid=§{pid%/root}
+              TREE="§TREE §pid"
+            done
+            TREE=§{TREE# }
+            [ -n "§TREE" ] || { echo "reap: none"; exit 0; }
+            echo "reap: §TREE"
+            kill -TERM §TREE
+            sleep 0.5
+            kill -KILL §TREE
+            exit 0
+            REAPEOF
+                ARGS=""
+              fi
               # No --reset-env here: setpriv --reset-env segfaults in this minimal root (device
               # probe: the other flags alone are fine, --reset-env alone crashes without /etc);
-              # kill.sh sets its own PATH and needs no environment.
+              # the script sets its own PATH and needs no environment.
               chroot "§K" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
                 --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs \
-                /bin/sh /kill.sh §CMD
+                /bin/sh /act.sh §ARGS
               rc=§?
               exit §rc
             fi

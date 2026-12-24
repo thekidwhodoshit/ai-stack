@@ -909,7 +909,17 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   sets its own PATH). **599 verified on device:** setpriv (no --reset-env) + kill.sh in the
   private root signalled the session - kill #1 root=20583 ok=true (only the KILL pass's harmless
   `No such process` stderr), both the shell and its sleep child gone, task killed exit 143 (TERM);
-  600 removes the temporary kill.log diagnostics and the onResult plumbing. The
+  600 removes the temporary kill.log diagnostics and the onResult plumbing.
+  **600 reaper test (force-stop with a jailed sleep running):** the app process died, the orphan
+  stayed alive, and Diagnostics showed no `chroot: reaped` line - the app-side scan cannot read
+  `/proc/<pid>/root` (or `/proc/<pid>/stat`) of ksu-domain tasks (SELinux), same denial as the old
+  tree walk; hidepid still lets the app LIST the uid-10408 pids. So scanning moved into the
+  wrapper: `MODE=reap` (no CMD) reuses the private chroot, binds /proc, setprivs to 10408 and runs
+  a reap script that readlinks `/proc/<pid>/root` (a shell command, not a coreutils builtin),
+  picks every process rooted under `/data/local/linux/ws/`, prints `reap: <pids>` (or
+  `reap: none`) and then TERM / sleep 0.5 / KILL; `ChrootShellRunner.runReapRequest` returns the
+  count and `reapOrphanedChrootProcesses` tries each workspace's files dir until one answers. The
+  orphan pids were killed by hand for that test. Built in 601, not yet device-verified. The
   jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
   walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in

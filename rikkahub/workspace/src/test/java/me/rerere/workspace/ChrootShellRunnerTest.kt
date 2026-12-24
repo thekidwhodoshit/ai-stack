@@ -281,6 +281,29 @@ class ChrootShellRunnerTest {
     }
 
     @Test
+    fun `reap request carries no command and reports the pids`() {
+        val capture = File(tmp.root, "reap-request.txt")
+        val su = fakeSu("cat > '${capture.absolutePath}'\necho \"reap: 11 12 13\"\nexit 0")
+        val files = tmp.newFolder("files")
+
+        assertEquals(3, ChrootShellRunner.runReapRequest(su.absolutePath, files))
+
+        val fields = capture.readText().trimEnd('\n').split(' ')
+        assertEquals(7, fields.size)
+        fun decode(field: String): String =
+            if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
+        assertEquals("", decode(fields[2]))
+        assertEquals(ChrootShellRunner.MODE_REAP, decode(fields[5]))
+        assertEquals("", decode(fields[6]))
+    }
+
+    @Test
+    fun `reap request with nothing to kill reports zero`() {
+        val su = fakeSu("echo \"reap: none\"\nexit 0")
+        assertEquals(0, ChrootShellRunner.runReapRequest(su.absolutePath, tmp.newFolder("files")))
+    }
+
+    @Test
     fun `empty kill request never runs su`() {
         val marker = File(tmp.root, "su-ran")
         val su = fakeSu("touch '${marker.absolutePath}'\necho 0")
@@ -321,7 +344,7 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mkdir -p /tmp/rikkahub/chroot"))
         assertFalse(ChrootShellRunner.WRAPPER_SCRIPT.contains("TMPDIR/rikkahub/chroot"))
         assertEquals("rikkahub/chroot", ChrootShellRunner.CONTROL_DIR)
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec|term|forget|kill"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec|term|forget|kill|reap"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("forget takes no command"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("forget takes no session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-forget: removed"))
@@ -335,6 +358,11 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("kill -TERM \$TREE"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("KILLEOF"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("TREE=\"\$*\""))
+        assertEquals("reap", ChrootShellRunner.MODE_REAP)
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("reap takes no command"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("REAPEOF"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("echo \"reap: \$TREE\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/*")))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))

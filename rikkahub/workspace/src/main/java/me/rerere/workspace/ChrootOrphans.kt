@@ -1,10 +1,6 @@
 package me.rerere.workspace
 
-import android.os.Process
-import android.system.Os
 import java.io.File
-
-private const val JAIL_WS_PREFIX = "/data/local/linux/ws/"
 
 /**
  * Kills jail processes left behind by a previous app process (WORKSPACE-DESIGN.md, "Root
@@ -12,48 +8,27 @@ private const val JAIL_WS_PREFIX = "/data/local/linux/ws/"
  *
  * Background commands in the jail have no pty, so nothing SIGHUPs them when the app is killed,
  * and they inherited the session lock fd - the sweep then sees the session as live forever,
- * pinning its mounts and dir until reboot. The app (uid 10408, the jail's own uid) can read
- * same-uid `/proc/<pid>/root` and `/proc/<pid>/status` (hidepid=2 only hides other uids; the
- * root wrapper cannot see these processes), so a same-uid process whose root resolves under
- * `/data/local/linux/ws/` is an orphan of this app's chroot runner. The app cannot signal
- * `u:r:ksu:s0` processes itself, so the orphan pids are signalled through the wrapper's
- * `MODE=kill` request ([ChrootShellRunner.runKillRequest]), grouped by workspace root: the
- * wrapper chroots into that workspace's rootfs, setprivs to 10408 and runs kill there, same
- * uid and domain as the targets.
+ * pinning its mounts and dir until reboot. The app (uid 10408) sees same-uid `/proc` entries
+ * (hidepid=2 hides only other uids) but it cannot read `/proc/<pid>/root` or `/proc/<pid>/stat`
+ * of the ksu-domain jail processes (SELinux; on device a force-stop left the orphan alive and
+ * the app-side scan found nothing). So both the scan and the signal run inside the wrapper's
+ * `MODE=reap` helper ([ChrootShellRunner.runReapRequest]): as uid 10408 in the ksu domain with
+ * `/proc` bound it lists every process whose `/proc/<pid>/root` is under
+ * `/data/local/linux/ws/`, then TERM / pause / KILL.
  *
- * Blocking; call once at app start on an IO thread. Returns how many processes were signalled.
+ * Blocking; call once at app start on an IO thread. Returns how many processes were reported
+ * killed (0 when the helper found none or no seeded rootfs was available to run it).
  */
 fun reapOrphanedChrootProcesses(filesDir: File): Int {
-    val myPid = Process.myPid()
-    val myUid = Process.myUid()
-    val orphansByRoot = LinkedHashMap<String, MutableList<Int>>()
-    val procDirs = File("/proc").listFiles() ?: return 0
-    for (dir in procDirs) {
-        val pid = dir.name.toIntOrNull() ?: continue
-        if (pid <= 1 || pid == myPid) continue
-        val root = runCatching { Os.readlink("/proc/$pid/root") }.getOrNull() ?: continue
-        if (!root.startsWith(JAIL_WS_PREFIX)) continue
-        if (runCatching { procUid(pid) }.getOrNull() != myUid) continue
-        val rootName = root.removePrefix(JAIL_WS_PREFIX).substringBefore('/')
-        if (rootName.isEmpty() || rootName.any { !(it.isLetterOrDigit() || it == '.' || it == '_' || it == '-') }) {
-            continue
-        }
-        orphansByRoot.getOrPut(rootName) { ArrayList() }.add(pid)
-    }
-    if (orphansByRoot.isEmpty()) return 0
     val su = ChrootShellRunner.DEFAULT_SU_PATHS.firstOrNull { File(it).exists() } ?: return 0
-    var signalled = 0
-    for ((rootName, pids) in orphansByRoot) {
-        val workspaceFiles = File(filesDir, "workspaces/$rootName/files")
+    val workspacesDir = File(filesDir, "workspaces")
+    for (workspace in workspacesDir.listFiles().orEmpty()) {
+        val workspaceFiles = File(workspace, "files")
         if (!workspaceFiles.isDirectory) continue
-        if (ChrootShellRunner.runKillRequest(su, workspaceFiles, pids)) signalled += pids.size
+        // One request is enough (the helper scans all of /proc); it needs a seeded workspace
+        // rootfs, so the first workspace whose request was answered wins.
+        val reaped = ChrootShellRunner.runReapRequest(su, workspaceFiles)
+        if (reaped != null) return reaped
     }
-    return signalled
-}
-
-private fun procUid(pid: Int): Int? {
-    val line = File("/proc/$pid/status").useLines { lines ->
-        lines.firstOrNull { it.startsWith("Uid:") }
-    } ?: return null
-    return line.trim().split(Regex("\\s+")).getOrNull(1)?.toIntOrNull()
+    return 0
 }
