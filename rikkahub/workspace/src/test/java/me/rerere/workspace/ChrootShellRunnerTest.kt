@@ -264,10 +264,8 @@ class ChrootShellRunnerTest {
         val capture = File(tmp.root, "request.txt")
         val su = fakeSu("cat > '${capture.absolutePath}'\necho 0")
         val files = tmp.newFolder("files")
-        val details = ArrayList<String>()
 
-        assertTrue(ChrootShellRunner.runKillRequest(su.absolutePath, files, listOf(12, 34)) { details.add(it) })
-        assertTrue(details.single().contains("exit=0"))
+        assertTrue(ChrootShellRunner.runKillRequest(su.absolutePath, files, listOf(12, 34)))
 
         val fields = capture.readText().trimEnd('\n').split(' ')
         assertEquals(7, fields.size)

@@ -906,7 +906,10 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   root on the same private chroot: bare dash/setpriv fine, `--no-new-privs`, caps flags and
   `--bounding-set=-all` fine, only `setpriv --reset-env` segfaults without `/etc` in the minimal
   root (A/B/D/E=0, C=139). Fixed in 599: the kill helper's setpriv drops `--reset-env` (kill.sh
-  sets its own PATH). The temporary `kill.log` stays until the fix is confirmed on device. The
+  sets its own PATH). **599 verified on device:** setpriv (no --reset-env) + kill.sh in the
+  private root signalled the session - kill #1 root=20583 ok=true (only the KILL pass's harmless
+  `No such process` stderr), both the shell and its sleep child gone, task killed exit 143 (TERM);
+  600 removes the temporary kill.log diagnostics and the onResult plumbing. The
   jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
   walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in
