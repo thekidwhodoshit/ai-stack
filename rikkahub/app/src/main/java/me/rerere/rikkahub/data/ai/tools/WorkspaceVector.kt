@@ -486,11 +486,14 @@ internal object WorkspaceVector {
     // 10,000-file workspace is all .git objects, so the in-band listing parsed to zero files.
     // Also: keep stderr in the command result (the list: log line carries its first 200 chars);
     // only stdout goes to the temp file.
+    // The non-git fallback prunes the directories excludedPath drops (.git, node_modules, dist,
+    // build, .ssh) so they are never stat'ed or written into the listing file; the git branch
+    // already leaves .git and ignored files out.
     private fun listScript(path: String): String = """
         if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         git ls-files -z --cached --others --exclude-standard | xargs -0 stat -c '%s %Y %n' > '$path'
         else
-        find . -type f -exec stat -c '%s %Y %n' {} + > '$path'
+        find . \( -name .git -o -name node_modules -o -name dist -o -name build -o -name .ssh \) -prune -o -type f -exec stat -c '%s %Y %n' {} + > '$path'
         fi
     """.trimIndent()
 

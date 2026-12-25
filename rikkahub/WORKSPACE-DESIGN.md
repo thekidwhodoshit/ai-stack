@@ -1377,6 +1377,23 @@ saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fal
   listing's list and cleanup calls `vector.list.shell`, so `shell` holds only the model's own
   calls. Dry-run of the generated script under sh on a fake workspace (folder, missing folder,
   folder with a space, folder with a quote): marker, `#DF` line, sentinel and matches all as
-  expected. Compiled in the 612 build (run 51713667668, assemble green); the device side (the
-  profiler capture showing `retrieval.shell`, and the deleted-folder `#ROOT -` line) is still
-  to run.
+  expected. Compiled in the 612 build (run 51713667668, assemble green). **Device capture
+  2026-12-25 (operator, 612 profiler, root=ai-stack, 3154 files):** spans `retrieval` 1 call
+  2.3 s, `retrieval.shell` 1 call 505 ms, `vector.list` 2 calls 2.0 s (max 1.0 s),
+  `vector.list.shell` 4 calls 1.9 s (max 604 ms), `embed` 1 call 22.2 s / 93 chunks, `shell`
+  1 call 780 ms (the model's own `git status`); slow (>= 1 s): `vector.list 1.0 s
+  root=ai-stack` and `embed 22.2 s  93 chunks`; counters `vector.list.files=3154`,
+  `embed.chunks=93`. No `retrieval.dir` span: after the app restart the due folder check was
+  folded into `retrieval.shell` (`#ROOT ok`, root stayed `ai-stack`). The deleted-folder
+  `#ROOT -` line is still to run.
+
+- **The non-git listing find now prunes the excluded dirs (2026-12-25).** The listing notes
+  above say "else pruned find" but `listScript`'s fallback was a plain `find . -type f` that
+  stat'ed `.git`/`node_modules`/`dist`/`build`/`.ssh` and wrote them into the listing file only
+  for `excludedPath` to drop them in Kotlin (a big `node_modules` could push the listing toward
+  the 8 MB `MAX_LIST_CHARS` cap). The fallback now prunes those five names
+  (`find . \( -name .git -o -name node_modules -o -name dist -o -name build -o -name .ssh \)
+  -prune -o -type f -exec stat ...`); the git branch (`git ls-files --cached --others
+  --exclude-standard`) already omits `.git` and ignored files. Dry-run in the workspace shell
+  on a fake tree: only the kept file was printed, the five pruned dirs absent.
+  Source-verified only - the next dispatched build is the compile check.
