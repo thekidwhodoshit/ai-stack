@@ -15,6 +15,14 @@ error contract introduced, and the six ai tool-part deprecations (the legacy rea
 keeps the classes and loses the references). The list is now only what we do not touch.
 The deprecation work is done; what the next passes are about is behaviour, not warnings.
 
+**State (2026-12-25):** the warnings collector now reads `assemble.log` and `tests.log` and
+prints a line present in both once (the same source compiled twice; 7532a7c). Since the
+tests step compiles the workspace test sources, the section holds nine lines, all vendored
+upstream code: the material3 `srcDir` deprecation + three `!!` in ColorSpec2025.kt,
+`RootfsPatcher.kt:148` (from the 3.4.1 sync), and four `runCatching` lines in the vendored
+3.4.0 workspace tests (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). The
+620 build (run 51723200992) is green with exactly those nine; nothing fork-owned is in it.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
