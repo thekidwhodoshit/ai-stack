@@ -523,6 +523,7 @@ internal object WorkspaceVector {
             command = listScript(listPath),
             cwd = root,
             timeoutMillis = LIST_TIMEOUT_MS,
+            span = "vector.list.shell",
         )
         val text = try {
             val bytes = workspaceRepository.absoluteFileSize(workspaceId, listPath)
@@ -547,6 +548,7 @@ internal object WorkspaceVector {
                 command = "rm -f -- '$listPath'",
                 cwd = "",
                 timeoutMillis = LIST_TIMEOUT_MS,
+                span = "vector.list.shell",
             )
         }.onFailure { error ->
             Log.w(TAG, "list: cleanup failed: ${error.message} ($workspaceId)")
@@ -1255,35 +1257,27 @@ internal object WorkspaceVector {
     private const val ROOT_CHECK_TIMEOUT_MS = 10_000L
 
     /**
-     * The effective retrieval root for a workspace: the configured folder inside /workspace when
-     * it still exists, otherwise "" (all of /workspace — the default). A folder that was deleted
-     * after it was chosen falls back silently (the check is cached for 30 s so every tool call
-     * does not pay a shell round trip).
+     * The cached answer of the retrieval-folder check for [normalized] while it is fresh (under
+     * 30 s), else null: a check is due. The keyword pre-step folds a due check into its own
+     * search shell call and reports the answer through [recordRetrievalRoot]; every other caller
+     * goes through [resolveRetrievalRoot].
      */
-    suspend fun resolveRetrievalRoot(
-        workspaceRepository: WorkspaceRepository,
-        workspaceId: String,
-        configured: String?,
-    ): String {
-        val normalized = WorkspaceRetrievalDir.normalize(configured) ?: return ""
-        if (normalized.isEmpty()) return ""
-        val key = "$workspaceId|$normalized"
-        val now = System.currentTimeMillis()
-        rootChecks[key]?.let { check ->
-            if (now - check.at < ROOT_CHECK_TTL_MS) return check.root
-        }
-        val exists = runCatching {
-            workspaceRepository.executeCommand(
-                id = workspaceId,
-                // No `--`: dash/busybox test reject it; the `./` keeps a leading dash from
-                // parsing as an option.
-                command = "test -d './${normalized.replace("'", "'\\''")}'",
-                cwd = "",
-                timeoutMillis = ROOT_CHECK_TIMEOUT_MS,
-            ).exitCode == 0
-        }.getOrDefault(false)
+    fun cachedRetrievalRoot(workspaceId: String, normalized: String): String? {
+        val check = rootChecks["$workspaceId|$normalized"] ?: return null
+        if (System.currentTimeMillis() - check.at >= ROOT_CHECK_TTL_MS) return null
+        return check.root
+    }
+
+    /**
+     * Records the answer of a retrieval-folder check (the folder exists -> [normalized], else "")
+     * and returns the effective root; logs the same lines [resolveRetrievalRoot] logs.
+     */
+    fun recordRetrievalRoot(workspaceId: String, normalized: String, exists: Boolean): String {
         val root = if (exists) normalized else ""
-        val previous = rootChecks.put(key, RootCheck(root, now))?.root
+        val previous = rootChecks.put(
+            "$workspaceId|$normalized",
+            RootCheck(root, System.currentTimeMillis()),
+        )?.root
         if (previous != root) {
             if (exists) {
                 Log.i(TAG, "retrieval dir: $normalized ($workspaceId)")
@@ -1292,6 +1286,35 @@ internal object WorkspaceVector {
             }
         }
         return root
+    }
+
+    /**
+     * The effective retrieval root for a workspace: the configured folder inside /workspace when
+     * it still exists, otherwise "" (all of /workspace — the default). A folder that was deleted
+     * after it was chosen falls back silently. The check is cached for 30 s and runs as its own
+     * shell call (`test -d`, span `retrieval.dir`); the keyword pre-step folds a due check into
+     * its search call instead ([cachedRetrievalRoot] / [recordRetrievalRoot]).
+     */
+    suspend fun resolveRetrievalRoot(
+        workspaceRepository: WorkspaceRepository,
+        workspaceId: String,
+        configured: String?,
+    ): String {
+        val normalized = WorkspaceRetrievalDir.normalize(configured) ?: return ""
+        if (normalized.isEmpty()) return ""
+        cachedRetrievalRoot(workspaceId, normalized)?.let { return it }
+        val exists = runCatching {
+            workspaceRepository.executeCommand(
+                id = workspaceId,
+                // No `--`: dash/busybox test reject it; the `./` keeps a leading dash from
+                // parsing as an option.
+                command = "test -d './${normalized.replace("'", "'\\''")}'",
+                cwd = "",
+                timeoutMillis = ROOT_CHECK_TIMEOUT_MS,
+                span = "retrieval.dir",
+            ).exitCode == 0
+        }.getOrDefault(false)
+        return recordRetrievalRoot(workspaceId, normalized, exists)
     }
 }
 

@@ -408,10 +408,14 @@ class WorkspaceRepository(
         cwd: String = "",
         timeoutMillis: Long = WorkspaceManager.DEFAULT_COMMAND_TIMEOUT_MS,
         stdin: ByteArray? = null,
+        // Profiler span name: "shell" for the model's own calls; internal callers (the retrieval
+        // pre-step, the vector listing) name their own so their wrapper round trips do not read
+        // as model shell calls.
+        span: String = "shell",
     ): WorkspaceCommandResult {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
         // runInterruptible 让协程取消转化为线程中断，从而打断阻塞的 Process.waitFor 并杀掉进程
-        return Profiler.traceSuspend("shell", detail = command.lineSequence().firstOrNull()?.trim()?.take(80)) {
+        return Profiler.traceSuspend(span, detail = command.lineSequence().firstOrNull()?.trim()?.take(80)) {
             runInterruptible(Dispatchers.IO) {
                 backendOf(workspace).executeCommand(command, cwd, timeoutMillis, stdin)
             }

@@ -57,6 +57,9 @@ internal object WorkspaceRetrieval {
     private const val DEDUPE_TURNS = 10
     private const val SEARCH_TIMEOUT_MS = 10_000L
     private const val MAX_OUTPUT_LINES = 600
+    // First output line of a folded retrieval-folder check (searchScript's rootCheck): the folder
+    // exists and the search ran from it. Anything else means the fallback to /workspace.
+    private const val ROOT_FOUND_LINE = "#ROOT ok"
 
     // Semantic layer (Gemini's numbers, WORKSPACE-DESIGN.md).
     private const val MIN_SIMILARITY = 0.40f
@@ -205,21 +208,45 @@ internal object WorkspaceRetrieval {
 
         val termDf = HashMap<String, Int>()
         // The folder the workspace chose to embed/search ("" = all of /workspace; a folder that
-        // has since been deleted falls back to /workspace).
-        val root = WorkspaceVector.resolveRetrievalRoot(workspaceRepository, workspaceId, retrievalDir)
+        // has since been deleted falls back to /workspace). The folder check is cached for 30 s;
+        // when it is due and a keyword search runs, the check rides along in the search's own
+        // shell call (one wrapper round trip instead of two).
+        val normalizedDir = WorkspaceRetrievalDir.normalize(retrievalDir).orEmpty()
+        var root = ""
+        var foldedCheck = false
+        if (normalizedDir.isNotEmpty()) {
+            val cached = WorkspaceVector.cachedRetrievalRoot(workspaceId, normalizedDir)
+            if (cached != null || terms.isEmpty()) {
+                root = cached
+                    ?: WorkspaceVector.resolveRetrievalRoot(workspaceRepository, workspaceId, normalizedDir)
+            } else {
+                foldedCheck = true
+            }
+        }
         // This call is about to use the index / engine: keep them warm for the turn.
         WorkspaceVector.touchTurnHold(workspaceId)
-        val rootPrefix = if (root.isEmpty()) "" else "$root/"
         val matches: List<Match> = if (terms.isEmpty()) {
             emptyList()
         } else {
             val result = workspaceRepository.executeCommand(
                 id = workspaceId,
-                command = searchScript(terms),
+                command = searchScript(terms, rootCheck = if (foldedCheck) normalizedDir else null),
                 cwd = root,
                 timeoutMillis = SEARCH_TIMEOUT_MS,
+                span = "retrieval.shell",
             )
-            val lines = result.stdout.lines()
+            var lines = result.stdout.lines()
+            if (foldedCheck) {
+                // The folded folder check is the first output line ("#ROOT ok" when the folder
+                // exists, "#ROOT -" when it is gone and the search ran from the workspace root).
+                root = WorkspaceVector.recordRetrievalRoot(
+                    workspaceId,
+                    normalizedDir,
+                    exists = lines.firstOrNull() == ROOT_FOUND_LINE,
+                )
+                lines = lines.drop(1)
+            }
+            val rootPrefix = if (root.isEmpty()) "" else "$root/"
             val sentinel = lines.indexOfFirst { it == "\u0001" }
             if (sentinel > 0) {
                 for (line in lines.subList(0, sentinel)) {
@@ -819,19 +846,33 @@ internal object WorkspaceRetrieval {
     /**
      * POSIX sh: prefer ripgrep (per-term file count for the DF weights, printed as `#DF term n`
      * lines before a `\001` sentinel, then the search with the kept terms), else plain grep.
-     * Terms are `[a-z0-9_]+` only, so single quotes are safe. Both branches run from the default
-     * cwd — the workspace's file area — and cap output lines. Up to [MAX_MATCHES_PER_FILE]
-     * matches are returned per file so the Kotlin side can pick the best [MAX_LINES_PER_FILE].
+     * Terms are `[a-z0-9_]+` only, so single quotes are safe. Both branches cap output lines. Up to
+     * [MAX_MATCHES_PER_FILE] matches are returned per file so the Kotlin side can pick the best
+     * [MAX_LINES_PER_FILE].
+     *
+     * The script runs from the caller's cwd: the workspace's file area, or the retrieval folder
+     * when the caller resolves it itself. [rootCheck] folds a due retrieval-folder check into the
+     * same call: the script prints `#ROOT ok` and cds into the folder when it exists, else prints
+     * `#ROOT -` and stays in the workspace root.
      *
      * The per-term `rg -l` file counts run in parallel background subshells and are collected
      * from `/tmp` after `wait`, so the DF pass costs one scan's wall time instead of one scan
      * per term (operator, 2026-12-21).
      */
-    private fun searchScript(terms: List<String>): String {
+    private fun searchScript(terms: List<String>, rootCheck: String? = null): String {
         val loopTerms = terms.joinToString(" ") { "'$it'" }
         val grepTerms = terms.joinToString(" ") { "-e '$it'" }
         val globs = "-g '!.git' -g '!node_modules' -g '!*.lock' -g '!.ssh' -g '!.env*'"
-        return listOf(
+        val rootLines = if (rootCheck == null) {
+            emptyList()
+        } else {
+            val quoted = rootCheck.replace("'", "'\\''")
+            listOf(
+                "RD='$quoted'",
+                "if [ -d \"./\$RD\" ]; then printf '#ROOT ok\\n'; cd \"./\$RD\" || exit 0; else printf '#ROOT -\\n'; fi",
+            )
+        }
+        return (rootLines + listOf(
             "if command -v rg >/dev/null 2>&1; then",
             "i=0",
             "for t in $loopTerms; do",
@@ -856,7 +897,7 @@ internal object WorkspaceRetrieval {
             "else",
             "grep -rIn -m $MAX_MATCHES_PER_FILE -F $grepTerms . 2>/dev/null | head -n $MAX_OUTPUT_LINES",
             "fi",
-        ).joinToString("\n")
+        )).joinToString("\n")
     }
 
     private fun parseMatch(raw: String): Match? {

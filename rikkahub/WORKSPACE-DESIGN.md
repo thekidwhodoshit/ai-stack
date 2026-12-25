@@ -1345,3 +1345,20 @@ script run with `cwd = root`; the listing cache is keyed `workspaceId|root`.
   subshells writing `/tmp/rikkahub-df-$$-$i`, collected after `wait` — one scan's wall time
   instead of one scan per term; the `#DF term n` output is unchanged (sh -n + a functional test
   with rg pass).
+
+- **The pre-step's folder check rides along in the search call; its shell calls have their own span
+  names (2026-12-25).** A due retrieval-dir check used to be its own `shell` round trip
+  (`test -d './<dir>'`) right before the keyword search's `shell` round trip — two wrapper calls
+  at ~0.9–1 s each in the profiler capture. Now `WorkspaceRetrieval.retrieve` asks
+  `WorkspaceVector.cachedRetrievalRoot` for the cached answer; when a check is due and a keyword
+  search runs, `searchScript(terms, rootCheck = <dir>)` prints `#ROOT ok` and cds into the folder
+  (else `#ROOT -`, the search runs from the workspace root) as the first line of the same call;
+  the marker line is dropped before the `#DF`/sentinel parsing and
+  `WorkspaceVector.recordRetrievalRoot` stores the answer and logs the same `retrieval dir ...`
+  lines `resolveRetrievalRoot` logged. A semantic-only call (no terms) with a due check still runs
+  the standalone `test -d`. `WorkspaceRepository.executeCommand` takes a `span` name: the
+  pre-step's search is `retrieval.shell`, its standalone dir check `retrieval.dir`, and the vector
+  listing's list and cleanup calls `vector.list.shell`, so `shell` holds only the model's own
+  calls. Dry-run of the generated script under sh on a fake workspace (folder, missing folder,
+  folder with a space, folder with a quote): marker, `#DF` line, sentinel and matches all as
+  expected. Source-verified only - the next dispatched build is the compile check.
