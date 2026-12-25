@@ -790,7 +790,7 @@ failed (<message>)`. Diagnostics logs `chroot: <reason>; PRoot fallback disabled
 `…; falling back to PRoot` lines are unchanged when the switch is on). The switch only applies
 when the chroot switch is on: with chroot off a call is a PRoot call, not a chroot failure.
 Unit tests cover the refusal on all three entry points and that the switch is ignored with
-chroot off. Runtime not yet device-verified (needs the next build).
+chroot off. Device-verified (operator).
 
 **Runner mode in the environment (2026-12-22).** Scripts can tell which runner is executing
 them without guessing: `ProotShellRunner` exports `WORKSPACE_MODE=proot` (in its `env -i`
@@ -828,7 +828,7 @@ and background logs live under `tempDir/rikkahub/...` instead of `<rootfs>/tmp/r
 the in-jail paths and the `logPath` shown to the model are unchanged) and
 `WorkspaceManager.resolveRootfsPath` maps `/tmp[/…]` to `tempDir(root)`. Scratch writes under
 `/tmp` (`rikkahub-list-*`, `rikkahub-df-*`) are now readable by the app on either runner and
-wiped by `cleanupAllTempDirs` at app start. Not yet device-verified.
+wiped by `cleanupAllTempDirs` at app start. Device-verified (operator).
 
 **Slice 3 — background commands and the terminal in the jail (2026-12-21).** Source-verified
 (unit tests written, not run by CI); no device run yet. `execute` still uses the shared
@@ -1045,7 +1045,8 @@ fixed and what is still open:
   no-op by default and `ChrootShellRunner` overrides it (needs root; skipped silently without
   it) to send that request on stdin through `su -c <wrapper>` under `execLock`, logging the
   wrapper's answer or rejection; `WorkspaceManager.deleteWorkspace` calls it before removing
-  the workspace dir. Not yet device-verified.
+  the workspace dir. Device check 599 (operator): deleting a workspace logged
+  `chroot-forget: removed /data/local/linux/ws/91a76e71-…`.
 - **Root configuration the app cannot see — FIXED 2026-12-22.** KernelSU's `su` path and
   classic-su toggle, the AIStack profile caps (SYS_ADMIN, MKNOD, CHOWN, FOWNER,
   SETUID/SETGID/SETPCAP/SYS_CHROOT, DAC_OVERRIDE), the Global mount namespace, the per-uid
@@ -1058,7 +1059,7 @@ fixed and what is still open:
   (SYS_ADMIN)`, `mknod (MKNOD)`, `chown (CHOWN)`, `chmod others file (FOWNER)`, `chroot
   (SYS_CHROOT)` — then prints `chroot-check: FAILED: …` and exits 1 (the app logs it as
   `chroot: rootfs seed failed (… )`, 600 chars, and falls back to PRoot). Passing prints
-  nothing. Not yet device-verified.
+  nothing. Device-verified (operator): every chroot call since 592 takes the passing path.
 - **Global mounts.** Mounts are device-wide; there is one app process (no `android:process`),
   the in-process `execLock` serializes foreground calls, sessions are per-root; a killed
   wrapper's foreground mounts are cleared by the next call's umount-before-bind. A second

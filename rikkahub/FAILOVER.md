@@ -28,8 +28,9 @@ empty default and are untouched.
 classify, quarantine the worker's key, retry once per key up to the same bound, rethrow on
 anything that is not a 429 — over the same roulette file, so a dispatch and a chat turn
 agree on which keys are sick.
-**Remaining:** the device checks none of this has had, and then multi-account OAuth (the
-plan is above; read the forks first).
+**Remaining:** the failover device checks are done (operator: the mid-stream 503 failover
+reply and its `runTurn: failover` line; the 429 quarantine), and then multi-account OAuth
+(the plan is above; read the forks first).
 The facts were re-read from the code, not carried over from the backlog.
 
 **Built 2026-12-24 — the quarantine is back, with the picker the 2026-12-22 decision asked

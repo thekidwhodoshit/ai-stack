@@ -296,7 +296,7 @@ Agreed-but-not-built, ordered after item 4:
   tool-part deprecations. The deprecation cleanup is DONE — the remaining passes are about
   behaviour, not warnings.)*
 
-## 6. Scheduled auto backup (operator request, 2026-12-15) — BUILD NEXT
+## 6. Scheduled auto backup (operator request, 2026-12-15) — CLOSED
 
 **Want:** backup is a reminder today — the app nags and the operator taps it. Want the
 backup to run itself at an interval, so settings, conversations and attachments
@@ -359,7 +359,7 @@ picker lives on the local tab (`ImportExportTab`) beside the restore row, not on
 Reminder tab. BUILT 2026-12-18: the 429 build (`aistack/429`, run 50293518402) is green
 with the first cut, and the 432 build (`aistack/432`, run 50299710732, commit aadd05f) is
 green with this correction; its warnings section is the three vendored `!!` only. Device
-behaviour is still untested.)*
+behaviour since verified (operator).)*
 *(BUILD ORDER 2026-12-17, operator: this is the next build target — then the ai module's
 tool-part migration, then the failover's app layer and UI. The error contract, step 1 of
 the failover, is merged into `main` (see item 7) and still unbuilt.)*
@@ -689,7 +689,7 @@ With the log in place the temporary UI markers are gone too (operator, 2026-12-1
 `(HTTP <code>, retried N times)` to the error text — the provider's error is rethrown
 as-is and the step/status/keyFailovers facts live in the `Log.w` line.)*
 
-## 9. In-app updater (operator request, 2026-12-20) — IN SOURCE (`in-app-updater` branch)
+## 9. In-app updater (operator request, 2026-12-20) — IN SOURCE (merged into main)
 
 The fork removed upstream's update checks (the app never phones home about versions); the
 operator wants an AIStack updater back, "like the old updater from the author": detect a new
