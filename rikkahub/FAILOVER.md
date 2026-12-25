@@ -34,7 +34,9 @@ The facts were re-read from the code, not carried over from the backlog.
 
 **Built 2026-12-24 — the quarantine is back, with the picker the 2026-12-22 decision asked
 for (compiled in the 608 build: assemble green, run 51688813786; that run went red later
-in its new tests step on the AGP 9 task name, not on this code).** The roulette
+in its new tests step on the AGP 9 task name, not on this code). Device check done
+2026-12-25 (operator): the Preferences → Network Rate-limit quarantine row and the 429
+failover to the next key verified on the phone.** The roulette
 cache entry is `KeyEntry(lastUsedAt, quarantinedUntil?)` again and `KeyRoulette` gains
 `quarantine(providerId, untilMillis)`; `next()` skips live quarantines and, when every key
 in the pool is quarantined, takes the one whose quarantine ends first. Both failover loops
