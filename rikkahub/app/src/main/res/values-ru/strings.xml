@@ -2034,6 +2034,17 @@
   <string name="diagnostics_page_title">Диагностика</string>
   <string name="diagnostics_page_profiler">Профайлер</string>
   <string name="diagnostics_page_logs">Журнал</string>
+  <string name="diagnostics_page_profiler_remaining">осталось %1$s</string>
+  <string name="diagnostics_page_profiler_cpu">ЦП</string>
+  <string name="diagnostics_page_profiler_memory">Память</string>
+  <string name="diagnostics_page_profiler_memory_desc">пик %1$s · куча %2$s/%3$s МБ · нативная %4$s МБ · потоки %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">Измерений ещё нет</string>
+  <string name="diagnostics_page_profiler_no_threads">Нет занятых потоков</string>
+  <string name="diagnostics_page_profiler_spans">Спаны</string>
+  <string name="diagnostics_page_profiler_no_spans">Спаны не записаны</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d вызовов · сред. %2$s · макс. %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">Медленные вызовы (≥ 1 с)</string>
+  <string name="diagnostics_page_profiler_counters">Счётчики</string>
   <string name="diagnostics_page_empty">Записей журнала ещё нет.</string>
   <string name="diagnostics_page_all">Все</string>
   <string name="setting_page_search_length_hint">Символы; 0 = без ограничения</string>

@@ -2034,6 +2034,17 @@
   <string name="diagnostics_page_title">การวินิจฉัย</string>
   <string name="diagnostics_page_profiler">ตัววิเคราะห์ประสิทธิภาพ</string>
   <string name="diagnostics_page_logs">บันทึก</string>
+  <string name="diagnostics_page_profiler_remaining">เหลือ %1$s</string>
+  <string name="diagnostics_page_profiler_cpu">CPU</string>
+  <string name="diagnostics_page_profiler_memory">หน่วยความจำ</string>
+  <string name="diagnostics_page_profiler_memory_desc">สูงสุด %1$s · ฮีป %2$s/%3$s MB · เนทีฟ %4$s MB · เธรด %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">ยังไม่มีตัวอย่าง</string>
+  <string name="diagnostics_page_profiler_no_threads">ไม่มีเธรดที่ทำงานอยู่</string>
+  <string name="diagnostics_page_profiler_spans">สแปน</string>
+  <string name="diagnostics_page_profiler_no_spans">ยังไม่ได้บันทึกสแปน</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d ครั้ง · เฉลี่ย %2$s · สูงสุด %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">การเรียกที่ช้า (≥ 1 วิ)</string>
+  <string name="diagnostics_page_profiler_counters">ตัวนับ</string>
   <string name="diagnostics_page_empty">ยังไม่มีรายการบันทึก</string>
   <string name="diagnostics_page_all">ทั้งหมด</string>
   <string name="setting_page_search_length_hint">จำนวนอักขระ; 0 = ไม่จำกัด</string>

@@ -894,6 +894,17 @@
   <string name="diagnostics_page_title">Diagnostics</string>
   <string name="diagnostics_page_profiler">Profiler</string>
   <string name="diagnostics_page_logs">Logs</string>
+  <string name="diagnostics_page_profiler_remaining">%1$s left</string>
+  <string name="diagnostics_page_profiler_cpu">CPU</string>
+  <string name="diagnostics_page_profiler_memory">Memory</string>
+  <string name="diagnostics_page_profiler_memory_desc">peak %1$s · heap %2$s/%3$s MB · native %4$s MB · threads %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">No sample yet</string>
+  <string name="diagnostics_page_profiler_no_threads">No busy threads</string>
+  <string name="diagnostics_page_profiler_spans">Spans</string>
+  <string name="diagnostics_page_profiler_no_spans">No spans recorded</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d calls · avg %2$s · max %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">Slow calls (≥ 1 s)</string>
+  <string name="diagnostics_page_profiler_counters">Counters</string>
   <string name="diagnostics_page_empty">No log entries yet.</string>
   <string name="diagnostics_page_all">All</string>
   <string name="setting_page_preferences_ui">UI Preferences</string>

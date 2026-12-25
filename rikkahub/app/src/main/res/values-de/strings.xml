@@ -2032,6 +2032,17 @@
   <string name="diagnostics_page_title">Diagnose</string>
   <string name="diagnostics_page_profiler">Profiler</string>
   <string name="diagnostics_page_logs">Protokolle</string>
+  <string name="diagnostics_page_profiler_remaining">noch %1$s</string>
+  <string name="diagnostics_page_profiler_cpu">CPU</string>
+  <string name="diagnostics_page_profiler_memory">Speicher</string>
+  <string name="diagnostics_page_profiler_memory_desc">Spitze %1$s · Heap %2$s/%3$s MB · nativ %4$s MB · Threads %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">Noch keine Messung</string>
+  <string name="diagnostics_page_profiler_no_threads">Keine aktiven Threads</string>
+  <string name="diagnostics_page_profiler_spans">Spans</string>
+  <string name="diagnostics_page_profiler_no_spans">Keine Spans aufgezeichnet</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d Aufrufe · Ø %2$s · max %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">Langsame Aufrufe (≥ 1 s)</string>
+  <string name="diagnostics_page_profiler_counters">Zähler</string>
   <string name="diagnostics_page_empty">Noch keine Protokolleinträge.</string>
   <string name="diagnostics_page_all">Alle</string>
   <string name="setting_page_search_length_hint">Zeichen; 0 = unbegrenzt</string>

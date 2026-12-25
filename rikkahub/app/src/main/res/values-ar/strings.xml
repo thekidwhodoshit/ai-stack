@@ -2032,6 +2032,17 @@
   <string name="diagnostics_page_title">التشخيص</string>
   <string name="diagnostics_page_profiler">محلل الأداء</string>
   <string name="diagnostics_page_logs">السجلات</string>
+  <string name="diagnostics_page_profiler_remaining">متبقٍ %1$s</string>
+  <string name="diagnostics_page_profiler_cpu">المعالج</string>
+  <string name="diagnostics_page_profiler_memory">الذاكرة</string>
+  <string name="diagnostics_page_profiler_memory_desc">الذروة %1$s · الكومة %2$s/%3$s MB · الأصلية %4$s MB · الخيوط %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">لا توجد قياسات بعد</string>
+  <string name="diagnostics_page_profiler_no_threads">لا توجد خيوط مشغولة</string>
+  <string name="diagnostics_page_profiler_spans">النطاقات</string>
+  <string name="diagnostics_page_profiler_no_spans">لم تُسجَّل أي نطاقات</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d استدعاءات · المتوسط %2$s · الأقصى %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">الاستدعاءات البطيئة (≥ 1 ث)</string>
+  <string name="diagnostics_page_profiler_counters">العدّادات</string>
   <string name="diagnostics_page_empty">لا توجد مدخلات في السجل بعد.</string>
   <string name="diagnostics_page_all">الكل</string>
   <string name="setting_page_search_length_hint">الأحرف؛ 0 = بلا حد</string>

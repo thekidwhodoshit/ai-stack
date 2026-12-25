@@ -2032,6 +2032,17 @@
   <string name="diagnostics_page_title">診斷</string>
   <string name="diagnostics_page_profiler">效能分析</string>
   <string name="diagnostics_page_logs">日誌</string>
+  <string name="diagnostics_page_profiler_remaining">剩餘 %1$s</string>
+  <string name="diagnostics_page_profiler_cpu">CPU</string>
+  <string name="diagnostics_page_profiler_memory">記憶體</string>
+  <string name="diagnostics_page_profiler_memory_desc">峰值 %1$s · 堆積 %2$s/%3$s MB · 原生 %4$s MB · 執行緒 %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">還沒有取樣</string>
+  <string name="diagnostics_page_profiler_no_threads">沒有忙碌的執行緒</string>
+  <string name="diagnostics_page_profiler_spans">耗時區間</string>
+  <string name="diagnostics_page_profiler_no_spans">尚未記錄任何區間</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d 次 · 平均 %2$s · 最大 %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">慢呼叫 (≥ 1 秒)</string>
+  <string name="diagnostics_page_profiler_counters">計數器</string>
   <string name="diagnostics_page_empty">還沒有日誌項目。</string>
   <string name="diagnostics_page_all">全部</string>
   <string name="setting_page_search_length_hint">字元數；0 = 不限制</string>

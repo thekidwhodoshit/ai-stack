@@ -367,15 +367,15 @@ object Profiler {
         )
     }
 
-    private fun formatPercent(value: Double): String = String.format(java.util.Locale.US, "%.1f%%", value)
+    internal fun formatPercent(value: Double): String = String.format(java.util.Locale.US, "%.1f%%", value)
 
-    private fun formatMillis(ms: Double): String = when {
+    internal fun formatMillis(ms: Double): String = when {
         ms >= 60_000 -> String.format(java.util.Locale.US, "%.1fm", ms / 60_000.0)
         ms >= 1_000 -> String.format(java.util.Locale.US, "%.1fs", ms / 1_000.0)
         else -> String.format(java.util.Locale.US, "%.0fms", ms)
     }
 
-    private fun formatDuration(ms: Long): String {
+    internal fun formatDuration(ms: Long): String {
         val totalSeconds = ms / 1000
         val minutes = totalSeconds / 60
         val seconds = totalSeconds % 60

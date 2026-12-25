@@ -2034,6 +2034,17 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="diagnostics_page_title">진단</string>
   <string name="diagnostics_page_profiler">프로파일러</string>
   <string name="diagnostics_page_logs">로그</string>
+  <string name="diagnostics_page_profiler_remaining">%1$s 남음</string>
+  <string name="diagnostics_page_profiler_cpu">CPU</string>
+  <string name="diagnostics_page_profiler_memory">메모리</string>
+  <string name="diagnostics_page_profiler_memory_desc">최대 %1$s · 힙 %2$s/%3$s MB · 네이티브 %4$s MB · 스레드 %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">아직 샘플이 없습니다</string>
+  <string name="diagnostics_page_profiler_no_threads">활성 스레드 없음</string>
+  <string name="diagnostics_page_profiler_spans">스팬</string>
+  <string name="diagnostics_page_profiler_no_spans">기록된 스팬이 없습니다</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d회 · 평균 %2$s · 최대 %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">느린 호출 (≥ 1초)</string>
+  <string name="diagnostics_page_profiler_counters">카운터</string>
   <string name="diagnostics_page_empty">아직 로그 항목이 없습니다.</string>
   <string name="diagnostics_page_all">전체</string>
   <string name="setting_page_search_length_hint">문자 수, 0 = 제한 없음</string>

@@ -2034,6 +2034,17 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="diagnostics_page_title">診断</string>
   <string name="diagnostics_page_profiler">プロファイラ</string>
   <string name="diagnostics_page_logs">ログ</string>
+  <string name="diagnostics_page_profiler_remaining">残り %1$s</string>
+  <string name="diagnostics_page_profiler_cpu">CPU</string>
+  <string name="diagnostics_page_profiler_memory">メモリ</string>
+  <string name="diagnostics_page_profiler_memory_desc">ピーク %1$s · ヒープ %2$s/%3$s MB · ネイティブ %4$s MB · スレッド %5$d</string>
+  <string name="diagnostics_page_profiler_no_sample">まだサンプルがありません</string>
+  <string name="diagnostics_page_profiler_no_threads">ビジーなスレッドなし</string>
+  <string name="diagnostics_page_profiler_spans">スパン</string>
+  <string name="diagnostics_page_profiler_no_spans">記録されたスパンはありません</string>
+  <string name="diagnostics_page_profiler_span_stats">%1$d 回 · 平均 %2$s · 最大 %3$s</string>
+  <string name="diagnostics_page_profiler_slow_calls">遅い呼び出し (≥ 1 秒)</string>
+  <string name="diagnostics_page_profiler_counters">カウンター</string>
   <string name="diagnostics_page_empty">ログエントリはまだありません。</string>
   <string name="diagnostics_page_all">すべて</string>
   <string name="setting_page_search_length_hint">文字数。0 = 無制限</string>

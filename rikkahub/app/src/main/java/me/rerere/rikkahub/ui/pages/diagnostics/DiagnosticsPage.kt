@@ -5,24 +5,27 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -40,6 +43,8 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,11 +57,17 @@ import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.Share04
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.nav.BackButton
+import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.CardGroupValue
 import me.rerere.rikkahub.ui.components.ui.PagerTab
 import me.rerere.rikkahub.ui.components.ui.PagerTabs
+import me.rerere.rikkahub.ui.components.ui.switchItem
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.ui.theme.JetbrainsMono
 import me.rerere.rikkahub.utils.Profiler
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private enum class DiagnosticsTab(
     override val icon: ImageVector,
@@ -70,9 +81,10 @@ private enum class DiagnosticsTab(
 }
 
 /**
- * 诊断页（V2-BACKLOG item 8）：两个 tab —— Logs 读 [Log] 的环形缓冲，按 tag 过滤，能复制 /
- * 分享 / 清空，每秒刷新一次；Profiler 是 [Profiler] 的开关和报告（单独滚动）。两者各占一页，
- * 报告再长也不会把日志挤掉。
+ * 诊断页（V2-BACKLOG item 8）：两个 tab —— Logs 读 [Log] 的环形缓冲，一条日志一张卡片
+ * （和 Request Logs 页同一个卡片样式），顶部按 tag 过滤，能复制 / 分享 / 清空，每秒刷新；
+ * Profiler 是 [Profiler] 的开关和数据，按资源 / spans / slow calls / counters 分组成
+ * CardGroup，报告再长也不会把日志挤掉。
  */
 @Composable
 fun DiagnosticsPage() {
@@ -172,16 +184,13 @@ fun DiagnosticsPage() {
             ) { page ->
                 when (DiagnosticsTab.entries[page]) {
                     DiagnosticsTab.LOGS -> DiagnosticsLogsTab(
-                        filtered = filtered,
+                        records = filtered,
                         tags = tags,
                         selectedTag = selectedTag,
                         onSelectTag = { selectedTag = it },
                     )
 
-                    DiagnosticsTab.PROFILER -> DiagnosticsProfilerTab(
-                        running = profile.running,
-                        profileText = profileText,
-                    )
+                    DiagnosticsTab.PROFILER -> DiagnosticsProfilerTab(profile = profile)
                 }
             }
         }
@@ -190,7 +199,7 @@ fun DiagnosticsPage() {
 
 @Composable
 private fun DiagnosticsLogsTab(
-    filtered: List<Log.Record>,
+    records: List<Log.Record>,
     tags: List<String>,
     selectedTag: String?,
     onSelectTag: (String?) -> Unit,
@@ -216,29 +225,26 @@ private fun DiagnosticsLogsTab(
                 )
             }
         }
-        if (filtered.isEmpty()) {
-            Text(
-                text = stringResource(R.string.diagnostics_page_empty),
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (records.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.diagnostics_page_empty),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
-            SelectionContainer(modifier = Modifier.weight(1f)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    filtered.forEach { record ->
-                        Text(
-                            text = Log.format(record),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = JetbrainsMono,
-                        )
-                    }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(records) { record ->
+                    LogRecordCard(record)
                 }
             }
         }
@@ -246,40 +252,191 @@ private fun DiagnosticsLogsTab(
 }
 
 @Composable
-private fun DiagnosticsProfilerTab(
-    running: Boolean,
-    profileText: String,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.diagnostics_page_profiler),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = running,
-                onCheckedChange = { enabled -> if (enabled) Profiler.start() else Profiler.stop() },
-            )
-        }
-        SelectionContainer(modifier = Modifier.weight(1f)) {
+private fun LogRecordCard(record: Log.Record) {
+    val timeFormat = remember { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
+    val tagColor = when (record.level) {
+        'E' -> MaterialTheme.colorScheme.error
+        'W' -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CustomColors.cardColorsOnSurfaceContainer,
+    ) {
+        SelectionContainer {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${record.level}/${record.tag}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = tagColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = remember(record.timestamp) { timeFormat.format(Date(record.timestamp)) },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
-                    text = profileText,
+                    text = record.message,
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = JetbrainsMono,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsProfilerTab(profile: Profiler.Snapshot) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            CardGroup {
+                switchItem(
+                    checked = profile.running,
+                    onCheckedChange = { enabled -> if (enabled) Profiler.start() else Profiler.stop() },
+                    supportingContent = (if (profile.running) {
+                        Profiler.formatDuration(profile.remainingMs)
+                    } else null)?.let { remaining ->
+                        {
+                            Text(
+                                stringResource(
+                                    R.string.diagnostics_page_profiler_remaining,
+                                    remaining,
+                                )
+                            )
+                        }
+                    },
+                    headlineContent = { Text(stringResource(R.string.diagnostics_page_profiler)) },
+                )
+            }
+        }
+
+        item {
+            CardGroup {
+                item(
+                    headlineContent = { Text(stringResource(R.string.diagnostics_page_profiler_cpu)) },
+                    supportingContent = {
+                        Text(
+                            if (profile.cpuPercent != null) {
+                                if (profile.threads.isEmpty()) {
+                                    stringResource(R.string.diagnostics_page_profiler_no_threads)
+                                } else {
+                                    profile.threads.joinToString("  ") {
+                                        "${it.name} ${Profiler.formatPercent(it.cpuPercent)}"
+                                    }
+                                }
+                            } else {
+                                stringResource(R.string.diagnostics_page_profiler_no_sample)
+                            }
+                        )
+                    },
+                    trailingContent = profile.cpuPercent?.let { percent ->
+                        { Text(Profiler.formatPercent(percent)) }
+                    },
+                )
+                item(
+                    headlineContent = { Text(stringResource(R.string.diagnostics_page_profiler_memory)) },
+                    supportingContent = {
+                        Text(
+                            stringResource(
+                                R.string.diagnostics_page_profiler_memory_desc,
+                                profile.peakRssMb?.let { "${it.toInt()} MB" } ?: "?",
+                                profile.heapUsedMb.toInt(),
+                                profile.heapMaxMb.toInt(),
+                                profile.nativeHeapMb.toInt(),
+                                profile.threadCount,
+                            )
+                        )
+                    },
+                    trailingContent = {
+                        Text(profile.rssMb?.let { "${it.toInt()} MB" } ?: "?")
+                    },
+                )
+            }
+        }
+
+        item {
+            CardGroup(title = { Text(stringResource(R.string.diagnostics_page_profiler_spans)) }) {
+                if (profile.spans.isEmpty()) {
+                    item(
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.diagnostics_page_profiler_no_spans),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                    )
+                } else {
+                    profile.spans.forEach { span ->
+                        item(
+                            headlineContent = {
+                                Text(text = span.name, fontFamily = JetbrainsMono)
+                            },
+                            supportingContent = {
+                                Text(
+                                    stringResource(
+                                        R.string.diagnostics_page_profiler_span_stats,
+                                        span.count,
+                                        Profiler.formatMillis(span.avgMs),
+                                        Profiler.formatMillis(span.maxMs),
+                                    )
+                                )
+                            },
+                            trailingContent = { Text(Profiler.formatMillis(span.totalMs)) },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (profile.slowCalls.isNotEmpty()) {
+            item {
+                CardGroup(title = { Text(stringResource(R.string.diagnostics_page_profiler_slow_calls)) }) {
+                    profile.slowCalls.forEach { call ->
+                        item(
+                            headlineContent = {
+                                Text(text = call.name, fontFamily = JetBrainsMono)
+                            },
+                            supportingContent = call.detail.takeIf { it.isNotBlank() }?.let { detail ->
+                                { Text(detail) }
+                            },
+                            trailingContent = { Text(Profiler.formatMillis(call.ms)) },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (profile.counters.isNotEmpty()) {
+            item {
+                CardGroup(title = { Text(stringResource(R.string.diagnostics_page_profiler_counters)) }) {
+                    formItem {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            profile.counters.entries.forEach { (key, value) ->
+                                CardGroupValue(text = "$key=$value")
+                            }
+                        }
+                    }
+                }
             }
         }
     }
