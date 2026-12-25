@@ -22,6 +22,8 @@ upstream code: the material3 `srcDir` deprecation + three `!!` in ColorSpec2025.
 `RootfsPatcher.kt:148` (from the 3.4.1 sync), and four `runCatching` lines in the vendored
 3.4.0 workspace tests (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). The
 620 build (run 51723200992) is green with exactly those nine; nothing fork-owned is in it.
+The 625 build (run 51795220679, commit 99128b2; the Diagnostics Logs/Profiler tab split)
+is green with the same nine lines — the page change added no warnings.
 
 ## What is already done
 

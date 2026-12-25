@@ -689,6 +689,15 @@ With the log in place the temporary UI markers are gone too (operator, 2026-12-1
 `(HTTP <code>, retried N times)` to the error text — the provider's error is rethrown
 as-is and the step/status/keyFailovers facts live in the `Log.w` line.)*
 
+*(UPDATED 2026-12-25: the Diagnostics page is now two tabs — Logs (tag chips + log list)
+and Profiler (the switch row + the report in its own `verticalScroll`), using the app's
+`PagerTabs` + `HorizontalPager` pattern; the top bar actions follow the selected tab
+(copy / share / clear for Logs, copy / reset for Profiler) and `diagnostics_page_logs` is
+new in the nine catalogs. Operator request: the profiler block sat above the log list in
+one column and a long report pushed the log view down. Compiled green in the 625 build
+(`aistack/625`, run 51795220679, commit 99128b2; assemble 11m 35s, tests 45s, the same
+nine upstream warnings). Device check pending.)*
+
 ## 9. In-app updater (operator request, 2026-12-20) — CLOSED
 
 The fork removed upstream's update checks (the app never phones home about versions); the
