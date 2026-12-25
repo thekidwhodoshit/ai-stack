@@ -1338,8 +1338,13 @@ pointers all speak the same path space. `WorkspaceVector.listFiles` and the keyw
 script run with `cwd = root`; the listing cache is keyed `workspaceId|root`.
 **Device-checked 2026-12-25 (operator):** the Directory dialog — browsing, the
 `Not a folder inside /workspace` and `Folder does not exist` rejections with Save disabled,
-saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fallback (the
-`retrieval dir <dir> is gone; using /workspace` line) is not device-verified yet.
+saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fallback is
+device-checked too: with the Directory set to `test` and that folder deleted, a workspace
+shell call logged `retrieval dir test is gone; using /workspace (a3d9b47b…)` at 11:23:22,
+injected keyword hits from the whole /workspace (`inject: kw=3 sem=0/0 files=3`), and — the
+old index belonged to the deleted root — the index rebuilt for root "" (`semantic:
+index=missing`; `list: … parsed=4166`, `build: 0/24215 chunks cached, embedding 24215` on
+the NPU, `engine: released at turn end`).
 
 ## Retrieval performance pass (2026-12-21)
 
@@ -1385,7 +1390,8 @@ saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fal
   root=ai-stack` and `embed 22.2 s  93 chunks`; counters `vector.list.files=3154`,
   `embed.chunks=93`. No `retrieval.dir` span: after the app restart the due folder check was
   folded into `retrieval.shell` (`#ROOT ok`, root stayed `ai-stack`). The deleted-folder
-  `#ROOT -` line is still to run.
+  `#ROOT -` branch ran 2026-12-25: Diagnostics logged `retrieval dir test is gone; using
+  /workspace (…)` from the folded call and the keyword block came from the whole /workspace.
 
 - **The non-git listing find now prunes the excluded dirs (2026-12-25).** The listing notes
   above say "else pruned find" but `listScript`'s fallback was a plain `find . -type f` that
