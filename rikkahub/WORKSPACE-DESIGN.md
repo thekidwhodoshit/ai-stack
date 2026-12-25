@@ -1370,4 +1370,6 @@ saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fal
   listing's list and cleanup calls `vector.list.shell`, so `shell` holds only the model's own
   calls. Dry-run of the generated script under sh on a fake workspace (folder, missing folder,
   folder with a space, folder with a quote): marker, `#DF` line, sentinel and matches all as
-  expected. Source-verified only - the next dispatched build is the compile check.
+  expected. Compiled in the 612 build (run 51713667668, assemble green); the device side (the
+  profiler capture showing `retrieval.shell`, and the deleted-folder `#ROOT -` line) is still
+  to run.
