@@ -362,7 +362,7 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("reap takes no command"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("REAPEOF"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("echo \"reap: \$TREE\""))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/*")))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/*"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))
