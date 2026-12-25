@@ -1395,5 +1395,5 @@ saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fal
   (`find . \( -name .git -o -name node_modules -o -name dist -o -name build -o -name .ssh \)
   -prune -o -type f -exec stat ...`); the git branch (`git ls-files --cached --others
   --exclude-standard`) already omits `.git` and ignored files. Dry-run in the workspace shell
-  on a fake tree: only the kept file was printed, the five pruned dirs absent.
-  Source-verified only - the next dispatched build is the compile check.
+  on a fake tree: only the kept file was printed, the five pruned dirs absent. Compiled in
+  the 618 build (run 51720630103, assemble green).
