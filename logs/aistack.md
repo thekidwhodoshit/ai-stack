@@ -1,8 +1,8 @@
 # aistack
 
-- run: 51688813786, attempt 1
-- at: 2026-12-25T00:01:13Z
-- commit: 3079a5f2f3fae475de593ab100a11017730e9f9b
+- run: 51692262521, attempt 1
+- at: 2026-12-25T00:24:34Z
+- commit: 0194a13a6384007e93fb5d79d7c28d9bda6f7cc8
 - result: failure
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.1
 upstream newest: 3.4.1
-version code: 608
-version name: 3.4.1-608
-release tag:  aistack/608
+version code: 609
+version name: 3.4.1-609
+release tag:  aistack/609
 ```
 
 ## signing
@@ -44,7 +44,6 @@ total 115732
 ## assemble
 
 ```
-> Task :material3:extractReleaseSupportedLocales FROM-CACHE
 > Task :mediagen:extractReleaseSupportedLocales FROM-CACHE
 > Task :oauth:extractReleaseSupportedLocales
 > Task :search:extractReleaseSupportedLocales
@@ -56,11 +55,15 @@ total 115732
 > Task :workspace:extractReleaseSupportedLocales FROM-CACHE
 > Task :app:generateGithubReleaseLocaleConfig
 > Task :app:generateGithubReleaseResources
+> Task :app:packageGithubReleaseResources
+> Task :ai:compileReleaseKotlin
+> Task :app:processGithubReleaseNavigationResources
+> Task :app:parseGithubReleaseLocalResources
 > Task :ui:compileReleaseKotlin
 > Task :ui:compileReleaseJavaWithJavac NO-SOURCE
 > Task :ui:mergeReleaseGeneratedProguardFiles
 > Task :ui:exportReleaseConsumerProguardFiles
-> Task :app:packageGithubReleaseResources
+> Task :app:generateGithubReleaseRFile
 > Task :document:bundleLibCompileToJarRelease
 > Task :material3:bundleLibCompileToJarRelease
 > Task :mediagen:bundleLibCompileToJarRelease
@@ -70,9 +73,6 @@ total 115732
 > Task :ui:bundleLibCompileToJarRelease
 > Task :web:bundleLibCompileToJarRelease
 > Task :workspace:bundleLibCompileToJarRelease
-> Task :app:processGithubReleaseNavigationResources
-> Task :app:parseGithubReleaseLocalResources
-> Task :app:javaPreCompileGithubRelease
 > Task :ai:prepareReleaseArtProfile
 > Task :common:prepareReleaseArtProfile
 > Task :document:prepareReleaseArtProfile
@@ -86,7 +86,7 @@ total 115732
 > Task :ui:prepareReleaseArtProfile
 > Task :web:prepareReleaseArtProfile
 > Task :workspace:prepareReleaseArtProfile
-> Task :app:generateGithubReleaseRFile
+> Task :app:checkGithubReleaseDuplicateClasses
 > Task :ai:mapReleaseSourceSetPaths
 > Task :ai:compileReleaseLibraryResources
 > Task :ai:writeReleaseAarMetadata
@@ -104,7 +104,7 @@ total 115732
 > Task :workspace:writeReleaseAarMetadata
 > Task :app:mergeGithubReleaseArtProfile
 > Task :app:compileGithubReleaseNavigationResources
-> Task :app:checkGithubReleaseAarMetadata
+> Task :app:javaPreCompileGithubRelease
 > Task :app:createGithubReleaseCompatibleScreenManifests
 > Task :ai:extractDeepLinksRelease
 > Task :ai:processReleaseManifest
@@ -122,22 +122,22 @@ total 115732
 > Task :search:extractDeepLinksRelease FROM-CACHE
 > Task :search:processReleaseManifest
 > Task :searchmob:extractDeepLinksRelease FROM-CACHE
-> Task :searchmob:processReleaseManifest
+> Task :app:checkGithubReleaseAarMetadata
 > Task :speech:extractDeepLinksRelease FROM-CACHE
-> Task :speech:processReleaseManifest
+> Task :searchmob:processReleaseManifest
 > Task :terminal:extractDeepLinksRelease FROM-CACHE
-> Task :terminal:processReleaseManifest
+> Task :speech:processReleaseManifest
 > Task :ui:extractDeepLinksRelease FROM-CACHE
-> Task :ui:processReleaseManifest
+> Task :terminal:processReleaseManifest
 > Task :web:extractDeepLinksRelease FROM-CACHE
+> Task :ui:processReleaseManifest
 > Task :web:processReleaseManifest
 > Task :workspace:extractDeepLinksRelease FROM-CACHE
-> Task :workspace:processReleaseManifest
-> Task :app:checkGithubReleaseDuplicateClasses
 > Task :common:mapReleaseSourceSetPaths
 > Task :common:compileReleaseLibraryResources FROM-CACHE
 > Task :document:mapReleaseSourceSetPaths
 > Task :document:compileReleaseLibraryResources FROM-CACHE
+> Task :workspace:processReleaseManifest
 > Task :material3:mapReleaseSourceSetPaths
 > Task :material3:compileReleaseLibraryResources FROM-CACHE
 > Task :mediagen:mapReleaseSourceSetPaths
@@ -159,7 +159,10 @@ total 115732
 > Task :workspace:mapReleaseSourceSetPaths
 > Task :workspace:compileReleaseLibraryResources FROM-CACHE
 > Task :common:bundleLibRuntimeToJarRelease
+> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
 > Task :document:bundleLibRuntimeToJarRelease
+> Task :app:processGithubReleaseManifestForPackage
 > Task :material3:bundleLibRuntimeToJarRelease
 > Task :mediagen:bundleLibRuntimeToJarRelease
 > Task :oauth:bundleLibRuntimeToJarRelease
@@ -170,76 +173,69 @@ total 115732
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
 > Task :app:extractProguardFiles
-> Task :ai:processReleaseJavaRes
 > Task :common:processReleaseJavaRes
+> Task :ai:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
 > Task :material3:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
 > Task :searchmob:processReleaseJavaRes
-> Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
+> Task :speech:processReleaseJavaRes
 > Task :ui:processReleaseJavaRes
-> Task :web:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
 > Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :ai:mergeReleaseAssets
+> Task :web:processReleaseJavaRes
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
 > Task :common:mergeReleaseAssets
 > Task :document:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
+> Task :ai:mergeReleaseAssets
 > Task :material3:generateReleaseAssets UP-TO-DATE
+> Task :document:mergeReleaseAssets
 > Task :material3:mergeReleaseAssets
+> Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
-> Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :oauth:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
-> Task :search:mergeReleaseAssets
+> Task :oauth:mergeReleaseAssets
 > Task :searchmob:generateReleaseAssets UP-TO-DATE
-> Task :searchmob:mergeReleaseAssets
+> Task :search:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
-> Task :speech:mergeReleaseAssets
+> Task :searchmob:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
+> Task :speech:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
-> Task :web:mergeReleaseAssets
+> Task :ui:mergeReleaseAssets
 > Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :workspace:mergeReleaseAssets
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
-> Task :app:processGithubReleaseManifestForPackage
+> Task :web:mergeReleaseAssets
 > Task :ai:extractProguardFiles
 > Task :common:createFullJarRelease
 > Task :common:extractProguardFiles
-> Task :app:mergeGithubReleaseAssets
-> Task :app:compressGithubReleaseAssets
-> Task :common:prepareLintJarForPublish
-> Task :common:checkReleaseAarMetadata
-> Task :common:extractDeepLinksForAarRelease
+> Task :workspace:mergeReleaseAssets
 > Task :common:generateReleaseLintModel
-> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:prepareLintJarForPublish
 > Task :ai:compileReleaseJavaWithJavac
-> Task :ai:bundleLibCompileToJarRelease
-> Task :common:mergeReleaseJavaResource
+> Task :common:checkReleaseAarMetadata
 > Task :ai:mergeReleaseGeneratedProguardFiles
+> Task :ai:bundleLibCompileToJarRelease
 > Task :ai:exportReleaseConsumerProguardFiles
+> Task :app:mergeGithubReleaseAssets
 > Task :ai:bundleLibRuntimeToJarRelease
-> Task :common:extractReleaseAnnotations
-> Task :common:syncReleaseLibJars
-> Task :common:bundleReleaseLocalLintAar
-> Task :common:writeReleaseLintModelMetadata
+> Task :app:compressGithubReleaseAssets
+> Task :common:extractDeepLinksForAarRelease
 > Task :ai:generateReleaseLintVitalModel
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:mergeReleaseJavaResource
+> Task :common:writeReleaseLintModelMetadata
 > Task :ai:prepareLintJarForPublish
 > Task :ai:createFullJarRelease
 > Task :ai:generateReleaseLintModel
 > Task :document:createFullJarRelease
 > Task :document:extractProguardFiles
-> Task :app:mergeGithubReleaseResources
 > Task :document:generateReleaseLintModel
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
@@ -262,6 +258,10 @@ total 115732
 > Task :search:prepareLintJarForPublish
 > Task :speech:createFullJarRelease
 > Task :speech:extractProguardFiles
+> Task :common:extractReleaseAnnotations
+> Task :common:syncReleaseLibJars
+> Task :common:bundleReleaseLocalLintAar
+> Task :app:mergeGithubReleaseResources
 > Task :speech:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
@@ -302,13 +302,15 @@ total 115732
 > Task :document:extractReleaseAnnotations
 > Task :document:mergeReleaseConsumerProguardFiles
 > Task :document:mergeReleaseJavaResource
-> Task :app:processGithubReleaseResources
 > Task :document:syncReleaseLibJars
 > Task :document:bundleReleaseLocalLintAar
 > Task :speech:checkReleaseAarMetadata
 > Task :speech:extractDeepLinksForAarRelease FROM-CACHE
+> Task :speech:extractReleaseAnnotations
 > Task :speech:mergeReleaseConsumerProguardFiles
 > Task :speech:mergeReleaseJavaResource
+> Task :speech:syncReleaseLibJars
+> Task :speech:bundleReleaseLocalLintAar
 > Task :mediagen:checkReleaseAarMetadata
 > Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
 > Task :mediagen:extractReleaseAnnotations
@@ -321,66 +323,63 @@ total 115732
 > Task :material3:extractReleaseAnnotations
 > Task :material3:mergeReleaseConsumerProguardFiles
 > Task :material3:mergeReleaseJavaResource
-> Task :speech:extractReleaseAnnotations
 > Task :material3:syncReleaseLibJars
 > Task :material3:bundleReleaseLocalLintAar
-> Task :speech:syncReleaseLibJars
-> Task :speech:bundleReleaseLocalLintAar
 > Task :ui:checkReleaseAarMetadata
 > Task :ui:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:mergeReleaseConsumerProguardFiles
-> Task :ui:mergeReleaseJavaResource
-> Task :workspace:checkReleaseAarMetadata
-> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:extractReleaseAnnotations
-> Task :workspace:extractReleaseAnnotations
-> Task :workspace:mergeReleaseConsumerProguardFiles
-> Task :workspace:mergeReleaseJavaResource
-> Task :workspace:syncReleaseLibJars
-> Task :workspace:bundleReleaseLocalLintAar
-> Task :ui:syncReleaseLibJars
-> Task :terminal:checkReleaseAarMetadata
-> Task :ui:bundleReleaseLocalLintAar
-> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
-> Task :terminal:extractReleaseAnnotations
-> Task :terminal:mergeReleaseConsumerProguardFiles
-> Task :terminal:mergeReleaseJavaResource
-> Task :oauth:checkReleaseAarMetadata
-> Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:extractReleaseAnnotations
-> Task :oauth:mergeReleaseConsumerProguardFiles
-> Task :terminal:syncReleaseLibJars
-> Task :oauth:mergeReleaseJavaResource
-> Task :terminal:bundleReleaseLocalLintAar
-> Task :searchmob:checkReleaseAarMetadata
-> Task :oauth:syncReleaseLibJars
-> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:bundleReleaseLocalLintAar
-> Task :searchmob:extractReleaseAnnotations
-> Task :searchmob:mergeReleaseConsumerProguardFiles
-> Task :ai:writeReleaseLintModelMetadata
-> Task :searchmob:mergeReleaseJavaResource
 > Task :search:compileReleaseKotlin
 > Task :search:compileReleaseJavaWithJavac NO-SOURCE
 > Task :search:mergeReleaseGeneratedProguardFiles
 > Task :search:exportReleaseConsumerProguardFiles
-> Task :searchmob:syncReleaseLibJars
 > Task :search:bundleLibCompileToJarRelease
+> Task :app:processGithubReleaseResources
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :search:processReleaseJavaRes
+> Task :ui:extractReleaseAnnotations
 > Task :search:createFullJarRelease
-> Task :search:generateReleaseLintModel
 > Task :search:mergeReleaseConsumerProguardFiles
 > Task :search:mergeReleaseJavaResource
+> Task :search:generateReleaseLintModel
+> Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:mergeReleaseJavaResource
+> Task :ui:syncReleaseLibJars
+> Task :ui:bundleReleaseLocalLintAar
 > Task :search:syncReleaseLibJars
 > Task :search:bundleReleaseLocalLintAar
+> Task :workspace:checkReleaseAarMetadata
+> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
+> Task :workspace:mergeReleaseConsumerProguardFiles
+> Task :workspace:mergeReleaseJavaResource
+> Task :terminal:checkReleaseAarMetadata
+> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
+> Task :terminal:extractReleaseAnnotations
+> Task :terminal:mergeReleaseConsumerProguardFiles
+> Task :terminal:mergeReleaseJavaResource
+> Task :terminal:syncReleaseLibJars
+> Task :terminal:bundleReleaseLocalLintAar
+> Task :oauth:checkReleaseAarMetadata
+> Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
+> Task :oauth:extractReleaseAnnotations
+> Task :oauth:mergeReleaseConsumerProguardFiles
+> Task :oauth:mergeReleaseJavaResource
+> Task :workspace:extractReleaseAnnotations
+> Task :oauth:syncReleaseLibJars
+> Task :oauth:bundleReleaseLocalLintAar
+> Task :workspace:syncReleaseLibJars
+> Task :workspace:bundleReleaseLocalLintAar
+> Task :searchmob:checkReleaseAarMetadata
+> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
+> Task :searchmob:mergeReleaseConsumerProguardFiles
+> Task :searchmob:mergeReleaseJavaResource
+> Task :ai:writeReleaseLintModelMetadata
+> Task :searchmob:extractReleaseAnnotations
+> Task :searchmob:syncReleaseLibJars
 > Task :searchmob:bundleReleaseLocalLintAar
 > Task :common:lintVitalAnalyzeRelease
 > Task :document:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease
 > Task :document:lintVitalAnalyzeRelease
 > Task :material3:writeReleaseLintModelMetadata
-> Task :app:kspGithubReleaseKotlin
+> Task :ai:lintVitalAnalyzeRelease
 > Task :material3:lintVitalAnalyzeRelease
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease
@@ -388,15 +387,16 @@ total 115732
 > Task :searchmob:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease
 > Task :search:writeReleaseLintModelMetadata
+> Task :app:kspGithubReleaseKotlin
 > Task :search:lintVitalAnalyzeRelease
 > Task :speech:writeReleaseLintModelMetadata
 > Task :terminal:lintVitalAnalyzeRelease
 > Task :terminal:writeReleaseLintModelMetadata
-> Task :speech:lintVitalAnalyzeRelease
-> Task :ui:writeReleaseLintModelMetadata
 > Task :searchmob:lintVitalAnalyzeRelease
-> Task :web:writeReleaseLintModelMetadata
+> Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease
+> Task :web:writeReleaseLintModelMetadata
+> Task :speech:lintVitalAnalyzeRelease
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
 > Task :document:generateReleaseLintVitalModel
@@ -441,7 +441,7 @@ total 115732
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 13m 19s
+BUILD SUCCESSFUL in 9m 34s
 552 actionable tasks: 472 executed, 80 from cache
 Configuration cache entry stored.
 ```
@@ -449,7 +449,7 @@ Configuration cache entry stored.
 ## tests
 
 ```
-Calculating task graph as no cached configuration is available for tasks: :workspace:testReleaseUnitTest
+Calculating task graph as no cached configuration is available for tasks: :workspace:testDebugUnitTest
 > Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :build-logic:compileKotlin UP-TO-DATE
 > Task :build-logic:compileJava NO-SOURCE
@@ -457,122 +457,61 @@ Calculating task graph as no cached configuration is available for tasks: :works
 > Task :build-logic:processResources UP-TO-DATE
 > Task :build-logic:classes UP-TO-DATE
 > Task :build-logic:jar UP-TO-DATE
+> Task :workspace:preBuild UP-TO-DATE
+> Task :workspace:preDebugBuild UP-TO-DATE
+> Task :workspace:preDebugUnitTestBuild UP-TO-DATE
+> Task :workspace:processDebugNavigationResources FROM-CACHE
+> Task :workspace:javaPreCompileDebug FROM-CACHE
+> Task :workspace:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :workspace:generateDebugResources FROM-CACHE
+> Task :workspace:packageDebugResources
+> Task :workspace:parseDebugLocalResources FROM-CACHE
+> Task :workspace:generateDebugRFile FROM-CACHE
+> Task :workspace:generateDebugUnitTestStubRFile
+
+> Task :workspace:compileDebugKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt:148:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+
+> Task :workspace:compileDebugJavaWithJavac NO-SOURCE
+> Task :workspace:processDebugJavaRes
+> Task :workspace:bundleLibCompileToJarDebug
+> Task :workspace:bundleLibRuntimeToJarDebug
+
+> Task :workspace:compileDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/test/java/me/rerere/workspace/ChrootShellRunnerTest.kt:365:88 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Selection failed
-  Cannot locate tasks that match ':workspace:testReleaseUnitTest' as task 'testReleaseUnitTest' not found in project ':workspace'.
+Execution failed for task ':workspace:compileDebugUnitTestKotlin' (registered by plugin 'com.android.internal.library').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: SYNTAX
+       Kotlin compiler error
+         Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+         Location: /home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/test/java/me/rerere/workspace/ChrootShellRunnerTest.kt line 365
 
 * Try:
-> Run gradlew tasks to get a list of available tasks.
-> For more on name expansion, please refer to https://docs.gradle.org/9.6.0/userguide/command_line_interface.html#sec:name_abbreviation in the Gradle documentation.
 > Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
 > Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.execution.TaskSelectionException: Cannot locate tasks that match ':workspace:testReleaseUnitTest' as task 'testReleaseUnitTest' not found in project ':workspace'.
-	at org.gradle.execution.DefaultTaskSelector.throwTaskSelectionException(DefaultTaskSelector.java:106)
-	at org.gradle.execution.DefaultTaskSelector.getSelection(DefaultTaskSelector.java:87)
-	at org.gradle.execution.selection.DefaultBuildTaskSelector.resolveTaskName(DefaultBuildTaskSelector.java:108)
-	at org.gradle.execution.commandline.CommandLineTaskParser.parseTasks(CommandLineTaskParser.java:49)
-	at org.gradle.execution.TaskNameResolvingBuildTaskScheduler.scheduleRequestedTasks(TaskNameResolvingBuildTaskScheduler.java:65)
-	at org.gradle.execution.DefaultTasksBuildTaskScheduler.scheduleRequestedTasks(DefaultTasksBuildTaskScheduler.java:70)
-	at org.gradle.initialization.DefaultTaskExecutionPreparer.lambda$scheduleRequestedTasks$0(DefaultTaskExecutionPreparer.java:47)
-	at org.gradle.internal.build.BuildProjectRegistry.lambda$withMutableStateOfAllProjects$0(BuildProjectRegistry.java:60)
-	at org.gradle.internal.build.BuildProjectRegistry.lambda$applyToMutableStateOfAllProjects$2(BuildProjectRegistry.java:78)
-	at org.gradle.api.internal.project.DefaultProjectStateRegistry$DefaultBuildProjectRegistry.lambda$fromMutableStateOfAllProjects$0(DefaultProjectStateRegistry.java:278)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withReplacedLocks$4(DefaultWorkerLeaseService.java:450)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocks(DefaultWorkerLeaseService.java:372)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withReplacedLocks(DefaultWorkerLeaseService.java:449)
-	at org.gradle.api.internal.project.DefaultProjectStateRegistry$DefaultBuildProjectRegistry.fromMutableStateOfAllProjects(DefaultProjectStateRegistry.java:277)
-	at org.gradle.internal.build.BuildProjectRegistry.applyToMutableStateOfAllProjects(BuildProjectRegistry.java:77)
-	at org.gradle.internal.build.BuildProjectRegistry.withMutableStateOfAllProjects(BuildProjectRegistry.java:60)
-	at org.gradle.initialization.DefaultTaskExecutionPreparer.scheduleRequestedTasks(DefaultTaskExecutionPreparer.java:46)
-	at org.gradle.initialization.VintageBuildModelController.lambda$scheduleRequestedTasks$0(VintageBuildModelController.java:75)
-	at org.gradle.internal.model.StateTransitionController.lambda$inState$1(StateTransitionController.java:119)
-	at org.gradle.internal.model.StateTransitionController.lambda$inState$2(StateTransitionController.java:134)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
-	at org.gradle.internal.model.StateTransitionController.inState(StateTransitionController.java:130)
-	at org.gradle.internal.model.StateTransitionController.inState(StateTransitionController.java:118)
-	at org.gradle.initialization.VintageBuildModelController.scheduleRequestedTasks(VintageBuildModelController.java:75)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildModelController.scheduleRequestedTasks(ConfigurationCacheAwareBuildModelController.kt:65)
-	at org.gradle.internal.build.DefaultBuildLifecycleController$DefaultWorkGraphBuilder.addRequestedTasks(DefaultBuildLifecycleController.java:414)
-	at org.gradle.internal.buildtree.DefaultBuildTreeWorkPreparer.lambda$scheduleRequestedTasks$0(DefaultBuildTreeWorkPreparer.java:40)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$populateWorkGraph$8(DefaultBuildLifecycleController.java:199)
-	at org.gradle.internal.build.DefaultBuildWorkPreparer.populateWorkGraph(DefaultBuildWorkPreparer.java:42)
-	at org.gradle.internal.build.BuildOperationFiringBuildWorkPreparer$PopulateWorkGraph.populateTaskGraph(BuildOperationFiringBuildWorkPreparer.java:106)
-	at org.gradle.internal.build.BuildOperationFiringBuildWorkPreparer$PopulateWorkGraph.run(BuildOperationFiringBuildWorkPreparer.java:92)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.internal.build.BuildOperationFiringBuildWorkPreparer.populateWorkGraph(BuildOperationFiringBuildWorkPreparer.java:67)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$populateWorkGraph$9(DefaultBuildLifecycleController.java:199)
-	at org.gradle.internal.model.StateTransitionController.lambda$inState$1(StateTransitionController.java:119)
-	at org.gradle.internal.model.StateTransitionController.lambda$inState$2(StateTransitionController.java:134)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
-	at org.gradle.internal.model.StateTransitionController.inState(StateTransitionController.java:130)
-	at org.gradle.internal.model.StateTransitionController.inState(StateTransitionController.java:118)
-	at org.gradle.internal.build.DefaultBuildLifecycleController.populateWorkGraph(DefaultBuildLifecycleController.java:199)
-	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.populateWorkGraph(DefaultBuildWorkGraphController.java:169)
-	at org.gradle.composite.internal.DefaultBuildController.populateWorkGraph(DefaultBuildController.java:76)
-	at org.gradle.composite.internal.DefaultIncludedBuildTaskGraph$DefaultBuildTreeWorkGraphBuilder.withWorkGraph(DefaultIncludedBuildTaskGraph.java:156)
-	at org.gradle.internal.buildtree.DefaultBuildTreeWorkPreparer.lambda$scheduleRequestedTasks$1(DefaultBuildTreeWorkPreparer.java:40)
-	at org.gradle.composite.internal.DefaultIncludedBuildTaskGraph$DefaultBuildTreeWorkGraph$1.run(DefaultIncludedBuildTaskGraph.java:212)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.composite.internal.DefaultIncludedBuildTaskGraph$DefaultBuildTreeWorkGraph.scheduleWork(DefaultIncludedBuildTaskGraph.java:207)
-	at org.gradle.internal.buildtree.DefaultBuildTreeWorkPreparer.scheduleRequestedTasks(DefaultBuildTreeWorkPreparer.java:36)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call$lambda$0(ConfigurationCacheAwareBuildTreeWorkController.kt:60)
-	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks$lambda$1(DefaultConfigurationCache.kt:274)
-	at org.gradle.internal.cc.impl.DefaultConfigurationCache.runWorkThatContributesToCacheEntry(DefaultConfigurationCache.kt:631)
-	at org.gradle.internal.cc.impl.DefaultConfigurationCache.loadOrScheduleRequestedTasks(DefaultConfigurationCache.kt:273)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call(ConfigurationCacheAwareBuildTreeWorkController.kt:57)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1$result$1.call(ConfigurationCacheAwareBuildTreeWorkController.kt:56)
-	at org.gradle.internal.Try.ofFailable(Try.java:46)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1.apply(ConfigurationCacheAwareBuildTreeWorkController.kt:56)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController$scheduleAndRunRequestedTasks$executionResult$1.apply(ConfigurationCacheAwareBuildTreeWorkController.kt:55)
-	at org.gradle.composite.internal.DefaultIncludedBuildTaskGraph.withNewWorkGraph(DefaultIncludedBuildTaskGraph.java:115)
-	at org.gradle.internal.cc.impl.ConfigurationCacheAwareBuildTreeWorkController.scheduleAndRunRequestedTasks(ConfigurationCacheAwareBuildTreeWorkController.kt:55)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.lambda$scheduleAndRunTasks$1(DefaultBuildTreeLifecycleController.java:76)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.lambda$runBuild$5(DefaultBuildTreeLifecycleController.java:121)
-	at org.gradle.internal.model.StateTransitionController.lambda$transition$7(StateTransitionController.java:207)
-	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:304)
-	at org.gradle.internal.model.StateTransitionController.lambda$transition$8(StateTransitionController.java:207)
-	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
-	at org.gradle.internal.model.StateTransitionController.transition(StateTransitionController.java:207)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.runBuild(DefaultBuildTreeLifecycleController.java:118)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.scheduleAndRunTasks(DefaultBuildTreeLifecycleController.java:76)
-	at org.gradle.internal.buildtree.DefaultBuildTreeLifecycleController.scheduleAndRunTasks(DefaultBuildTreeLifecycleController.java:71)
-	at org.gradle.tooling.internal.provider.ExecuteBuildActionRunner.run(ExecuteBuildActionRunner.java:31)
-	at org.gradle.launcher.exec.ChainingBuildActionRunner.run(ChainingBuildActionRunner.java:35)
-	at org.gradle.internal.buildtree.ProblemReportingBuildActionRunner.run(ProblemReportingBuildActionRunner.java:55)
-	at org.gradle.launcher.exec.BuildOutcomeReportingBuildActionRunner.run(BuildOutcomeReportingBuildActionRunner.java:83)
-	at org.gradle.tooling.internal.provider.FileSystemWatchingBuildActionRunner.run(FileSystemWatchingBuildActionRunner.java:135)
-	at org.gradle.launcher.exec.BuildCompletionNotifyingBuildActionRunner.run(BuildCompletionNotifyingBuildActionRunner.java:64)
-	at org.gradle.launcher.exec.RootBuildLifecycleBuildActionExecutor.lambda$execute$0(RootBuildLifecycleBuildActionExecutor.java:101)
-	at org.gradle.composite.internal.DefaultRootBuildState.run(DefaultRootBuildState.java:119)
-	at org.gradle.launcher.exec.RootBuildLifecycleBuildActionExecutor.execute(RootBuildLifecycleBuildActionExecutor.java:101)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runBuildTreeLifecycle(DefaultBuildTreeActionExecutor.java:126)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.access$100(DefaultBuildTreeActionExecutor.java:52)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor$2.call(DefaultBuildTreeActionExecutor.java:98)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor$2.call(DefaultBuildTreeActionExecutor.java:94)
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':workspace:compileDebugUnitTestKotlin' (registered by plugin 'com.android.internal.library').
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
@@ -580,61 +519,177 @@ org.gradle.execution.TaskSelectionException: Cannot locate tasks that match ':wo
 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runAsBuildOperation(DefaultBuildTreeActionExecutor.java:94)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.lambda$runBuildTreeAction$0(DefaultBuildTreeActionExecutor.java:88)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+	at org.gradle.workers.internal.DefaultWorkerExecutor$WorkItemExecution.waitForCompletion(DefaultWorkerExecutor.java:278)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$2(DefaultAsyncWorkTracker.java:132)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withoutLocksBlocking$3(DefaultWorkerLeaseService.java:410)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocksBlocking(DefaultWorkerLeaseService.java:405)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:255)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:237)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$3(DefaultAsyncWorkTracker.java:128)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.resources.AbstractResourceLockRegistry.whileDisallowingLockChanges(AbstractResourceLockRegistry.java:50)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.whileDisallowingProjectLockChanges(DefaultWorkerLeaseService.java:260)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:127)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:93)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForAll(DefaultAsyncWorkTracker.java:79)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForCompletion(DefaultAsyncWorkTracker.java:67)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:267)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeAndStoreInCache(BuildCacheStep.java:145)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$4(BuildCacheStep.java:104)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$5(BuildCacheStep.java:104)
+	at org.gradle.internal.Try$Success.map(Try.java:170)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithCache(BuildCacheStep.java:88)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$0(BuildCacheStep.java:75)
+	at org.gradle.internal.Either$Left.fold(Either.java:116)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
+	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:68)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:64)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:61)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:102)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:61)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:58)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:191)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$500(DefaultConditionalExecutionQueue.java:112)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:168)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
 	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
 	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
 	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
 	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
 	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
 	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
-	at org.gradle.launcher.exec.DefaultBuildTreeActionExecutor.runBuildTreeAction(DefaultBuildTreeActionExecutor.java:88)
-	at org.gradle.tooling.internal.provider.continuous.ContinuousBuildActionExecutor.execute(ContinuousBuildActionExecutor.java:111)
-	at org.gradle.tooling.internal.provider.SubscribableBuildActionExecutor.execute(SubscribableBuildActionExecutor.java:64)
-	at org.gradle.internal.session.DefaultBuildSessionContext.execute(DefaultBuildSessionContext.java:46)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor$ActionImpl.apply(BuildSessionLifecycleBuildActionExecutor.java:106)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor$ActionImpl.apply(BuildSessionLifecycleBuildActionExecutor.java:94)
-	at org.gradle.internal.session.BuildSessionState.run(BuildSessionState.java:73)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor.execute(BuildSessionLifecycleBuildActionExecutor.java:67)
-	at org.gradle.internal.buildprocess.execution.BuildSessionLifecycleBuildActionExecutor.execute(BuildSessionLifecycleBuildActionExecutor.java:45)
-	at org.gradle.internal.buildprocess.execution.StartParamsValidatingActionExecutor.execute(StartParamsValidatingActionExecutor.java:57)
-	at org.gradle.internal.buildprocess.execution.StartParamsValidatingActionExecutor.execute(StartParamsValidatingActionExecutor.java:32)
-	at org.gradle.internal.buildprocess.execution.SessionFailureReportingActionExecutor.execute(SessionFailureReportingActionExecutor.java:51)
-	at org.gradle.internal.buildprocess.execution.SessionFailureReportingActionExecutor.execute(SessionFailureReportingActionExecutor.java:39)
-	at org.gradle.internal.buildprocess.execution.SetupLoggingActionExecutor.execute(SetupLoggingActionExecutor.java:47)
-	at org.gradle.internal.buildprocess.execution.SetupLoggingActionExecutor.execute(SetupLoggingActionExecutor.java:31)
-	at org.gradle.launcher.daemon.server.exec.ExecuteBuild.doBuild(ExecuteBuild.java:70)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.WatchForDisconnection.execute(WatchForDisconnection.java:39)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.ResetDeprecationLogger.execute(ResetDeprecationLogger.java:29)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.RequestStopIfSingleUsedDaemon.execute(RequestStopIfSingleUsedDaemon.java:35)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.ForwardClientInput.lambda$execute$0(ForwardClientInput.java:40)
-	at org.gradle.internal.daemon.clientinput.ClientInputForwarder.forwardInput(ClientInputForwarder.java:80)
-	at org.gradle.launcher.daemon.server.exec.ForwardClientInput.execute(ForwardClientInput.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.LogAndCheckHealth.execute(LogAndCheckHealth.java:64)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.ApplyClientEnvironmentVariables.doBuild(ApplyClientEnvironmentVariables.java:80)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.LogToClient.doBuild(LogToClient.java:63)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.EstablishBuildEnvironment.doBuild(EstablishBuildEnvironment.java:74)
-	at org.gradle.launcher.daemon.server.exec.BuildCommandOnly.execute(BuildCommandOnly.java:37)
-	at org.gradle.launcher.daemon.server.api.DaemonCommandExecution.proceed(DaemonCommandExecution.java:104)
-	at org.gradle.launcher.daemon.server.exec.StartBuildOrRespondWithBusy$1.run(StartBuildOrRespondWithBusy.java:52)
-	at org.gradle.launcher.daemon.server.DaemonStateCoordinator.lambda$runCommand$0(DaemonStateCoordinator.java:321)
-	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
-	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:135)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:163)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:125)
+	... 2 more
 
 
-BUILD FAILED in 3s
-4 actionable tasks: 4 up-to-date
+BUILD FAILED in 9s
+17 actionable tasks: 7 executed, 6 from cache, 4 up-to-date
 Configuration cache entry stored.
 ```
 
@@ -647,6 +702,7 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/build.gradle.kt
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1105:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1251:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt:148:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/RootfsPatcher.kt:148:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 ```
 
@@ -665,6 +721,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/m
 ## dispatch
 
 ```
-dispatch tag aistack-build-608 deleted
+dispatch tag aistack-build-609 deleted
 ```
 
