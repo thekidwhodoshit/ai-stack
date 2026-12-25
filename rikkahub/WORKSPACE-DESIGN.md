@@ -1324,6 +1324,10 @@ root so an index built for another folder is incompatible and rebuilds, and list
 stay workspace-relative (`<root>/...`) so keyword lines, semantic ranges and `read_file`
 pointers all speak the same path space. `WorkspaceVector.listFiles` and the keyword search
 script run with `cwd = root`; the listing cache is keyed `workspaceId|root`.
+**Device-checked 2026-12-25 (operator):** the Directory dialog — browsing, the
+`Not a folder inside /workspace` and `Folder does not exist` rejections with Save disabled,
+saving, reopening/restart and the `Use /workspace` reset. The deleted-folder fallback (the
+`retrieval dir <dir> is gone; using /workspace` line) is not device-verified yet.
 
 ## Retrieval performance pass (2026-12-21)
 
