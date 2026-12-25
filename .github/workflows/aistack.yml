@@ -365,19 +365,23 @@ jobs:
         if: always()
         run: |
           {
-            echo "Every 'w:' line of the build logs (assemble, tests), one per line."
+            echo "Every 'w:' line of the build logs (assemble, tests), one per line; a line present in both logs (the same source compiled twice) is printed once."
             echo
-            found=0
+            raw="$RUNNER_TEMP/warnings.raw"
+            : > "$raw"
             for log in assemble tests; do
               if [ -f "$RUNNER_TEMP/$log.log" ]; then
-                if grep -E '^w: ' "$RUNNER_TEMP/$log.log"; then found=1; fi
+                grep -E '^w: ' "$RUNNER_TEMP/$log.log" >> "$raw" || true
               else
                 echo "($log.log missing: the step did not run)"
               fi
             done
-            if [ "$found" = 0 ]; then
+            if [ -s "$raw" ]; then
+              awk '!seen[$0]++' "$raw"
+            else
               echo "(none)"
             fi
+            rm -f "$raw"
           } > "$RUNNER_TEMP/warnings.log"
           cat "$RUNNER_TEMP/warnings.log"
 
