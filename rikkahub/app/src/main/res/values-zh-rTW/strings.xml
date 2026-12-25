@@ -2031,6 +2031,7 @@
   <string name="setting_page_diagnostics_desc">應用程式自己的日誌，儲存在本裝置上，無需 adb。</string>
   <string name="diagnostics_page_title">診斷</string>
   <string name="diagnostics_page_profiler">效能分析</string>
+  <string name="diagnostics_page_logs">日誌</string>
   <string name="diagnostics_page_empty">還沒有日誌項目。</string>
   <string name="diagnostics_page_all">全部</string>
   <string name="setting_page_search_length_hint">字元數；0 = 不限制</string>

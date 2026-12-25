@@ -2031,6 +2031,7 @@
   <string name="setting_page_diagnostics_desc">Das eigene Protokoll der App, auf diesem Gerät gespeichert. Kein adb nötig.</string>
   <string name="diagnostics_page_title">Diagnose</string>
   <string name="diagnostics_page_profiler">Profiler</string>
+  <string name="diagnostics_page_logs">Protokolle</string>
   <string name="diagnostics_page_empty">Noch keine Protokolleinträge.</string>
   <string name="diagnostics_page_all">Alle</string>
   <string name="setting_page_search_length_hint">Zeichen; 0 = unbegrenzt</string>

@@ -893,6 +893,7 @@
   <string name="setting_page_diagnostics_desc">The app\'s own log, kept on this device. No adb needed.</string>
   <string name="diagnostics_page_title">Diagnostics</string>
   <string name="diagnostics_page_profiler">Profiler</string>
+  <string name="diagnostics_page_logs">Logs</string>
   <string name="diagnostics_page_empty">No log entries yet.</string>
   <string name="diagnostics_page_all">All</string>
   <string name="setting_page_preferences_ui">UI Preferences</string>

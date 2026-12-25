@@ -2033,6 +2033,7 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="setting_page_diagnostics_desc">アプリ自身のログをこの端末に保存します。adb は不要です。</string>
   <string name="diagnostics_page_title">診断</string>
   <string name="diagnostics_page_profiler">プロファイラ</string>
+  <string name="diagnostics_page_logs">ログ</string>
   <string name="diagnostics_page_empty">ログエントリはまだありません。</string>
   <string name="diagnostics_page_all">すべて</string>
   <string name="setting_page_search_length_hint">文字数。0 = 無制限</string>
