@@ -630,8 +630,9 @@ applied.)*
 `next()` skipping live quarantines (all quarantined → earliest expiry), the classifier's
 `quarantineMillis` with `quarantineWindowMillis` (default 1 h), both loops quarantining the
 last-picked key, and Preferences → Network → Rate-limit quarantine with 15 min / 1 h / 6 h /
-24 h (default 1 h, `Settings.keyQuarantineMinutes`). See `FAILOVER.md` top. The next
-dispatched build is the compile check.)*
+24 h (default 1 h, `Settings.keyQuarantineMinutes`). See `FAILOVER.md` top. Compiled in the
+608 build (assemble green, run 51688813786); that run's new tests step failed on the AGP 9
+unit-test task name, not on this code.)*
 
 ## 8. In-app diagnostics — the app keeps no log we can read (operator, 2026-12-17)
 

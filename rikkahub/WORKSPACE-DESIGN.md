@@ -1091,8 +1091,8 @@ fixed and what is still open:
   before an in-place `exec chroot` (same pid/task).
   **Built so far:** the `.litertlm` sweep - `LitertModelStore.sweepUnreferenced` (deletes
   every file in `filesDir/litert-models` except `EMBEDDING_NAME`) called from `RikkaHubApp`
-  at app start, log line `swept unreferenced litert models: <names>`. Source-verified only -
-  the next build (the one carrying this merge) is its first compile.
+  at app start, log line `swept unreferenced litert models: <names>`. Compiled in the 608
+  build (assemble green, run 51688813786).
 
 **PLANNED 2026-12-23 — untrusted_app jail shell + seed trust (operator: plan it, do not
 build yet).** Two separate changes, each its own build and device check.
