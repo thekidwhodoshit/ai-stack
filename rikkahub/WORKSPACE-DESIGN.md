@@ -865,6 +865,11 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   left, so a stuck bind can never turn `rm -rf` into a delete of `/workspace`. A session
   dir without a `lock` file (made before the lock protocol) is treated as stale. If
   `flock` is missing nothing is swept (leaving a dir is safer than unmounting a live one).
+  **Device check 2026-12-25 (operator):** with the terminal tab open the session
+  (`term-2444f085` under workspace `a3d9b47b…`, ten mounts incl. the tmpfs `/dev`) stayed
+  listed across a foreground workspace shell call (the lock held); after the tab was closed
+  one foreground call (an `id` run) swept it — the next check showed the `sessions` dir
+  empty and `grep sessions /proc/mounts` empty.
   **Why not `/proc/<pid>` (564 device bug, 2026-12-22):** the first sweep checked
   `[ -d /proc/$pid ]`, but Android mounts `/proc` with `gid=3009,hidepid=2` and the wrapper
   runs as uid 0 with the AIStack profile caps (no `CAP_SYS_PTRACE`, groups none) — a
