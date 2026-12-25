@@ -320,7 +320,7 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-run:"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv --reuid=10408 --regid=10408"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("incomplete request"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$ROOT/dev/null\" c 1 3"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$CHROOT_ROOT/dev/null\" c 1 3"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/.in."))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("MODE_B64 SESSION_B64"))
