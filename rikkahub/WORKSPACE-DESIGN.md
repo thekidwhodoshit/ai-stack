@@ -924,7 +924,10 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   picks every process rooted under `/data/local/linux/ws/`, prints `reap: <pids>` (or
   `reap: none`) and then TERM / sleep 0.5 / KILL; `ChrootShellRunner.runReapRequest` returns the
   count and `reapOrphanedChrootProcesses` tries each workspace's files dir until one answers. The
-  orphan pids were killed by hand for that test. Built in 601, not yet device-verified. The
+  orphan pids were killed by hand for that test. Built in 601. **Device check 2026-12-25
+  (operator):** a jailed background `sleep 600` (pid 28425, tool task f74ebcb8) survived a
+  force-stop; the next app start logged `chroot: reaped 2 orphaned jail process(es)`
+  (10:46:36) and a foreground `kill -0 28425` said `No such process`. The
   jail has no pid namespace: a command that daemonises (reparents to init) escapes the tree
   walk, and `execute` timeouts still only kill `su` (slice 2 note).
 - **Terminal**: the process on the pty is `su -c <wrapper>` (`LocalPtyTransport` in
@@ -1004,8 +1007,9 @@ fixed and what is still open:
   wrapper's `MODE=kill` request (the app cannot signal ksu-domain processes itself - see the
   background-kill note above); logs `chroot: reaped N orphaned jail process(es)` under tag
   `WorkspaceChroot` when it hit any. Killing the shells releases the session flocks; the next
-  chroot wrapper call's stale-session sweep unmounts and removes the sessions. Not yet
-  device-verified.
+  chroot wrapper call's stale-session sweep unmounts and removes the sessions. The app-side
+  `/proc` scan was replaced in 601 by the wrapper's `MODE=reap` (reaper note above), which
+  is device-checked 2026-12-25.
 - **Root writes through agent-writable paths — FIXED 2026-12-22.** The background start used
   to write the session pid file as root at `$TMPDIR/rikkahub/chroot/<session>.pid`, where
   `$TMPDIR` is mounted as the jail's `/tmp` and owned by uid 10408, so a jailed process could
@@ -1097,7 +1101,10 @@ fixed and what is still open:
   **Built so far:** the `.litertlm` sweep - `LitertModelStore.sweepUnreferenced` (deletes
   every file in `filesDir/litert-models` except `EMBEDDING_NAME`) called from `RikkaHubApp`
   at app start, log line `swept unreferenced litert models: <names>`. Compiled in the 608
-  build (assemble green, run 51688813786).
+  build (assemble green, run 51688813786). Device check 2026-12-25 (operator): a dummy
+  `files/litert-models/stale.litertlm` was created, the app force-stopped and reopened;
+  Diagnostics logged `swept unreferenced litert models: stale.litertlm` at app start and the
+  dummy was gone while `embeddinggemma-2-text-270m_Qualcomm_SM8550.litertlm` stayed.
 
 **PLANNED 2026-12-23 — untrusted_app jail shell + seed trust (operator: plan it, do not
 build yet).** Two separate changes, each its own build and device check.
