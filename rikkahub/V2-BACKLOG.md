@@ -689,7 +689,7 @@ With the log in place the temporary UI markers are gone too (operator, 2026-12-1
 `(HTTP <code>, retried N times)` to the error text — the provider's error is rethrown
 as-is and the step/status/keyFailovers facts live in the `Log.w` line.)*
 
-## 9. In-app updater (operator request, 2026-12-20) — IN SOURCE (merged into main)
+## 9. In-app updater (operator request, 2026-12-20) — CLOSED
 
 The fork removed upstream's update checks (the app never phones home about versions); the
 operator wants an AIStack updater back, "like the old updater from the author": detect a new
@@ -754,3 +754,5 @@ X` / the error message, and when the check finds a newer version the same `Updat
 renders under the card group (tap → the bottom sheet with the download row, progress and
 Install update). Three strings in the nine catalogs: `about_page_check_updates`,
 `about_page_checking_updates`, `about_page_up_to_date`.)*
+
+*(CLOSED 2026-12-25 (operator): the About page update card was confirmed working on device — the 599 build showed the 600 update — and the updater has been merged into main as `454eea2`. The branch `in-app-updater` is retired.)*
