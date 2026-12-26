@@ -696,7 +696,7 @@ and Profiler (the switch row + the report in its own `verticalScroll`), using th
 new in the nine catalogs. Operator request: the profiler block sat above the log list in
 one column and a long report pushed the log view down. Compiled green in the 625 build
 (`aistack/625`, run 51795220679, commit 99128b2; assemble 11m 35s, tests 45s, the same
-nine upstream warnings). Device check pending.)*
+nine upstream warnings). Device check done 2026-12-26 (operator): the card layout and the two tabs look good on build 643.)*
 
 ## 9. In-app updater (operator request, 2026-12-20) — CLOSED
 
@@ -765,3 +765,28 @@ Install update). Three strings in the nine catalogs: `about_page_check_updates`,
 `about_page_checking_updates`, `about_page_up_to_date`.)*
 
 *(CLOSED 2026-12-25 (operator): the About page update card was confirmed working on device — the 599 build showed the 600 update — and the updater has been merged into main as `454eea2`. The branch `in-app-updater` is retired.)*
+
+## 10. UI polish pass (operator, 2026-12-25/26) — DONE, VERIFIED ON DEVICE
+
+Operator: many fork-added screens did not fit the app's look. Fixed through builds 625-643; all
+verified on device 2026-12-26 on build 643 ("everything is fine and looks pretty good").
+
+- Diagnostics: Logs / Profiler tabs, log entries as Request-Logs-style cards, profiler as
+  CardGroup blocks (switch, CPU / Memory, Spans, Slow calls, Counters); 11 new strings in the
+  nine catalogs.
+- Updater: new-version card and sheet in the 20dp CardGroup language; the download flow is one
+  animated CardGroup (APK row -> Downloading... N% with bar -> emphasized Install update row ->
+  error) and the card shows a progress bar while downloading. Android's own "Updating" screen
+  after the installer handoff is system UI, untouched.
+- Settings copy: app-lock and rate-limit quarantine rows localized and shortened, lock rows
+  reordered (Developer mode last), long workspace explanations shortened (nine catalogs).
+- Sub-assistants: six pages localized (44 strings), switchItem grant rows, ExtensionEmptyState
+  empty states, library card mirrors AssistantItem, Basic page mirrors AssistantBasicPage with
+  separated CardGroups (identity / model / sampling / fallback / capabilities); Temperature,
+  Top P and Max Tokens added; tags over the shared assistantTags table (TagsInput, shared
+  TagsFilterRow, card chips, cleanupUnusedTags counts sub-agents as tag users).
+- Main assistant: Max steps (AgentRequest.maxSteps), Web search row, Auto-approve
+  (ChatToolFactory clears needsApproval for the run).
+- App lock / settings lock strings localized; ChatGPT account rows + per-account usage
+  CardGroups; workspace file editor copy localized; terminal tab header compacted; dead
+  one-shot command box removed from WorkspaceDetailVM.
