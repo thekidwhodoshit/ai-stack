@@ -320,6 +320,9 @@ data class SubAgentProfile(
     val returnShape: String = "answer", // write | answer | verbatim | full - write = a writing job whose built-in playbook is bypassed for a follow-the-brief-exactly one
     val systemPrompt: String? = null, // null = built-in one-job playbook
     val reasoning: ReasoningLevel = ReasoningLevel.AUTO, // worker thinking level
+    val temperature: Float? = null, // AIStack: 采样温度 (0..2), 同主助手的 temperature
+    val topP: Float? = null, // AIStack: top_p (0..1), 同主助手的 topP
+    val maxTokens: Int? = null, // AIStack: 单次回复最大 token 数, 同主助手的 maxTokens
     val maxSteps: Int = 64, // per-dispatch step budget for the child loop
     val mcpServers: Set<Uuid> = emptySet(), // sub-agent-only MCP servers; the pool is rebuilt per dispatch
     val autoApprove: Boolean = false, // dispatches naming this sub-agent run without the approval prompt

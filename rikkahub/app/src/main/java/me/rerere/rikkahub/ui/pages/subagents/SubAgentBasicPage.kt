@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.pages.subagents
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -23,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ai.provider.ModelType
@@ -213,6 +217,106 @@ fun SubAgentBasicPage(id: String) {
                                 "full" -> stringResource(R.string.subagents_return_full)
                                 "verbatim" -> stringResource(R.string.subagents_return_verbatim)
                                 else -> stringResource(R.string.subagents_return_answer)
+                            }
+                        },
+                    )
+                }
+            }
+
+            CardGroup {
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_temperature)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_temperature_warning)) },
+                    trailingContent = {
+                        Switch(
+                            checked = profile.temperature != null,
+                            onCheckedChange = { enabled ->
+                                update { it.copy(temperature = if (enabled) 1.0f else null) }
+                            },
+                        )
+                    },
+                ) {
+                    AnimatedVisibility(visible = profile.temperature != null) {
+                        var temperatureInput by remember(profile.id) {
+                            mutableStateOf(profile.temperature.toString())
+                        }
+                        val temperatureValue = temperatureInput.toFloatOrNull()
+                        OutlinedTextField(
+                            value = temperatureInput,
+                            onValueChange = { value ->
+                                temperatureInput = value
+                                value.toFloatOrNull()?.takeIf { it in 0f..2f }?.let { temperature ->
+                                    update { it.copy(temperature = temperature) }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            isError = temperatureValue == null || temperatureValue !in 0f..2f,
+                            supportingText = {
+                                Text("0 - 2")
+                            },
+                        )
+                    }
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_top_p)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_top_p_warning)) },
+                    trailingContent = {
+                        Switch(
+                            checked = profile.topP != null,
+                            onCheckedChange = { enabled ->
+                                update { it.copy(topP = if (enabled) 1.0f else null) }
+                            },
+                        )
+                    },
+                ) {
+                    AnimatedVisibility(visible = profile.topP != null) {
+                        var topPInput by remember(profile.id) {
+                            mutableStateOf(profile.topP.toString())
+                        }
+                        val topPValue = topPInput.toFloatOrNull()
+                        OutlinedTextField(
+                            value = topPInput,
+                            onValueChange = { value ->
+                                topPInput = value
+                                value.toFloatOrNull()?.takeIf { it in 0f..1f }?.let { nextTopP ->
+                                    update { it.copy(topP = nextTopP) }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            isError = topPValue == null || topPValue !in 0f..1f,
+                            supportingText = {
+                                Text("0 - 1")
+                            },
+                        )
+                    }
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_max_tokens)) },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_max_tokens_desc)) },
+                ) {
+                    OutlinedTextField(
+                        value = profile.maxTokens?.toString() ?: "",
+                        onValueChange = { text ->
+                            val tokens = if (text.isBlank()) {
+                                null
+                            } else {
+                                text.toIntOrNull()?.takeIf { it > 0 }
+                            }
+                            update { it.copy(maxTokens = tokens) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = {
+                            Text(stringResource(R.string.assistant_page_max_tokens_no_limit))
+                        },
+                        supportingText = {
+                            if (profile.maxTokens != null) {
+                                Text(stringResource(R.string.assistant_page_max_tokens_limit, profile.maxTokens))
+                            } else {
+                                Text(stringResource(R.string.assistant_page_max_tokens_no_token_limit))
                             }
                         },
                     )

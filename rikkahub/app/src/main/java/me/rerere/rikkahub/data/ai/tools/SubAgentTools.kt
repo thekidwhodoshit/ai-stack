@@ -391,6 +391,9 @@ internal fun createSubAgentDispatchTool(
                                     messages = messages,
                                     params = TextGenerationParams(
                                         model = worker.model,
+                                        temperature = profile.temperature,
+                                        topP = profile.topP,
+                                        maxTokens = profile.maxTokens,
                                         customHeaders = worker.model.customHeaders,
                                         customBody = worker.model.customBodies,
                                         reasoningLevel = profile.reasoning,
