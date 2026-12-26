@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -18,8 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.TextArea
@@ -44,7 +47,7 @@ fun SubAgentPromptPage(id: String) {
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
-                    Text("Prompts")
+                    Text(stringResource(R.string.assistant_page_tab_prompt))
                 },
                 navigationIcon = {
                     BackButton()
@@ -62,7 +65,7 @@ fun SubAgentPromptPage(id: String) {
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                Text("Sub-assistant not found - it may have been deleted.")
+                Text(stringResource(R.string.subagents_not_found))
             }
             return@Scaffold
         }
@@ -99,21 +102,18 @@ fun SubAgentPromptPage(id: String) {
 
                     TextArea(
                         state = promptState,
-                        label = "Sub prompt",
+                        label = stringResource(R.string.subagents_prompt_label),
                         minLines = 5,
                         maxLines = 12,
                     )
                 }
-                item(
-                    headlineContent = {},
-                    supportingContent = {
-                        Text(
-                            "Empty = the built-in one-job playbook for the dispatch's return shape. " +
-                                "A custom prompt replaces it entirely."
-                        )
-                    },
-                )
             }
+            Text(
+                text = stringResource(R.string.subagents_prompt_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 }

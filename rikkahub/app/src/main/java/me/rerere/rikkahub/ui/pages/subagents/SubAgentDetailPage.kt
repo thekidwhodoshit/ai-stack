@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +43,7 @@ import me.rerere.hugeicons.stroke.CloudServer
 import me.rerere.hugeicons.stroke.McpServer
 import me.rerere.hugeicons.stroke.Message02
 import me.rerere.hugeicons.stroke.Settings03
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
@@ -71,7 +73,8 @@ fun SubAgentDetailPage(id: String) {
     val listState = rememberLazyListState()
     // Head scrolls out, the name moves into the top bar (assistant-detail behavior)
     val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
-    val name = profile?.name?.ifBlank { "Sub-assistant" } ?: "Sub-assistant"
+    val name = profile?.name?.ifBlank { stringResource(R.string.subagents_default_name) }
+        ?: stringResource(R.string.subagents_default_name)
 
     Scaffold(
         topBar = {
@@ -105,7 +108,7 @@ fun SubAgentDetailPage(id: String) {
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                Text("Sub-assistant not found - it may have been deleted.")
+                Text(stringResource(R.string.subagents_not_found))
             }
             return@Scaffold
         }
@@ -165,14 +168,14 @@ fun SubAgentDetailPage(id: String) {
                     item(
                         onClick = { navController.navigate(Screen.SubAgentBasic(id)) },
                         leadingContent = { CardGroupIcon(HugeIcons.Settings03, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Configure name, avatar, worker model, and parameters") },
-                        headlineContent = { Text("Basic Settings") },
+                        supportingContent = { Text(stringResource(R.string.subagents_detail_basic_desc)) },
+                        headlineContent = { Text(stringResource(R.string.assistant_page_tab_basic)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.SubAgentPrompt(id)) },
                         leadingContent = { CardGroupIcon(HugeIcons.Message02, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Set the system prompt for this sub-assistant") },
-                        headlineContent = { Text("Prompts") },
+                        supportingContent = { Text(stringResource(R.string.subagents_detail_prompt_desc)) },
+                        headlineContent = { Text(stringResource(R.string.assistant_page_tab_prompt)) },
                     )
                 }
             }
@@ -184,14 +187,14 @@ fun SubAgentDetailPage(id: String) {
                     item(
                         onClick = { navController.navigate(Screen.SubAgentMcp(id)) },
                         leadingContent = { CardGroupIcon(HugeIcons.McpServer, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Configure MCP server tools for this sub-assistant") },
-                        headlineContent = { Text("MCP") },
+                        supportingContent = { Text(stringResource(R.string.subagents_detail_mcp_desc)) },
+                        headlineContent = { Text(stringResource(R.string.assistant_page_tab_mcp)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.SubAgentWorkspace(id)) },
                         leadingContent = { CardGroupIcon(HugeIcons.CloudServer, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Choose which workspaces this sub-assistant can work in") },
-                        headlineContent = { Text("Workspaces") },
+                        supportingContent = { Text(stringResource(R.string.subagents_detail_workspace_desc)) },
+                        headlineContent = { Text(stringResource(R.string.workspaces_title)) },
                     )
                 }
             }

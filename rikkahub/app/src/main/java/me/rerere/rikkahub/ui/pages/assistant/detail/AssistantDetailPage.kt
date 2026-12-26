@@ -168,8 +168,8 @@ fun AssistantDetailPage(id: String) {
                     item(
                         onClick = { navController.navigate(Screen.AssistantWorkspace(id)) },
                         leadingContent = { CardGroupIcon(HugeIcons.CloudServer, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Choose which workspaces this assistant can work in.") },
-                        headlineContent = { Text("Workspaces") },
+                        supportingContent = { Text(stringResource(R.string.assistant_workspace_desc)) },
+                        headlineContent = { Text(stringResource(R.string.workspaces_title)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.AssistantLocalTool(id)) },
@@ -180,8 +180,8 @@ fun AssistantDetailPage(id: String) {
                     item(
                         onClick = { navController.navigate(Screen.AssistantSubAgent(id)) },
                         leadingContent = { CardGroupIcon(HugeIcons.SubAgent, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Choose which sub-assistants this assistant may dispatch.") },
-                        headlineContent = { Text("Sub Assistants") },
+                        supportingContent = { Text(stringResource(R.string.assistant_subagent_desc)) },
+                        headlineContent = { Text(stringResource(R.string.subagents_page_title)) },
                     )
                 }
             }

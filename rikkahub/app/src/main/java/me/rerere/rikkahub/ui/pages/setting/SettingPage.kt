@@ -228,8 +228,8 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
                     item(
                         onClick = { navController.navigate(Screen.SubAgents) },
                         leadingContent = { CardGroupIcon(HugeIcons.SubAgent, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text("Define sub-assistants once, then choose which assistants may use them.") },
-                        headlineContent = { Text("Sub Assistants") },
+                        supportingContent = { Text(stringResource(R.string.subagents_setting_desc)) },
+                        headlineContent = { Text(stringResource(R.string.subagents_page_title)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.Extensions) },

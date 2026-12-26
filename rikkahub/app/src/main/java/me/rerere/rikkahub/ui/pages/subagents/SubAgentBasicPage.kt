@@ -1,14 +1,15 @@
 package me.rerere.rikkahub.ui.pages.subagents
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
 import me.rerere.rikkahub.ui.components.ui.switchItem
+import me.rerere.rikkahub.ui.hooks.heroAnimation
 import me.rerere.rikkahub.ui.pages.setting.SettingVM
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.ui.components.Select
@@ -44,7 +46,8 @@ import org.koin.androidx.compose.koinViewModel
  * Basic Settings tab of a Sub Assistant (V2-BACKLOG item 4): avatar, name, worker model,
  * thinking level, step budget, return shape, auto-approve, web search. Live updates -
  * every change writes straight through the settings store, like the assistant pages;
- * the old draft + Save flow is gone with the inline editor.
+ * the layout mirrors the assistant Basic Settings page (centered avatar above the card,
+ * labelled formItems, reasoning in the item's trailing slot).
  */
 @Composable
 fun SubAgentBasicPage(id: String) {
@@ -57,7 +60,7 @@ fun SubAgentBasicPage(id: String) {
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
-                    Text("Basic Settings")
+                    Text(stringResource(R.string.assistant_page_tab_basic))
                 },
                 navigationIcon = {
                     BackButton()
@@ -75,7 +78,7 @@ fun SubAgentBasicPage(id: String) {
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                Text("Sub-assistant not found - it may have been deleted.")
+                Text(stringResource(R.string.subagents_not_found))
             }
             return@Scaffold
         }
@@ -122,17 +125,28 @@ fun SubAgentBasicPage(id: String) {
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                UIAvatar(
+                    value = profile.avatar,
+                    name = profile.name.ifBlank { stringResource(R.string.subagents_default_name) },
+                    onUpdate = { avatar ->
+                        update { it.copy(avatar = avatar) }
+                    },
+                    modifier = Modifier
+                        .size(104.dp)
+                        .heroAnimation("subagent_${profile.id}"),
+                )
+            }
+
             CardGroup {
-                formItem {
-                    UIAvatar(
-                        name = profile.name.ifBlank { "?" },
-                        value = profile.avatar,
-                        onUpdate = { avatar ->
-                            update { it.copy(avatar = avatar) }
-                        },
-                    )
-                }
-                formItem {
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.subagents_name)) },
+                ) {
                     OutlinedTextField(
                         value = profile.name,
                         onValueChange = { name ->
@@ -140,10 +154,12 @@ fun SubAgentBasicPage(id: String) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        label = { Text("Name") },
                     )
                 }
-                formItem {
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.subagents_model)) },
+                    supportingContent = { Text(stringResource(R.string.subagents_model_desc)) },
+                ) {
                     ModelField(
                         model = workerListState.currentModel,
                         onClick = { workerListState.open() },
@@ -168,15 +184,21 @@ fun SubAgentBasicPage(id: String) {
                         )
                     }
                 }
-                formItem {
-                    ReasoningButton(
-                        reasoningLevel = profile.reasoning,
-                        onUpdateReasoningLevel = { level ->
-                            update { it.copy(reasoning = level) }
-                        },
-                    )
-                }
-                formItem {
+                item(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_thinking_budget)) },
+                    trailingContent = {
+                        ReasoningButton(
+                            reasoningLevel = profile.reasoning,
+                            onUpdateReasoningLevel = { level ->
+                                update { it.copy(reasoning = level) }
+                            },
+                        )
+                    },
+                )
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.subagents_max_steps)) },
+                    supportingContent = { Text(stringResource(R.string.subagents_max_steps_desc)) },
+                ) {
                     var stepsInput by remember(profile.id) { mutableStateOf(profile.maxSteps.toString()) }
                     OutlinedTextField(
                         value = stepsInput,
@@ -188,10 +210,12 @@ fun SubAgentBasicPage(id: String) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        label = { Text("Max steps") },
                     )
                 }
-                formItem {
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.subagents_return_shape)) },
+                    supportingContent = { Text(stringResource(R.string.subagents_return_shape_desc)) },
+                ) {
                     Select(
                         options = listOf("write", "answer", "verbatim", "full"),
                         selectedOption = profile.returnShape,
@@ -201,10 +225,10 @@ fun SubAgentBasicPage(id: String) {
                         modifier = Modifier.fillMaxWidth(),
                         optionToString = { shape ->
                             when (shape) {
-                                "write" -> "Write"
-                                "full" -> "Full"
-                                "verbatim" -> "Verbatim"
-                                else -> "Answer"
+                                "write" -> stringResource(R.string.subagents_return_write)
+                                "full" -> stringResource(R.string.subagents_return_full)
+                                "verbatim" -> stringResource(R.string.subagents_return_verbatim)
+                                else -> stringResource(R.string.subagents_return_answer)
                             }
                         },
                     )
@@ -214,16 +238,16 @@ fun SubAgentBasicPage(id: String) {
                     onCheckedChange = { checked ->
                         update { it.copy(autoApprove = checked) }
                     },
-                    supportingContent = { Text("Dispatches naming this sub-assistant run without approval.") },
-                    headlineContent = { Text("Auto-approve") },
+                    supportingContent = { Text(stringResource(R.string.subagents_auto_approve_desc)) },
+                    headlineContent = { Text(stringResource(R.string.subagents_auto_approve)) },
                 )
                 switchItem(
                     checked = profile.enableWebSearch,
                     onCheckedChange = { checked ->
                         update { it.copy(enableWebSearch = checked) }
                     },
-                    supportingContent = { Text("Lets this sub-assistant search the web while working.") },
-                    headlineContent = { Text("Web search") },
+                    supportingContent = { Text(stringResource(R.string.subagents_web_search_desc)) },
+                    headlineContent = { Text(stringResource(R.string.subagents_web_search)) },
                 )
             }
         }

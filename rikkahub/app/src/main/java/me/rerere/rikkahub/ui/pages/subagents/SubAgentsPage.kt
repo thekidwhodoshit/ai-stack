@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,13 +42,15 @@ import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Search01
-import me.rerere.rikkahub.data.model.SubAgentProfile
+import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
-import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.ItemAction
 import me.rerere.rikkahub.ui.components.ui.ItemActionMenu
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
+import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.hooks.heroAnimation
 import me.rerere.rikkahub.ui.pages.setting.SettingVM
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.ui.components.RikkaConfirmDialog
@@ -61,9 +64,10 @@ import org.koin.androidx.compose.koinViewModel
  * MCP pattern: define globally, grant per assistant). Definitions ride in Settings, so
  * whatever the backup feature covers for settings covers them too.
  *
- * The list mirrors the Assistants page: same card shape, avatar size, name style and
- * the same round search field on top. Editing lives in the detail hub: tapping a card
- * navigates to Screen.SubAgentDetail, where every field writes through as it changes.
+ * The list mirrors the Assistants page: same card shape (20dp, listItem container), avatar
+ * size, name style and the same round search field on top. Editing lives in the detail hub:
+ * tapping a card navigates to Screen.SubAgentDetail, where every field writes through as it
+ * changes.
  */
 @Composable
 fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
@@ -77,7 +81,7 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
-                    Text("Sub Assistants")
+                    Text(stringResource(R.string.subagents_page_title))
                 },
                 navigationIcon = {
                     BackButton()
@@ -92,7 +96,7 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
                             navController.navigate(Screen.SubAgentDetail(created.id.toString()))
                         },
                     ) {
-                        Icon(HugeIcons.Add01, null)
+                        Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.assistant_page_add))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -115,7 +119,7 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                placeholder = { Text("Search sub-assistants") },
+                placeholder = { Text(stringResource(R.string.subagents_search)) },
                 leadingIcon = { Icon(HugeIcons.Search01, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
@@ -150,94 +154,44 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
                 if (filtered.isEmpty()) {
                     item {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 48.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             if (settings.subAgents.isEmpty()) {
-                                Text("No sub-assistants defined")
+                                Text(stringResource(R.string.subagents_empty))
                                 Text(
-                                    "Add one with the + above, then toggle it on for the assistants that should use it.",
+                                    text = stringResource(R.string.subagents_empty_add),
                                     style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             } else {
-                                Text("No sub-assistants match your search")
+                                Text(stringResource(R.string.subagents_no_match))
                             }
                         }
                     }
                 }
                 items(filtered, key = { it.id }) { definition ->
-                    var showDeleteDialog by remember { mutableStateOf(false) }
-                    Card(
-                        onClick = { navController.navigate(Screen.SubAgentDetail(definition.id.toString())) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = CustomColors.listItemColors.containerColor,
-                        ),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            UIAvatar(
-                                name = definition.name.ifBlank { "?" },
-                                value = definition.avatar,
-                                modifier = Modifier.size(48.dp),
-                            )
-                            Text(
-                                text = definition.name.ifBlank { "Unnamed sub-assistant" },
-                                style = MaterialTheme.typography.titleMediumEmphasized,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            ItemActionMenu(
-                                actions = listOf(
-                                    ItemAction(
-                                        text = "Delete",
-                                        icon = HugeIcons.Delete01,
-                                        destructive = true,
-                                        onClick = { deleteTarget = definition },
-                                    ),
-                                ),
-                            )
-                        }
-                    }
-
-                    if (showDeleteDialog) {
-                        RikkaConfirmDialog(
-                            show = true,
-                            title = "Delete sub-assistant",
-                            confirmText = "Delete",
-                            dismissText = "Cancel",
-                            onConfirm = {
-                                showDeleteDialog = false
-                                vm.updateSettings { current ->
-                                    current.copy(subAgents = current.subAgents - definition)
-                                }
-                            },
-                            onDismiss = { showDeleteDialog = false },
-                        ) {
-                            Text("Delete \"${definition.name}\"? Dispatches naming it will fail until it is re-created.")
-                        }
-                    }
+                    SubAgentItem(
+                        definition = definition,
+                        modifier = Modifier.animateItem(),
+                        onOpen = { navController.navigate(Screen.SubAgentDetail(definition.id.toString())) },
+                        onDelete = { deleteTarget = definition },
+                    )
                 }
             }
         }
     }
 
     deleteTarget?.let { target ->
+        val targetName = target.name.ifBlank { stringResource(R.string.subagents_unnamed) }
         RikkaConfirmDialog(
             show = true,
-            title = "Delete sub-assistant",
-            confirmText = "Delete",
-            dismissText = "Cancel",
+            title = stringResource(R.string.subagents_delete_title),
+            confirmText = stringResource(R.string.common_delete),
+            dismissText = stringResource(R.string.common_cancel),
             onConfirm = {
                 deleteTarget = null
                 vm.updateSettings { current ->
@@ -246,7 +200,57 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
             },
             onDismiss = { deleteTarget = null },
         ) {
-            Text("Delete \"${target.name}\"? Dispatches naming it will fail until it is re-created.")
+            Text(stringResource(R.string.subagents_delete_message, targetName))
+        }
+    }
+}
+
+@Composable
+private fun SubAgentItem(
+    definition: SubAgentProfile,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        onClick = onOpen,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = CustomColors.listItemColors.containerColor,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            UIAvatar(
+                name = definition.name.ifBlank { stringResource(R.string.subagents_default_name) },
+                value = definition.avatar,
+                modifier = Modifier
+                    .size(48.dp)
+                    .heroAnimation("subagent_${definition.id}"),
+            )
+            Text(
+                text = definition.name.ifBlank { stringResource(R.string.subagents_unnamed) },
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            ItemActionMenu(
+                actions = listOf(
+                    ItemAction(
+                        text = stringResource(R.string.common_delete),
+                        icon = HugeIcons.Delete01,
+                        destructive = true,
+                        onClick = onDelete,
+                    ),
+                ),
+            )
         }
     }
 }
