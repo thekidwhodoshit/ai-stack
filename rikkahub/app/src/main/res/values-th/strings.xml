@@ -2040,6 +2040,12 @@
   <string name="search_detail_vertical_web">เว็บ</string>
   <string name="setting_page_preferences_developer_mode">โหมดนักพัฒนา</string>
   <string name="setting_page_preferences_developer_mode_desc">แสดงบันทึกการวินิจฉัยและรายการสำหรับนักพัฒนาอื่นๆ ในการตั้งค่า</string>
+  <string name="app_lock_prompt_title">ปลดล็อก AIStack</string>
+  <string name="app_lock_prompt_subtitle">ยืนยันตัวตนเพื่อเปิด AIStack</string>
+  <string name="app_lock_settings_prompt_subtitle">ยืนยันตัวตนเพื่อเปิดการตั้งค่า</string>
+  <string name="app_lock_locked_message">ล็อกอยู่ - ยืนยันตัวตนด้วยการล็อกหน้าจอเพื่อดำเนินการต่อ</string>
+  <string name="app_lock_no_device_lock">เปิดล็อกแอปอยู่ แต่อุปกรณ์นี้ไม่มีการล็อกหน้าจอ ตั้งค่าในการตั้งค่า Android</string>
+  <string name="app_lock_unlock">ปลดล็อก</string>
   <string name="subagents_page_title">ผู้ช่วยย่อย</string>
   <string name="subagents_setting_desc">กำหนดผู้ช่วยย่อยครั้งเดียว แล้วมอบสิทธิ์ให้แต่ละผู้ช่วย</string>
   <string name="subagents_assistant_enable_desc">ให้ผู้ช่วยนี้เรียกผู้ช่วยย่อยที่กำหนดไว้ในการตั้งค่าได้</string>

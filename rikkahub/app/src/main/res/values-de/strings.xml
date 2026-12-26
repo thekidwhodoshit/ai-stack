@@ -2038,6 +2038,12 @@
   <string name="search_detail_vertical_web">Web</string>
   <string name="setting_page_preferences_developer_mode">Entwicklermodus</string>
   <string name="setting_page_preferences_developer_mode_desc">Zeigt das Diagnoseprotokoll und andere Entwicklereinträge in den Einstellungen.</string>
+  <string name="app_lock_prompt_title">AIStack entsperren</string>
+  <string name="app_lock_prompt_subtitle">Zum Öffnen von AIStack authentifizieren</string>
+  <string name="app_lock_settings_prompt_subtitle">Zum Öffnen der Einstellungen authentifizieren</string>
+  <string name="app_lock_locked_message">Gesperrt - mit der Bildschirmsperre fortfahren.</string>
+  <string name="app_lock_no_device_lock">App-Sperre ist aktiv, aber dieses Gerät hat keine Bildschirmsperre. Richte eine in den Android-Einstellungen ein.</string>
+  <string name="app_lock_unlock">Entsperren</string>
   <string name="subagents_page_title">Unterassistenten</string>
   <string name="subagents_setting_desc">Unterassistenten einmal definieren und dann pro Assistent freigeben.</string>
   <string name="subagents_assistant_enable_desc">Erlaubt diesem Assistenten, in den Einstellungen definierte Unterassistenten zu beauftragen.</string>

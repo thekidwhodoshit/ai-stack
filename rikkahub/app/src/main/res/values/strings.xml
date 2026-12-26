@@ -895,6 +895,12 @@
   <string name="setting_page_preferences_general_desc">Interaction behavior, scrolling, input settings</string>
   <string name="setting_page_preferences_developer_mode">Developer mode</string>
   <string name="setting_page_preferences_developer_mode_desc">Shows the Diagnostics log and other developer entries in Settings.</string>
+  <string name="app_lock_prompt_title">Unlock AIStack</string>
+  <string name="app_lock_prompt_subtitle">Authenticate to open AIStack</string>
+  <string name="app_lock_settings_prompt_subtitle">Authenticate to open Settings</string>
+  <string name="app_lock_locked_message">Locked - authenticate with your screen lock to continue.</string>
+  <string name="app_lock_no_device_lock">App lock is on, but this device has no screen lock. Set one in Android settings.</string>
+  <string name="app_lock_unlock">Unlock</string>
   <string name="subagents_page_title">Sub Assistants</string>
   <string name="subagents_setting_desc">Define sub-assistants once, then grant them per assistant.</string>
   <string name="subagents_assistant_enable_desc">Allow this assistant to dispatch sub-assistants defined in Settings.</string>

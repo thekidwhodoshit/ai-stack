@@ -2038,6 +2038,12 @@
   <string name="search_detail_vertical_web">網頁</string>
   <string name="setting_page_preferences_developer_mode">開發者模式</string>
   <string name="setting_page_preferences_developer_mode_desc">在設定中顯示診斷日誌和其他開發者項目。</string>
+  <string name="app_lock_prompt_title">解鎖 AIStack</string>
+  <string name="app_lock_prompt_subtitle">驗證身分以開啟 AIStack</string>
+  <string name="app_lock_settings_prompt_subtitle">驗證身分以開啟設定</string>
+  <string name="app_lock_locked_message">已鎖定 - 請用螢幕鎖定驗證身分以繼續。</string>
+  <string name="app_lock_no_device_lock">已開啟應用程式鎖定，但此裝置沒有螢幕鎖定。請在 Android 設定中設定。</string>
+  <string name="app_lock_unlock">解鎖</string>
   <string name="subagents_page_title">子助理</string>
   <string name="subagents_setting_desc">子助理定義一次，再依助理個別授權。</string>
   <string name="subagents_assistant_enable_desc">允許此助理呼叫設定中定義的子助理。</string>

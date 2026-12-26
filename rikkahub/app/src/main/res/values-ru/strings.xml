@@ -2040,6 +2040,12 @@
   <string name="search_detail_vertical_web">Веб</string>
   <string name="setting_page_preferences_developer_mode">Режим разработчика</string>
   <string name="setting_page_preferences_developer_mode_desc">Показывать журнал диагностики и другие пункты для разработчиков в настройках.</string>
+  <string name="app_lock_prompt_title">Разблокировать AIStack</string>
+  <string name="app_lock_prompt_subtitle">Подтвердите личность, чтобы открыть AIStack</string>
+  <string name="app_lock_settings_prompt_subtitle">Подтвердите личность, чтобы открыть настройки</string>
+  <string name="app_lock_locked_message">Заблокировано - подтвердите личность блокировкой экрана.</string>
+  <string name="app_lock_no_device_lock">Блокировка приложения включена, но на устройстве нет блокировки экрана. Настройте её в настройках Android.</string>
+  <string name="app_lock_unlock">Разблокировать</string>
   <string name="subagents_page_title">Субассистенты</string>
   <string name="subagents_setting_desc">Определите субассистентов один раз и выдавайте их каждому ассистенту.</string>
   <string name="subagents_assistant_enable_desc">Разрешить этому ассистенту вызывать субассистентов, определённых в настройках.</string>

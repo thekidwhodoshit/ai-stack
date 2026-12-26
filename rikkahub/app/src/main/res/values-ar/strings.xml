@@ -2038,6 +2038,12 @@
   <string name="search_detail_vertical_web">الويب</string>
   <string name="setting_page_preferences_developer_mode">وضع المطور</string>
   <string name="setting_page_preferences_developer_mode_desc">يعرض سجل التشخيص ومدخلات المطورين الأخرى في الإعدادات.</string>
+  <string name="app_lock_prompt_title">إلغاء قفل AIStack</string>
+  <string name="app_lock_prompt_subtitle">صادق هويتك لفتح AIStack</string>
+  <string name="app_lock_settings_prompt_subtitle">صادق هويتك لفتح الإعدادات</string>
+  <string name="app_lock_locked_message">مقفل - صادق هويتك بقفل شاشة الجهاز للمتابعة.</string>
+  <string name="app_lock_no_device_lock">قفل التطبيق مفعّل، لكن هذا الجهاز بلا قفل شاشة. اضبط واحدًا في إعدادات Android.</string>
+  <string name="app_lock_unlock">إلغاء القفل</string>
   <string name="subagents_page_title">المساعدون الفرعيون</string>
   <string name="subagents_setting_desc">عرّف المساعدين الفرعيين مرة واحدة ثم امنحهم لكل مساعد.</string>
   <string name="subagents_assistant_enable_desc">اسمح لهذا المساعد باستدعاء المساعدين الفرعيين المعرّفين في الإعدادات.</string>

@@ -46,10 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import me.rerere.rikkahub.R
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.AiMagic
 import me.rerere.hugeicons.stroke.ArrowLeft01
@@ -93,8 +95,8 @@ fun AppLockOverlay(
     onUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
     onDismissed: (() -> Unit)? = null,
-    promptTitle: String = "Unlock AIStack",
-    promptSubtitle: String = "Authenticate to open AIStack",
+    promptTitle: String = stringResource(R.string.app_lock_prompt_title),
+    promptSubtitle: String = stringResource(R.string.app_lock_prompt_subtitle),
 ) {
     AnimatedVisibility(
         visible = locked,
@@ -211,10 +213,9 @@ fun AppLockOverlay(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (deviceSecure) {
-                            "Locked - authenticate with your screen lock to continue."
+                            stringResource(R.string.app_lock_locked_message)
                         } else {
-                            "App lock is enabled, but this device has no screen lock. " +
-                                "Set one in Android settings, then turn App lock off and on again."
+                            stringResource(R.string.app_lock_no_device_lock)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -226,7 +227,7 @@ fun AppLockOverlay(
                             onClick = { promptAttempt++ },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(text = "Unlock")
+                            Text(text = stringResource(R.string.app_lock_unlock))
                         }
                     }
                 }
@@ -290,7 +291,7 @@ fun SettingsLockGate(
                 locked = true,
                 onUnlocked = { passed = true },
                 onDismissed = onDismissed,
-                promptSubtitle = "Authenticate to open Settings",
+                promptSubtitle = stringResource(R.string.app_lock_settings_prompt_subtitle),
             )
         } else {
             content()

@@ -2040,6 +2040,12 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="search_detail_vertical_web">웹</string>
   <string name="setting_page_preferences_developer_mode">개발자 모드</string>
   <string name="setting_page_preferences_developer_mode_desc">설정에 진단 로그와 기타 개발자 항목을 표시합니다.</string>
+  <string name="app_lock_prompt_title">AIStack 잠금 해제</string>
+  <string name="app_lock_prompt_subtitle">AIStack을 열려면 인증하세요</string>
+  <string name="app_lock_settings_prompt_subtitle">설정을 열려면 인증하세요</string>
+  <string name="app_lock_locked_message">잠김 - 계속하려면 화면 잠금으로 인증하세요.</string>
+  <string name="app_lock_no_device_lock">앱 잠금이 켜져 있지만 이 기기에는 화면 잠금이 없습니다. Android 설정에서 설정하세요.</string>
+  <string name="app_lock_unlock">잠금 해제</string>
   <string name="subagents_page_title">서브 어시스턴트</string>
   <string name="subagents_setting_desc">서브 어시스턴트를 한 번 정의한 뒤 어시스턴트별로 권한을 줍니다.</string>
   <string name="subagents_assistant_enable_desc">설정에 정의된 서브 어시스턴트를 이 어시스턴트가 호출할 수 있게 합니다.</string>

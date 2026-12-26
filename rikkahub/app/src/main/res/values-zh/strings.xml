@@ -2042,6 +2042,12 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="search_detail_vertical_web">网页</string>
   <string name="setting_page_preferences_developer_mode">开发者模式</string>
   <string name="setting_page_preferences_developer_mode_desc">在设置中显示诊断日志和其他开发者条目。</string>
+  <string name="app_lock_prompt_title">解锁 AIStack</string>
+  <string name="app_lock_prompt_subtitle">验证身份以打开 AIStack</string>
+  <string name="app_lock_settings_prompt_subtitle">验证身份以打开设置</string>
+  <string name="app_lock_locked_message">已锁定 - 请用屏幕锁验证身份以继续。</string>
+  <string name="app_lock_no_device_lock">已开启应用锁，但此设备没有屏幕锁。请在 Android 设置中设置。</string>
+  <string name="app_lock_unlock">解锁</string>
   <string name="subagents_page_title">子助手</string>
   <string name="subagents_setting_desc">子助手定义一次，再按助手授权。</string>
   <string name="subagents_assistant_enable_desc">允许此助手调用设置中定义的子助手。</string>

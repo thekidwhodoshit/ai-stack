@@ -2040,6 +2040,12 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="search_detail_vertical_web">ウェブ</string>
   <string name="setting_page_preferences_developer_mode">開発者モード</string>
   <string name="setting_page_preferences_developer_mode_desc">設定に診断ログとその他の開発者向け項目を表示します。</string>
+  <string name="app_lock_prompt_title">AIStack のロックを解除</string>
+  <string name="app_lock_prompt_subtitle">AIStack を開くには認証してください</string>
+  <string name="app_lock_settings_prompt_subtitle">設定を開くには認証してください</string>
+  <string name="app_lock_locked_message">ロック中 - 続行するには画面ロックで認証してください。</string>
+  <string name="app_lock_no_device_lock">アプリロックは有効ですが、この端末には画面ロックがありません。Android の設定で設定してください。</string>
+  <string name="app_lock_unlock">ロック解除</string>
   <string name="subagents_page_title">サブアシスタント</string>
   <string name="subagents_setting_desc">サブアシスタントを一度定義し、アシスタントごとに許可します。</string>
   <string name="subagents_assistant_enable_desc">設定で定義したサブアシスタントをこのアシスタントから呼び出せるようにします。</string>
