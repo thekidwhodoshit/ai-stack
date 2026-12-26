@@ -1161,6 +1161,11 @@
   <string name="workspace_terminal_not_installed">Пожалуйста, сначала установите Rootfs</string>
   <string name="workspace_terminal_loading">Загрузка рабочего пространства…</string>
   <string name="workspace_terminal_exited">Терминал завершен</string>
+  <string name="workspace_file_editor_source">Исходник</string>
+  <string name="workspace_file_editor_preview">Просмотр</string>
+  <string name="workspace_file_editor_saved">Сохранено</string>
+  <string name="workspace_file_editor_save_failed">Ошибка сохранения</string>
+  <string name="workspace_file_editor_read_failed">Не удалось прочитать файл</string>
   <string name="extensions_page_workspace">Рабочее пространство</string>
   <string name="extensions_page_workspace_desc">Управление локальными рабочими каталогами, доступными для Agent</string>
   <string name="workspace_select">Выберите рабочее пространство</string>

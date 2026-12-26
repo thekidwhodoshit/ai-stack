@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +57,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.flowOf
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Add01
+import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.theme.ColorMode
@@ -175,7 +179,7 @@ private fun WorkspaceTerminalContent(
                             selectedTabIndex = selectedIndex,
                             modifier = Modifier.fillMaxWidth(),
                             edgePadding = 0.dp,
-                            minTabWidth = 160.dp,
+                            minTabWidth = 112.dp,
                             containerColor = MaterialTheme.colorScheme.surface,
                         ) {
                             state.tabs.forEach { tab ->
@@ -190,7 +194,7 @@ private fun WorkspaceTerminalContent(
                                     onClick = { onSelectTab(tab.id) },
                                     modifier = Modifier
                                         .height(48.dp)
-                                        .widthIn(min = 160.dp, max = 240.dp)
+                                        .widthIn(min = 112.dp, max = 220.dp)
                                         .semantics {
                                             contentDescription = tabTitle
                                         },
@@ -198,9 +202,9 @@ private fun WorkspaceTerminalContent(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(start = 16.dp, end = 4.dp),
+                                            .padding(start = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Text(
                                             text = tabTitle,
@@ -222,12 +226,16 @@ private fun WorkspaceTerminalContent(
                                         IconButton(
                                             onClick = { onCloseTab(tab.id) },
                                             modifier = Modifier
-                                                .size(48.dp)
+                                                .size(40.dp)
                                                 .semantics {
                                                     contentDescription = closeDescription
                                                 },
                                         ) {
-                                            Text(text = "×", fontSize = 18.sp)
+                                            Icon(
+                                                imageVector = HugeIcons.Cancel01,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
                                         }
                                     }
                                 }
@@ -243,7 +251,10 @@ private fun WorkspaceTerminalContent(
                         .size(48.dp)
                         .semantics { contentDescription = newTabDescription },
                 ) {
-                    Text(text = "+", fontSize = 24.sp)
+                    Icon(
+                        imageVector = HugeIcons.Add01,
+                        contentDescription = null,
+                    )
                 }
             }
             if (selectedTab != null) {

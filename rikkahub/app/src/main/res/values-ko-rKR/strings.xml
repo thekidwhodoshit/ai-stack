@@ -1161,6 +1161,11 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="workspace_terminal_not_installed">먼저 Rootfs를 설치해 주세요.</string>
   <string name="workspace_terminal_loading">워크스페이스 불러오는 중…</string>
   <string name="workspace_terminal_exited">터미널 종료됨</string>
+  <string name="workspace_file_editor_source">소스</string>
+  <string name="workspace_file_editor_preview">미리보기</string>
+  <string name="workspace_file_editor_saved">저장됨</string>
+  <string name="workspace_file_editor_save_failed">저장 실패</string>
+  <string name="workspace_file_editor_read_failed">파일을 읽지 못했습니다</string>
   <string name="extensions_page_workspace">작업 공간</string>
   <string name="extensions_page_workspace_desc">Agent가 접근할 수 있는 로컬 작업 디렉토리를 관리합니다.</string>
   <string name="workspace_select">워크스페이스 선택</string>

@@ -1161,6 +1161,11 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_terminal_not_installed">最初にRootfsをインストールしてください。</string>
   <string name="workspace_terminal_loading">ワークスペース読み込み中…</string>
   <string name="workspace_terminal_exited">ターミナル終了</string>
+  <string name="workspace_file_editor_source">ソース</string>
+  <string name="workspace_file_editor_preview">プレビュー</string>
+  <string name="workspace_file_editor_saved">保存しました</string>
+  <string name="workspace_file_editor_save_failed">保存に失敗しました</string>
+  <string name="workspace_file_editor_read_failed">ファイルを読み込めませんでした</string>
   <string name="extensions_page_workspace">ワークスペース</string>
   <string name="extensions_page_workspace_desc">エージェントがアクセス可能なローカルの作業ディレクトリを管理します</string>
   <string name="workspace_select">ワークスペースを選択</string>

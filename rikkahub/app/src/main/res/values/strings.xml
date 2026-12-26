@@ -1374,6 +1374,11 @@
   <string name="workspace_terminal_not_installed">Please install Rootfs first</string>
   <string name="workspace_terminal_loading">Loading workspace…</string>
   <string name="workspace_terminal_exited">Terminal exited</string>
+  <string name="workspace_file_editor_source">Source</string>
+  <string name="workspace_file_editor_preview">Preview</string>
+  <string name="workspace_file_editor_saved">Saved</string>
+  <string name="workspace_file_editor_save_failed">Save failed</string>
+  <string name="workspace_file_editor_read_failed">Failed to read file</string>
   <string name="workspace_terminal_tab">Terminal %1$d</string>
   <string name="workspace_terminal_new_tab">New terminal tab</string>
   <string name="workspace_terminal_close_tab">Close terminal %1$d</string>

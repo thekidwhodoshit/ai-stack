@@ -1269,6 +1269,11 @@
   <string name="assistant_page_context_message_limit_desc">จำกัดจำนวนข้อความล่าสุดที่ส่งไปยังโมเดล</string>
   <string name="assistant_page_context_message_limit_count">จำนวนข้อความบริบทสูงสุด: %d</string>
   <string name="workspace_terminal_exited">เทอร์มินัลสิ้นสุดการทำงานแล้ว</string>
+  <string name="workspace_file_editor_source">ซอร์ส</string>
+  <string name="workspace_file_editor_preview">ตัวอย่าง</string>
+  <string name="workspace_file_editor_saved">บันทึกแล้ว</string>
+  <string name="workspace_file_editor_save_failed">บันทึกล้มเหลว</string>
+  <string name="workspace_file_editor_read_failed">อ่านไฟล์ไม่สำเร็จ</string>
   <string name="workspace_terminal_tab">เทอร์มินัล %1$d</string>
   <string name="workspace_terminal_new_tab">แท็บเทอร์มินัลใหม่</string>
   <string name="workspace_terminal_close_tab">ปิดเทอร์มินัล %1$d</string>

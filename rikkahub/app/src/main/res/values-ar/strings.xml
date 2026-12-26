@@ -1365,6 +1365,11 @@
   <string name="workspace_terminal_close_confirm_title">هل تريد إغلاق الطرفية %1$d؟</string>
   <string name="workspace_terminal_close_tab">إغلاق الطرفية %1$d</string>
   <string name="workspace_terminal_exited">تم الخروج من الطرفية</string>
+  <string name="workspace_file_editor_source">المصدر</string>
+  <string name="workspace_file_editor_preview">معاينة</string>
+  <string name="workspace_file_editor_saved">تم الحفظ</string>
+  <string name="workspace_file_editor_save_failed">فشل الحفظ</string>
+  <string name="workspace_file_editor_read_failed">تعذّرت قراءة الملف</string>
   <string name="workspace_terminal_loading">جارٍ تحميل مساحة العمل…</string>
   <string name="workspace_terminal_new_tab">علامة تبويب طرفية جديدة</string>
   <string name="workspace_terminal_no_tabs">لا توجد علامات تبويب طرفية مفتوحة</string>

@@ -1202,6 +1202,11 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="workspace_terminal_not_installed">请先安装 Rootfs</string>
   <string name="workspace_terminal_loading">正在加载工作区…</string>
   <string name="workspace_terminal_exited">终端已退出</string>
+  <string name="workspace_file_editor_source">源码</string>
+  <string name="workspace_file_editor_preview">预览</string>
+  <string name="workspace_file_editor_saved">已保存</string>
+  <string name="workspace_file_editor_save_failed">保存失败</string>
+  <string name="workspace_file_editor_read_failed">读取文件失败</string>
   <string name="extensions_page_workspace">工作区</string>
   <string name="extensions_page_workspace_desc">管理可由Agent访问的本地工作目录</string>
   <string name="workspace_select">选择工作区</string>
