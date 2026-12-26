@@ -267,6 +267,15 @@ internal fun AssistantBasicContent(
 
         CardGroup {
             switchItem(
+                checked = assistant.autoApprove,
+                onCheckedChange = { onUpdate(assistant.copy(autoApprove = it)) },
+                supportingContent = { Text(stringResource(R.string.assistant_page_auto_approve_desc)) },
+                headlineContent = { Text(stringResource(R.string.assistant_page_auto_approve)) },
+            )
+        }
+
+        CardGroup {
+            switchItem(
                 checked = assistant.fallbackEnabled,
                 onCheckedChange = { onUpdate(assistant.copy(fallbackEnabled = it)) },
                 supportingContent = { Text(stringResource(R.string.assistant_page_fallback_enable_desc)) },

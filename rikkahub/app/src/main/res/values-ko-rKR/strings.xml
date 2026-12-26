@@ -141,6 +141,8 @@
   <string name="assistant_page_template_variable_time">시간</string>
   <string name="assistant_page_template_variables_label">변수:</string>
   <string name="assistant_page_thinking_budget">사고 예산</string>
+  <string name="assistant_page_auto_approve">자동 승인</string>
+  <string name="assistant_page_auto_approve_desc">도구 호출을 승인 없이 실행합니다.</string>
   <string name="assistant_page_max_steps">최대 단계</string>
   <string name="assistant_page_max_steps_desc">응답 한 번의 단계 한도.</string>
   <string name="assistant_page_web_search">웹 검색</string>

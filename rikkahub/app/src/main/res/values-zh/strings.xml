@@ -141,6 +141,8 @@
   <string name="assistant_page_template_variable_time">时间</string>
   <string name="assistant_page_template_variables_label">变量:</string>
   <string name="assistant_page_thinking_budget">思考预算</string>
+  <string name="assistant_page_auto_approve">自动批准</string>
+  <string name="assistant_page_auto_approve_desc">工具调用无需批准直接运行。</string>
   <string name="assistant_page_max_steps">最大步数</string>
   <string name="assistant_page_max_steps_desc">单次回复的步数上限。</string>
   <string name="assistant_page_web_search">网页搜索</string>

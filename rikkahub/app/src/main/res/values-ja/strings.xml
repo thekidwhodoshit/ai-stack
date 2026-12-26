@@ -141,6 +141,8 @@
   <string name="assistant_page_template_variable_time">時間</string>
   <string name="assistant_page_template_variables_label">変数:</string>
   <string name="assistant_page_thinking_budget">思考バジェット</string>
+  <string name="assistant_page_auto_approve">自動承認</string>
+  <string name="assistant_page_auto_approve_desc">ツール呼び出しを承認なしで実行します。</string>
   <string name="assistant_page_max_steps">最大ステップ数</string>
   <string name="assistant_page_max_steps_desc">1 回の返信のステップ上限。</string>
   <string name="assistant_page_web_search">ウェブ検索</string>

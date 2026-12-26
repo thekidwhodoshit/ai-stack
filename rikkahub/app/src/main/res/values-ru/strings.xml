@@ -141,6 +141,8 @@
   <string name="assistant_page_template_variable_time">Время</string>
   <string name="assistant_page_template_variables_label">Переменные:</string>
   <string name="assistant_page_thinking_budget">Бюджет на размышления</string>
+  <string name="assistant_page_auto_approve">Автоодобрение</string>
+  <string name="assistant_page_auto_approve_desc">Вызовы инструментов выполняются без подтверждения.</string>
   <string name="assistant_page_max_steps">Макс. шагов</string>
   <string name="assistant_page_max_steps_desc">Лимит шагов на один ответ.</string>
   <string name="assistant_page_web_search">Веб-поиск</string>

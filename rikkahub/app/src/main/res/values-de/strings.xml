@@ -141,6 +141,8 @@
   <string name="assistant_page_template_variable_time">Uhrzeit</string>
   <string name="assistant_page_template_variables_label">Variablen:</string>
   <string name="assistant_page_thinking_budget">Denkbudget</string>
+  <string name="assistant_page_auto_approve">Automatisch genehmigen</string>
+  <string name="assistant_page_auto_approve_desc">Werkzeugaufrufe laufen ohne Nachfrage.</string>
   <string name="assistant_page_max_steps">Max. Schritte</string>
   <string name="assistant_page_max_steps_desc">Schrittlimit für eine Antwort.</string>
   <string name="assistant_page_web_search">Websuche</string>

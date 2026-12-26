@@ -145,6 +145,8 @@
   <string name="assistant_page_template_variable_time">Time</string>
   <string name="assistant_page_template_variables_label">Variables:</string>
   <string name="assistant_page_thinking_budget">Thinking Budget</string>
+  <string name="assistant_page_auto_approve">Auto-approve</string>
+  <string name="assistant_page_auto_approve_desc">Tool calls run without asking for approval.</string>
   <string name="assistant_page_max_steps">Max steps</string>
   <string name="assistant_page_max_steps_desc">Step limit for one reply.</string>
   <string name="assistant_page_web_search">Web search</string>

@@ -141,6 +141,8 @@
   <string name="assistant_page_template_variable_time">เวลา</string>
   <string name="assistant_page_template_variables_label">ตัวแปร:</string>
   <string name="assistant_page_thinking_budget">งบประมาณการคิด</string>
+  <string name="assistant_page_auto_approve">อนุมัติอัตโนมัติ</string>
+  <string name="assistant_page_auto_approve_desc">เรียกใช้เครื่องมือได้โดยไม่ต้องขออนุมัติ</string>
   <string name="assistant_page_max_steps">ขั้นตอนสูงสุด</string>
   <string name="assistant_page_max_steps_desc">ขีดจำกัดขั้นตอนต่อการตอบหนึ่งครั้ง</string>
   <string name="assistant_page_web_search">ค้นหาเว็บ</string>

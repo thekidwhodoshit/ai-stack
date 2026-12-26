@@ -154,7 +154,14 @@ class ChatToolFactory(
         // 文件放在本机, 只有本地 Rootfs 挂载了 /tool_outputs, 远程工作区同样读不到
         val canReadToolOutputs = workspaceTools.isNotEmpty() &&
             assistant.workspaceId?.let { workspaceRepository.getById(it.toString()) }?.capabilities()?.rootfs == true
-        return if (canReadToolOutputs) tools.map(::withOutputTruncation) else tools
+        // AIStack: assistant-level auto-approve - every tool in this run skips the approval gate,
+        // the same switch the sub-assistants have on their definitions.
+        val gatedTools = if (assistant.autoApprove) {
+            tools.map { it.copy(needsApproval = { false }) }
+        } else {
+            tools
+        }
+        return if (canReadToolOutputs) gatedTools.map(::withOutputTruncation) else gatedTools
     }
 
     private fun withOutputTruncation(tool: Tool): Tool {
