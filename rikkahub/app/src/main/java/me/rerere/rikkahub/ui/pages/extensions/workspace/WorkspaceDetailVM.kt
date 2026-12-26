@@ -29,7 +29,6 @@ import me.rerere.rikkahub.service.BackgroundShellManager
 import okhttp3.OkHttpClient
 import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
-import me.rerere.workspace.WorkspaceCommandResult
 import me.rerere.workspace.WorkspaceFileEntry
 import me.rerere.workspace.WorkspaceLayout
 import me.rerere.workspace.WorkspacePathExistsException
@@ -124,9 +123,6 @@ class WorkspaceDetailVM(
             }
         }
     }
-
-    private val _terminalState = MutableStateFlow(WorkspaceTerminalState())
-    val terminalState = _terminalState.asStateFlow()
 
     private val _installProgress = MutableStateFlow<RootfsInstallProgress?>(null)
     val installProgress = _installProgress.asStateFlow()
@@ -541,51 +537,6 @@ class WorkspaceDetailVM(
         _installError.value = null
     }
 
-    fun executeTerminalCommand(command: String) {
-        val trimmed = command.trim()
-        if (trimmed.isBlank()) return
-        // 原子地完成「检查 running」与「置 running=true」, 避免两次快速提交并发启动两条命令
-        val previous = _terminalState.getAndUpdate { state ->
-            if (state.running) {
-                state
-            } else {
-                state.copy(
-                    running = true,
-                    input = "",
-                    history = state.history + WorkspaceTerminalEntry.Command(trimmed),
-                )
-            }
-        }
-        if (previous.running) return
-        viewModelScope.launch {
-            runCatching {
-                repository.executeCommand(id, trimmed)
-            }.onSuccess { result ->
-                _terminalState.update {
-                    it.copy(
-                        running = false,
-                        history = it.history + WorkspaceTerminalEntry.Result(result),
-                    )
-                }
-            }.onFailure { error ->
-                _terminalState.update {
-                    it.copy(
-                        running = false,
-                        history = it.history + WorkspaceTerminalEntry.Error(error.message ?: "命令执行失败"),
-                    )
-                }
-            }
-        }
-    }
-
-    fun updateTerminalInput(input: String) {
-        _terminalState.update { it.copy(input = input) }
-    }
-
-    fun clearTerminal() {
-        _terminalState.update { it.copy(history = emptyList()) }
-    }
-
     private fun loadWorkspace() {
         viewModelScope.launch {
             val workspace = repository.getById(id)
@@ -643,18 +594,6 @@ private fun Throwable.toWorkspaceError(@StringRes fallback: Int): WorkspaceError
     is WorkspaceUiException -> WorkspaceError(messageRes)
     is WorkspacePathExistsException -> WorkspaceError(R.string.workspace_detail_name_exists)
     else -> WorkspaceError(fallback, message)
-}
-
-data class WorkspaceTerminalState(
-    val input: String = "",
-    val running: Boolean = false,
-    val history: List<WorkspaceTerminalEntry> = emptyList(),
-)
-
-sealed interface WorkspaceTerminalEntry {
-    data class Command(val command: String) : WorkspaceTerminalEntry
-    data class Result(val result: WorkspaceCommandResult) : WorkspaceTerminalEntry
-    data class Error(val message: String) : WorkspaceTerminalEntry
 }
 
 /** 检索目录选择对话框的一次检查结果：目录是否存在、它的子目录名（只列 /workspace 里面的）。 */

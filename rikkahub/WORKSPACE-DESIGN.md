@@ -23,6 +23,9 @@ Verified in the source at commit `9aa0d92`:
   (`ProotShellRunner.terminalLaunch`, `USER=root`, `HOME` = the rootfs home), so
   `gh auth login`'s device flow is something the operator does in-app;
   `WorkspaceDetailVM.executeTerminalCommand` is a one-shot command box for the same thing.
+  (2026-12-26: that command box had no UI left in the tree - nothing called
+  `executeTerminalCommand` or rendered its state - so its VM state and the Chinese error
+  fallback were removed; the terminal page covers the same need.)
 - The file browser reaches the whole rootfs: `WorkspaceStorageArea.LINUX` maps to
   `/<path>`, so SSH keys and `~/.config/gh` can be dropped in as files.
 - The image is operator-chosen at install time (`WorkspaceDetailVM.installRootfs(url)`), so
