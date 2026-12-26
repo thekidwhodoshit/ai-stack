@@ -46,8 +46,8 @@ import org.koin.androidx.compose.koinViewModel
  * Basic Settings tab of a Sub Assistant (V2-BACKLOG item 4): avatar, name, worker model,
  * thinking level, step budget, return shape, auto-approve, web search. Live updates -
  * every change writes straight through the settings store, like the assistant pages;
- * the layout mirrors the assistant Basic Settings page (centered avatar above the card,
- * labelled formItems, reasoning in the item's trailing slot).
+ * the layout mirrors the assistant Basic Settings page (centered avatar above the cards,
+ * separated CardGroups: identity, model/parameters, fallback, capabilities).
  */
 @Composable
 fun SubAgentBasicPage(id: String) {
@@ -156,6 +156,9 @@ fun SubAgentBasicPage(id: String) {
                         singleLine = true,
                     )
                 }
+            }
+
+            CardGroup {
                 formItem(
                     headlineContent = { Text(stringResource(R.string.subagents_model)) },
                     supportingContent = { Text(stringResource(R.string.subagents_model_desc)) },
@@ -164,25 +167,6 @@ fun SubAgentBasicPage(id: String) {
                         model = workerListState.currentModel,
                         onClick = { workerListState.open() },
                     )
-                }
-                switchItem(
-                    checked = profile.fallbackEnabled,
-                    onCheckedChange = { checked ->
-                        update { it.copy(fallbackEnabled = checked) }
-                    },
-                    supportingContent = { Text(stringResource(R.string.assistant_page_fallback_enable_desc)) },
-                    headlineContent = { Text(stringResource(R.string.assistant_page_fallback_enable)) },
-                )
-                if (profile.fallbackEnabled) {
-                    formItem(
-                        headlineContent = { Text(stringResource(R.string.assistant_page_fallback_model)) },
-                        supportingContent = { Text(stringResource(R.string.assistant_page_fallback_model_desc)) },
-                    ) {
-                        ModelField(
-                            model = fallbackListState.currentModel,
-                            onClick = { fallbackListState.open() },
-                        )
-                    }
                 }
                 item(
                     headlineContent = { Text(stringResource(R.string.assistant_page_thinking_budget)) },
@@ -233,6 +217,31 @@ fun SubAgentBasicPage(id: String) {
                         },
                     )
                 }
+            }
+
+            CardGroup {
+                switchItem(
+                    checked = profile.fallbackEnabled,
+                    onCheckedChange = { checked ->
+                        update { it.copy(fallbackEnabled = checked) }
+                    },
+                    supportingContent = { Text(stringResource(R.string.assistant_page_fallback_enable_desc)) },
+                    headlineContent = { Text(stringResource(R.string.assistant_page_fallback_enable)) },
+                )
+                if (profile.fallbackEnabled) {
+                    formItem(
+                        headlineContent = { Text(stringResource(R.string.assistant_page_fallback_model)) },
+                        supportingContent = { Text(stringResource(R.string.assistant_page_fallback_model_desc)) },
+                    ) {
+                        ModelField(
+                            model = fallbackListState.currentModel,
+                            onClick = { fallbackListState.open() },
+                        )
+                    }
+                }
+            }
+
+            CardGroup {
                 switchItem(
                     checked = profile.autoApprove,
                     onCheckedChange = { checked ->
