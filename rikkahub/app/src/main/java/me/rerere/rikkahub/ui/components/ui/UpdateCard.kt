@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -43,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Download01
+import me.rerere.hugeicons.stroke.Rocket01
 import me.rerere.rikkahub.BuildConfig
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
@@ -115,45 +117,55 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                     shape = RoundedCornerShape(20.dp),
                     color = CustomColors.listItemColors.containerColor,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CardGroupIcon(
-                            icon = HugeIcons.Download01,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Column(
+                    Column {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = stringResource(R.string.update_card_new_version_found, info.version),
-                                style = MaterialTheme.typography.bodyLarge,
+                            CardGroupIcon(
+                                icon = HugeIcons.Download01,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
-                            val preview = remember(info.changelog) {
-                                info.changelog.trim().lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-                            }
-                            if (preview.isNotEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
                                 Text(
-                                    text = preview,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
+                                    text = stringResource(R.string.update_card_new_version_found, info.version),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                val preview = remember(info.changelog) {
+                                    info.changelog.trim().lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+                                }
+                                if (preview.isNotEmpty()) {
+                                    Text(
+                                        text = preview,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { dismissed = true }) {
+                                Icon(
+                                    imageVector = HugeIcons.Cancel01,
+                                    contentDescription = stringResource(R.string.update_card_close),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
-                        IconButton(onClick = { dismissed = true }) {
-                            Icon(
-                                imageVector = HugeIcons.Cancel01,
-                                contentDescription = stringResource(R.string.update_card_close),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        (downloadState as? UpdateChecker.DownloadState.Running)?.let { download ->
+                            LinearProgressIndicator(
+                                progress = { download.progress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                             )
                         }
                     }
@@ -214,18 +226,11 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                             )
                         }
                     }
-                    CardGroup {
-                        info.downloads.fastForEach { downloadItem ->
-                            item(
-                                onClick = { downloadHandler(downloadItem) },
-                                leadingContent = { CardGroupIcon(HugeIcons.Download01) },
-                                supportingContent = { Text(downloadItem.size) },
-                                headlineContent = { Text(downloadItem.name) },
-                            )
-                        }
-                    }
-                    // Content-keyed by phase: progress ticks stay in place (no transition), but
-                    // Running -> Ready animates the Install update row in instead of popping it.
+                    // One card group for the whole download flow: the file row when idle, a
+                    // named progress row while running, an emphasized Install update row when
+                    // ready and the error row on failure. Content-keyed by phase: progress
+                    // ticks stay in place (no transition), but Running -> Ready animates the
+                    // Install update row in instead of popping it.
                     AnimatedContent(
                         targetState = downloadState,
                         contentKey = { phase ->
@@ -243,19 +248,32 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                         label = "updateDownloadState",
                     ) { download ->
                         when (download) {
+                            UpdateChecker.DownloadState.Idle -> CardGroup {
+                                info.downloads.fastForEach { downloadItem ->
+                                    item(
+                                        onClick = { downloadHandler(downloadItem) },
+                                        leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                                        supportingContent = { Text(downloadItem.size) },
+                                        headlineContent = { Text(downloadItem.name) },
+                                    )
+                                }
+                            }
+
                             is UpdateChecker.DownloadState.Running -> CardGroup {
-                                formItem {
+                                formItem(
+                                    headlineContent = {
+                                        Text(
+                                            stringResource(
+                                                R.string.update_card_downloading,
+                                                (download.progress * 100).roundToInt(),
+                                            )
+                                        )
+                                    },
+                                    leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                                ) {
                                     LinearProgressIndicator(
                                         progress = { download.progress },
                                         modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.update_card_downloading,
-                                            (download.progress * 100).roundToInt(),
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
@@ -263,7 +281,11 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                             is UpdateChecker.DownloadState.Ready -> CardGroup {
                                 item(
                                     onClick = { updateChecker.installUpdate() },
-                                    leadingContent = { CardGroupIcon(HugeIcons.Download01) },
+                                    leadingContent = { CardGroupIcon(HugeIcons.Rocket01) },
+                                    colors = ListItemDefaults.colors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        headlineColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
                                     headlineContent = { Text(stringResource(R.string.update_card_install)) },
                                 )
                             }
@@ -277,8 +299,6 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                                     )
                                 }
                             }
-
-                            UpdateChecker.DownloadState.Idle -> Unit
                         }
                     }
                 }
