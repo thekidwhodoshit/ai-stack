@@ -500,7 +500,6 @@ private fun CardGroupScope.accountLoginItem(
             supportingContent = (status as? AccountLoginStatus.Failed)?.let { failed ->
                 { Text(failed.message, color = MaterialTheme.colorScheme.error) }
             },
-            trailingContent = { Icon(HugeIcons.ArrowRight01, contentDescription = null) },
             headlineContent = { Text(stringResource(R.string.setting_provider_page_sign_in_with, serviceName)) },
         )
     }
@@ -557,11 +556,6 @@ private fun ProviderConfigureAccount(
                         }
                     },
                 )
-                // 这个账号自己的用量窗口（5 小时 / 每周），紧跟在账号行下面
-                account.usage?.let { usage ->
-                    usage.primary?.let { quotaWindowItem(it.toUsageWindow(), it.usedPercent >= 100) }
-                    usage.secondary?.let { quotaWindowItem(it.toUsageWindow(), it.usedPercent >= 100) }
-                }
             }
             accountLoginItem(provider, status, accountManager, serviceName, context)
         } else if (credential != null) {
@@ -586,7 +580,20 @@ private fun ProviderConfigureAccount(
         }
     }
 
-    // ChatGPT 的用量在账号行下面按账号展示，不再查设置里那条镜像凭据的条目额度
+    // ChatGPT 每条账号的用量窗口（5 小时 / 每周）单独成卡，标题是账号，不再叠在账号列表里
+    if (provider is ProviderSetting.ChatGPT) {
+        accounts.forEach { account ->
+            val usage = account.usage ?: return@forEach
+            if (usage.primary == null && usage.secondary == null) return@forEach
+            val label = account.email.ifBlank { account.name }
+            CardGroup(title = { Text(label) }) {
+                usage.primary?.let { quotaWindowItem(it.toUsageWindow(), it.usedPercent >= 100) }
+                usage.secondary?.let { quotaWindowItem(it.toUsageWindow(), it.usedPercent >= 100) }
+            }
+        }
+    }
+
+    // 非 ChatGPT 的账号型提供商（Grok）按条目额度展示，不查设置里那条镜像凭据的额度
     if (provider.supportsQuota && provider !is ProviderSetting.ChatGPT) {
         AccountUsage(provider)
     }
