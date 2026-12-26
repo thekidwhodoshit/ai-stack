@@ -278,16 +278,21 @@ fun UpdateCard(state: UiState<UpdateInfo>) {
                                 }
                             }
 
-                            is UpdateChecker.DownloadState.Ready -> CardGroup {
-                                item(
-                                    onClick = { updateChecker.installUpdate() },
-                                    leadingContent = { CardGroupIcon(HugeIcons.Rocket01) },
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        headlineColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    ),
-                                    headlineContent = { Text(stringResource(R.string.update_card_install)) },
+                            is UpdateChecker.DownloadState.Ready -> {
+                                // CardGroup's content lambda is not @Composable, so the item
+                                // colors are resolved here and captured by the item call below.
+                                val installColors = ListItemDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    headlineColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 )
+                                CardGroup {
+                                    item(
+                                        onClick = { updateChecker.installUpdate() },
+                                        leadingContent = { CardGroupIcon(HugeIcons.Rocket01) },
+                                        colors = installColors,
+                                        headlineContent = { Text(stringResource(R.string.update_card_install)) },
+                                    )
+                                }
                             }
 
                             is UpdateChecker.DownloadState.Failed -> CardGroup {
