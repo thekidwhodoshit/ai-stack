@@ -411,7 +411,7 @@ private fun DiagnosticsProfilerTab(profile: Profiler.Snapshot) {
                     profile.slowCalls.forEach { call ->
                         item(
                             headlineContent = {
-                                Text(text = call.name, fontFamily = JetBrainsMono)
+                                Text(text = call.name, fontFamily = JetbrainsMono)
                             },
                             supportingContent = call.detail.takeIf { it.isNotBlank() }?.let { detail ->
                                 { Text(detail) }
