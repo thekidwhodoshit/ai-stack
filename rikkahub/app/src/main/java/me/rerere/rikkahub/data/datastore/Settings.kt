@@ -285,7 +285,7 @@ fun Settings.cleanupUnusedTags(): Settings {
         if (validTags.size != assistant.tags.size) assistant.copy(tags = validTags) else assistant
     }
     val cleanedSubAgents = subAgents.map { subAgent ->
-        val validTags = subAgent.tags.filter { it in validTagIds }
+        val validTags = subAgent.tags.filter { it in validTagIds }.toSet()
         if (validTags.size != subAgent.tags.size) subAgent.copy(tags = validTags) else subAgent
     }
     val usedTagIds = (
