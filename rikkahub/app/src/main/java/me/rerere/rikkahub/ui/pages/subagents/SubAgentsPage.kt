@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -44,10 +45,13 @@ import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Search01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
+import me.rerere.rikkahub.data.datastore.cleanupUnusedTags
 import me.rerere.rikkahub.data.model.SubAgentProfile
+import me.rerere.rikkahub.data.model.Tag
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.ItemAction
 import me.rerere.rikkahub.ui.components.ui.ItemActionMenu
+import me.rerere.rikkahub.ui.components.ui.TagsFilterRow
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.hooks.heroAnimation
@@ -55,10 +59,11 @@ import me.rerere.rikkahub.ui.pages.setting.SettingVM
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.ui.components.RikkaConfirmDialog
 import org.koin.androidx.compose.koinViewModel
+import kotlin.uuid.Uuid
 
 /**
  * The global sub-agent library (Settings > Sub Assistants): every sub-assistant definition
- * lives here once - avatar, name, worker model, thinking, step budget, return shape,
+ * lives here once - avatar, name, tags, worker model, thinking, step budget, return shape,
  * sub prompt, sub-assistant-only MCP servers, auto-approve, web search, workspaces.
  * Assistants toggle which of these they may dispatch on their own Sub Assistants page (the
  * MCP pattern: define globally, grant per assistant). Definitions ride in Settings, so
@@ -74,6 +79,7 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var searchQuery by remember { mutableStateOf("") }
+    var selectedTagIds by remember { mutableStateOf(emptySet<Uuid>()) }
     var deleteTarget by remember { mutableStateOf<SubAgentProfile?>(null) }
     val navController = LocalNavController.current
 
@@ -137,11 +143,26 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
-            val filtered = if (searchQuery.isBlank()) {
+            TagsFilterRow(
+                tags = settings.assistantTags,
+                selectedTagIds = selectedTagIds,
+                onSelectedTagIdsChange = { ids ->
+                    selectedTagIds = ids
+                },
+                onReorder = { newTags ->
+                    vm.updateSettings { it.copy(assistantTags = newTags) }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            val filtered = if (searchQuery.isBlank() && selectedTagIds.isEmpty()) {
                 settings.subAgents
             } else {
                 settings.subAgents.filter { definition ->
-                    definition.name.contains(searchQuery, ignoreCase = true)
+                    val matchesSearch = searchQuery.isBlank() ||
+                        definition.name.contains(searchQuery, ignoreCase = true)
+                    val matchesTags = selectedTagIds.isEmpty() ||
+                        definition.tags.any { tagId -> tagId in selectedTagIds }
+                    matchesSearch && matchesTags
                 }
             }
             LazyColumn(
@@ -176,6 +197,9 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
                 items(filtered, key = { it.id }) { definition ->
                     SubAgentItem(
                         definition = definition,
+                        tags = definition.tags.mapNotNull { tagId ->
+                            settings.assistantTags.find { it.id == tagId }
+                        },
                         modifier = Modifier.animateItem(),
                         onOpen = { navController.navigate(Screen.SubAgentDetail(definition.id.toString())) },
                         onDelete = { deleteTarget = definition },
@@ -195,7 +219,7 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
             onConfirm = {
                 deleteTarget = null
                 vm.updateSettings { current ->
-                    current.copy(subAgents = current.subAgents - target)
+                    current.copy(subAgents = current.subAgents - target).cleanupUnusedTags()
                 }
             },
             onDismiss = { deleteTarget = null },
@@ -208,6 +232,7 @@ fun SubAgentsPage(vm: SettingVM = koinViewModel()) {
 @Composable
 private fun SubAgentItem(
     definition: SubAgentProfile,
+    tags: List<Tag>,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -234,13 +259,43 @@ private fun SubAgentItem(
                     .size(48.dp)
                     .heroAnimation("subagent_${definition.id}"),
             )
-            Text(
-                text = definition.name.ifBlank { stringResource(R.string.subagents_unnamed) },
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Column(
                 modifier = Modifier.weight(1f),
-            )
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = definition.name.ifBlank { stringResource(R.string.subagents_unnamed) },
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (tags.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        tags.take(2).forEach { tag ->
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                            ) {
+                                Text(
+                                    text = tag.name,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                        if (tags.size > 2) {
+                            Text(
+                                text = "+${tags.size - 2}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
             ItemActionMenu(
                 actions = listOf(
                     ItemAction(

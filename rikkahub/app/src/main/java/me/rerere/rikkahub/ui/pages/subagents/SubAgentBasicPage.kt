@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.ai.provider.ModelType
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.datastore.cleanupUnusedTags
 import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.ui.components.ai.ModelField
 import me.rerere.rikkahub.ui.components.ai.ModelListSheet
@@ -38,6 +39,7 @@ import me.rerere.rikkahub.ui.components.ai.ReasoningButton
 import me.rerere.rikkahub.ui.components.ai.rememberModelListState
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.TagsInput
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
 import me.rerere.rikkahub.ui.components.ui.switchItem
 import me.rerere.rikkahub.ui.hooks.heroAnimation
@@ -158,6 +160,26 @@ fun SubAgentBasicPage(id: String) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
+                    )
+                }
+                formItem(
+                    headlineContent = { Text(stringResource(R.string.assistant_page_tags)) },
+                ) {
+                    TagsInput(
+                        value = profile.tags.toList(),
+                        tags = settings.assistantTags,
+                        onValueChange = { tagIds, tags ->
+                            vm.updateSettings { current ->
+                                current
+                                    .copy(
+                                        assistantTags = tags,
+                                        subAgents = current.subAgents.map {
+                                            if (it.id == profile.id) it.copy(tags = tagIds.toSet()) else it
+                                        },
+                                    )
+                                    .cleanupUnusedTags()
+                            }
+                        },
                     )
                 }
             }

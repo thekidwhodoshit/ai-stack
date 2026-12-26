@@ -273,3 +273,36 @@ enum class AutoBackupDestination {
     /** 存到用户选的文件夹（SAF tree URI），每次一份带时间戳的文件，旧的按保留份数删。 */
     LOCAL,
 }
+
+/**
+ * 清理不再被任何助手或子助手引用的标签，以及他们身上已失效的 tag id。
+ * 助手和子助手共用 assistantTags 这一张标签表，两边都算「在用」。
+ */
+fun Settings.cleanupUnusedTags(): Settings {
+    val validTagIds = assistantTags.map { it.id }.toSet()
+    val cleanedAssistants = assistants.map { assistant ->
+        val validTags = assistant.tags.filter { it in validTagIds }
+        if (validTags.size != assistant.tags.size) assistant.copy(tags = validTags) else assistant
+    }
+    val cleanedSubAgents = subAgents.map { subAgent ->
+        val validTags = subAgent.tags.filter { it in validTagIds }
+        if (validTags.size != subAgent.tags.size) subAgent.copy(tags = validTags) else subAgent
+    }
+    val usedTagIds = (
+        cleanedAssistants.flatMap { it.tags } + cleanedSubAgents.flatMap { it.tags }
+    ).toSet()
+    val cleanedTags = assistantTags.filter { it.id in usedTagIds }
+    return if (
+        cleanedAssistants != assistants ||
+        cleanedSubAgents != subAgents ||
+        cleanedTags != assistantTags
+    ) {
+        copy(
+            assistants = cleanedAssistants,
+            subAgents = cleanedSubAgents,
+            assistantTags = cleanedTags,
+        )
+    } else {
+        this
+    }
+}

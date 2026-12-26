@@ -4,13 +4,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +39,11 @@ import androidx.compose.ui.util.fastForEach
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.model.Tag
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.uuid.Uuid
 
 @Composable
@@ -205,5 +214,66 @@ fun TagsInput(
                 Text(stringResource(R.string.cancel))
             }
         })
+    }
+}
+
+// 标签过滤器：横向可滚动的标签 chip，选中的标签按「任一命中」过滤列表；长按可拖动排序
+@Composable
+internal fun TagsFilterRow(
+    tags: List<Tag>,
+    selectedTagIds: Set<Uuid>,
+    onSelectedTagIdsChange: (Set<Uuid>) -> Unit,
+    onReorder: (List<Tag>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (tags.isEmpty()) return
+    val tagsListState = rememberLazyListState()
+    val tagsReorderableState = rememberReorderableLazyListState(tagsListState) { from, to ->
+        val newTags = tags.toMutableList().apply {
+            add(to.index, removeAt(from.index))
+        }
+        onReorder(newTags)
+    }
+
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.padding(horizontal = 16.dp),
+        state = tagsListState,
+    ) {
+        items(items = tags, key = { tag -> tag.id }) { tag ->
+            ReorderableItem(state = tagsReorderableState, key = tag.id) { isDragging ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    FilterChip(
+                        onClick = {
+                            onSelectedTagIdsChange(
+                                if (tag.id in selectedTagIds) {
+                                    selectedTagIds - tag.id
+                                } else {
+                                    selectedTagIds + tag.id
+                                }
+                            )
+                        },
+                        label = {
+                            Text(tag.name)
+                        },
+                        selected = tag.id in selectedTagIds,
+                        leadingIcon = if (tag.id in selectedTagIds) {
+                            {
+                                Icon(
+                                    imageVector = HugeIcons.Tick01,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                )
+                            }
+                        } else null,
+                        shape = CircleShape,
+                        modifier = longPressReorder(isDragging),
+                    )
+                }
+            }
+        }
     }
 }

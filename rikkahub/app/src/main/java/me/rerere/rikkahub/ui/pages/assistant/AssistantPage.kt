@@ -69,6 +69,7 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.ItemAction
 import me.rerere.rikkahub.ui.components.ui.ItemActionMenu
 import me.rerere.rikkahub.ui.components.ui.Tag
+import me.rerere.rikkahub.ui.components.ui.TagsFilterRow
 import me.rerere.rikkahub.ui.components.ui.TagType
 import me.rerere.rikkahub.ui.components.ui.UIAvatar
 import me.rerere.rikkahub.ui.components.ui.longPressReorder
@@ -187,13 +188,15 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
             )
 
             // 标签过滤器
-            AssistantTagsFilterRow(
-                settings = settings,
-                vm = vm,
+            TagsFilterRow(
+                tags = settings.assistantTags,
                 selectedTagIds = selectedTagIds,
-                onUpdateSelectedTagIds = { ids ->
+                onSelectedTagIdsChange = { ids ->
                     selectedTagIds = ids
-                }
+                },
+                onReorder = { newTags ->
+                    vm.updateSettings { it.copy(assistantTags = newTags) }
+                },
             )
 
             LazyColumn(
@@ -282,68 +285,6 @@ fun AssistantPage(vm: AssistantVM = koinViewModel()) {
         ) {
             Checkbox(checked = cloneWithMemories, onCheckedChange = null)
             Text(stringResource(R.string.assistant_page_clone_with_memories))
-        }
-    }
-}
-
-@Composable
-private fun AssistantTagsFilterRow(
-    settings: Settings,
-    vm: AssistantVM,
-    selectedTagIds: Set<Uuid>,
-    onUpdateSelectedTagIds: (Set<Uuid>) -> Unit
-) {
-    if (settings.assistantTags.isNotEmpty()) {
-        val tagsListState = rememberLazyListState()
-        val tagsReorderableState = rememberReorderableLazyListState(tagsListState) { from, to ->
-            val newTags = settings.assistantTags.toMutableList().apply {
-                add(to.index, removeAt(from.index))
-            }
-            vm.updateSettings { it.copy(assistantTags = newTags) }
-        }
-
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp),
-            state = tagsListState
-        ) {
-            items(items = settings.assistantTags, key = { tag -> tag.id }) { tag ->
-                ReorderableItem(
-                    state = tagsReorderableState, key = tag.id
-                ) { isDragging ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        FilterChip(
-                            onClick = {
-                                onUpdateSelectedTagIds(
-                                    if (tag.id in selectedTagIds) {
-                                        selectedTagIds - tag.id
-                                    } else {
-                                        selectedTagIds + tag.id
-                                    }
-                                )
-                            },
-                            label = {
-                                Text(tag.name)
-                            },
-                            selected = tag.id in selectedTagIds,
-                            leadingIcon = if (tag.id in selectedTagIds) {
-                                {
-                                    Icon(
-                                        imageVector = HugeIcons.Tick01,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                    )
-                                }
-                            } else null,
-                            shape = CircleShape,
-                            modifier = longPressReorder(isDragging)
-                        )
-                    }
-                }
-            }
         }
     }
 }
