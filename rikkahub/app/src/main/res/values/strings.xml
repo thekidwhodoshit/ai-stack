@@ -145,6 +145,10 @@
   <string name="assistant_page_template_variable_time">Time</string>
   <string name="assistant_page_template_variables_label">Variables:</string>
   <string name="assistant_page_thinking_budget">Thinking Budget</string>
+  <string name="assistant_page_max_steps">Max steps</string>
+  <string name="assistant_page_max_steps_desc">Step limit for one reply.</string>
+  <string name="assistant_page_web_search">Web search</string>
+  <string name="assistant_page_web_search_desc">Turn on web search by default for new chats.</string>
   <string name="assistant_page_time_reminder">Time Reminder</string>
   <string name="assistant_page_time_reminder_desc">Automatically inject time reminders before messages with large time gaps to help AI understand conversation intervals</string>
   <string name="assistant_page_title">Assistant Settings</string>

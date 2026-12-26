@@ -141,6 +141,10 @@
   <string name="assistant_page_template_variable_time">Uhrzeit</string>
   <string name="assistant_page_template_variables_label">Variablen:</string>
   <string name="assistant_page_thinking_budget">Denkbudget</string>
+  <string name="assistant_page_max_steps">Max. Schritte</string>
+  <string name="assistant_page_max_steps_desc">Schrittlimit für eine Antwort.</string>
+  <string name="assistant_page_web_search">Websuche</string>
+  <string name="assistant_page_web_search_desc">Websuche für neue Unterhaltungen standardmäßig einschalten.</string>
   <string name="assistant_page_time_reminder">Zeiterinnerung</string>
   <string name="assistant_page_time_reminder_desc">Fügt automatisch Zeiterinnerungen vor Nachrichten mit großen Zeitabständen ein, damit die KI Gesprächsintervalle versteht</string>
   <string name="assistant_page_title">Assistenten-Einstellungen</string>

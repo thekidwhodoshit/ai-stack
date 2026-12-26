@@ -141,6 +141,10 @@
   <string name="assistant_page_template_variable_time">เวลา</string>
   <string name="assistant_page_template_variables_label">ตัวแปร:</string>
   <string name="assistant_page_thinking_budget">งบประมาณการคิด</string>
+  <string name="assistant_page_max_steps">ขั้นตอนสูงสุด</string>
+  <string name="assistant_page_max_steps_desc">ขีดจำกัดขั้นตอนต่อการตอบหนึ่งครั้ง</string>
+  <string name="assistant_page_web_search">ค้นหาเว็บ</string>
+  <string name="assistant_page_web_search_desc">เปิดการค้นหาเว็บเป็นค่าเริ่มต้นสำหรับแชทใหม่</string>
   <string name="assistant_page_time_reminder">การแจ้งเตือนเวลา</string>
   <string name="assistant_page_time_reminder_desc">แทรกการแจ้งเตือนเวลาอัตโนมัติก่อนข้อความที่มีช่วงเวลาห่างกันมาก เพื่อช่วยให้ AI เข้าใจช่วงเวลาของบทสนทนา</string>
   <string name="assistant_page_title">การตั้งค่าผู้ช่วย</string>

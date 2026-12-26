@@ -141,6 +141,10 @@
   <string name="assistant_page_template_variable_time">時間</string>
   <string name="assistant_page_template_variables_label">変数:</string>
   <string name="assistant_page_thinking_budget">思考バジェット</string>
+  <string name="assistant_page_max_steps">最大ステップ数</string>
+  <string name="assistant_page_max_steps_desc">1 回の返信のステップ上限。</string>
+  <string name="assistant_page_web_search">ウェブ検索</string>
+  <string name="assistant_page_web_search_desc">新しいチャットでウェブ検索を既定でオンにします。</string>
   <string name="assistant_page_time_reminder">時間リマインダー</string>
   <string name="assistant_page_time_reminder_desc">会話の間隔が大きいメッセージの前に自動で時刻リマインダーを挿入し、AIが会話の間隔を理解しやすくします</string>
   <string name="assistant_page_title">アシスタント設定</string>

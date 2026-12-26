@@ -141,6 +141,10 @@
   <string name="assistant_page_template_variable_time">時間</string>
   <string name="assistant_page_template_variables_label">變數:</string>
   <string name="assistant_page_thinking_budget">思考預算</string>
+  <string name="assistant_page_max_steps">最大步數</string>
+  <string name="assistant_page_max_steps_desc">單次回覆的步數上限。</string>
+  <string name="assistant_page_web_search">網頁搜尋</string>
+  <string name="assistant_page_web_search_desc">新對話預設開啟網頁搜尋。</string>
   <string name="assistant_page_time_reminder">時間提醒</string>
   <string name="assistant_page_time_reminder_desc">自動在時間間隔較大的訊息前插入時間提醒，幫助 AI 理解對話間隔</string>
   <string name="assistant_page_title">助手設定</string>

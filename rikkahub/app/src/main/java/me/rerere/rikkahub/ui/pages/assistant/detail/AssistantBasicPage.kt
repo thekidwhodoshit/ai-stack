@@ -228,6 +228,23 @@ internal fun AssistantBasicContent(
                     )
                 },
             )
+            formItem(
+                headlineContent = { Text(stringResource(R.string.assistant_page_max_steps)) },
+                supportingContent = { Text(stringResource(R.string.assistant_page_max_steps_desc)) },
+            ) {
+                var maxStepsInput by remember(assistant.id) { mutableStateOf(assistant.maxSteps.toString()) }
+                OutlinedTextField(
+                    value = maxStepsInput,
+                    onValueChange = { input ->
+                        maxStepsInput = input
+                        input.toIntOrNull()?.let { steps ->
+                            if (steps in 1..256) onUpdate(assistant.copy(maxSteps = steps))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+            }
             switchItem(
                 checked = assistant.streamOutput,
                 onCheckedChange = {
@@ -239,6 +256,12 @@ internal fun AssistantBasicContent(
                 },
                 supportingContent = { Text(stringResource(R.string.assistant_page_stream_output_desc)) },
                 headlineContent = { Text(stringResource(R.string.assistant_page_stream_output)) },
+            )
+            switchItem(
+                checked = assistant.enableWebSearch,
+                onCheckedChange = { onUpdate(assistant.copy(enableWebSearch = it)) },
+                supportingContent = { Text(stringResource(R.string.assistant_page_web_search_desc)) },
+                headlineContent = { Text(stringResource(R.string.assistant_page_web_search)) },
             )
         }
 

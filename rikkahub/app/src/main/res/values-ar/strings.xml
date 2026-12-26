@@ -155,6 +155,10 @@
   <string name="assistant_page_template_variable_time">الوقت</string>
   <string name="assistant_page_template_variables_label">المتغيرات:</string>
   <string name="assistant_page_thinking_budget">ميزانية التفكير</string>
+  <string name="assistant_page_max_steps">أقصى عدد خطوات</string>
+  <string name="assistant_page_max_steps_desc">حد الخطوات لردّ واحد.</string>
+  <string name="assistant_page_web_search">بحث الويب</string>
+  <string name="assistant_page_web_search_desc">تشغيل بحث الويب افتراضيًا للمحادثات الجديدة.</string>
   <string name="assistant_page_time_reminder">تذكير بالوقت</string>
   <string name="assistant_page_time_reminder_desc">إدراج تذكيرات زمنية تلقائيًا قبل الرسائل ذات الفجوات الزمنية الكبيرة لمساعدة الذكاء الاصطناعي على فهم الفواصل الزمنية للمحادثة</string>
   <string name="assistant_page_time_reminder_interval">الفاصل الزمني لتذكير الوقت</string>

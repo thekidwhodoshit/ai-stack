@@ -180,6 +180,7 @@ class ChatRequestFactory(
             messages = messages,
             tools = turn.tools,
             stream = turn.assistant.streamOutput,
+            maxSteps = turn.assistant.maxSteps.coerceIn(1, 256),
             retry = turn.settings.retryPolicy(),
         )
         val hooks = object : AgentHooks {

@@ -141,6 +141,10 @@
   <string name="assistant_page_template_variable_time">Время</string>
   <string name="assistant_page_template_variables_label">Переменные:</string>
   <string name="assistant_page_thinking_budget">Бюджет на размышления</string>
+  <string name="assistant_page_max_steps">Макс. шагов</string>
+  <string name="assistant_page_max_steps_desc">Лимит шагов на один ответ.</string>
+  <string name="assistant_page_web_search">Веб-поиск</string>
+  <string name="assistant_page_web_search_desc">Включать веб-поиск по умолчанию для новых чатов.</string>
   <string name="assistant_page_time_reminder">Напоминание о времени</string>
   <string name="assistant_page_time_reminder_desc">Автоматически добавлять напоминания о времени перед сообщениями с большими интервалами, чтобы помочь ИИ понимать паузы в разговоре</string>
   <string name="assistant_page_title">Настройки ассистента</string>
