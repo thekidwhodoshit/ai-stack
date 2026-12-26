@@ -111,21 +111,13 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                         onCheckedChange = { checked ->
                             vm.updateSettings { latest -> latest.copy(appLockEnabled = checked) }
                         },
-                        supportingContent = { Text("Lock the app with your device's own screen lock when you return after being away. Very short cooldowns also trigger when system dialogs (like the file picker) send the app to the background.") },
-                        headlineContent = { Text("App lock") },
-                    )
-                    switchItem(
-                        checked = settings.developerMode,
-                        onCheckedChange = { checked ->
-                            vm.updateSettings { latest -> latest.copy(developerMode = checked) }
-                        },
-                        supportingContent = { Text(stringResource(R.string.setting_page_preferences_developer_mode_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_page_preferences_developer_mode)) },
+                        supportingContent = { Text(stringResource(R.string.setting_preferences_general_app_lock_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_preferences_general_app_lock)) },
                     )
                     if (settings.appLockEnabled) {
                         formItem(
-                            headlineContent = { Text("Lock cooldown") },
-                            supportingContent = { Text("How long the app can stay in the background before the lock screen appears on return.") },
+                            headlineContent = { Text(stringResource(R.string.setting_preferences_general_app_lock_cooldown)) },
+                            supportingContent = { Text(stringResource(R.string.setting_preferences_general_app_lock_cooldown_desc)) },
                         ) {
                             ConnectedChoiceButtons(
                                 options = listOf(0, 10, 30, 60, 300),
@@ -135,12 +127,7 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                                 },
                             ) { seconds, selected ->
                                 ConnectedChoiceLabel(
-                                    text = when (seconds) {
-                                        0 -> "Instant"
-                                        60 -> "1 min"
-                                        300 -> "5 min"
-                                        else -> "${seconds}s"
-                                    },
+                                    text = cooldownLabel(seconds),
                                     selected = selected,
                                 )
                             }
@@ -151,13 +138,13 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                         onCheckedChange = { checked ->
                             vm.updateSettings { latest -> latest.copy(settingsLockEnabled = checked) }
                         },
-                        supportingContent = { Text("Ask for the device lock when Settings opens. The cooldown starts when you leave.") },
-                        headlineContent = { Text("Lock settings") },
+                        supportingContent = { Text(stringResource(R.string.setting_preferences_general_settings_lock_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_preferences_general_settings_lock)) },
                     )
                     if (settings.settingsLockEnabled) {
                         formItem(
-                            headlineContent = { Text("Settings lock cooldown") },
-                            supportingContent = { Text("How long you can stay out of Settings before it locks again.") },
+                            headlineContent = { Text(stringResource(R.string.setting_preferences_general_settings_lock_cooldown)) },
+                            supportingContent = { Text(stringResource(R.string.setting_preferences_general_settings_lock_cooldown_desc)) },
                         ) {
                             ConnectedChoiceButtons(
                                 options = listOf(0, 10, 30, 60, 300),
@@ -167,17 +154,20 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                                 },
                             ) { seconds, selected ->
                                 ConnectedChoiceLabel(
-                                    text = when (seconds) {
-                                        0 -> "Instant"
-                                        60 -> "1 min"
-                                        300 -> "5 min"
-                                        else -> "${seconds}s"
-                                    },
+                                    text = cooldownLabel(seconds),
                                     selected = selected,
                                 )
                             }
                         }
                     }
+                    switchItem(
+                        checked = settings.developerMode,
+                        onCheckedChange = { checked ->
+                            vm.updateSettings { latest -> latest.copy(developerMode = checked) }
+                        },
+                        supportingContent = { Text(stringResource(R.string.setting_page_preferences_developer_mode_desc)) },
+                        headlineContent = { Text(stringResource(R.string.setting_page_preferences_developer_mode)) },
+                    )
                 }
             }
 
@@ -423,4 +413,11 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
             }
         }
     }
+}
+
+@Composable
+private fun cooldownLabel(seconds: Int): String = when {
+    seconds == 0 -> stringResource(R.string.setting_preferences_general_cooldown_instant)
+    seconds < 60 -> stringResource(R.string.setting_preferences_general_cooldown_seconds, seconds)
+    else -> stringResource(R.string.setting_preferences_general_cooldown_minutes, seconds / 60)
 }

@@ -330,12 +330,9 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                         },
                     )
                     formItem(
-                        headlineContent = { Text("Rate-limit quarantine") },
+                        headlineContent = { Text(stringResource(R.string.setting_page_preferences_network_quarantine)) },
                         supportingContent = {
-                            Text(
-                                "How long a key that hit a 429 or a server error is skipped " +
-                                    "by the key rotation before it is used again."
-                            )
+                            Text(stringResource(R.string.setting_page_preferences_network_quarantine_desc))
                         },
                     ) {
                         ConnectedChoiceButtons(
@@ -347,10 +344,9 @@ fun SettingPreferencesNetworkPage(vm: SettingVM = koinViewModel()) {
                         ) { minutes, selected ->
                             ConnectedChoiceLabel(
                                 text = when (minutes) {
-                                    15 -> "15 min"
-                                    360 -> "6 h"
-                                    1440 -> "24 h"
-                                    else -> "1 h"
+                                    15 -> stringResource(R.string.setting_page_preferences_network_quarantine_minutes, 15)
+                                    1440 -> stringResource(R.string.setting_page_preferences_network_quarantine_hours, 24)
+                                    else -> stringResource(R.string.setting_page_preferences_network_quarantine_hours, minutes / 60)
                                 },
                                 selected = selected,
                             )
