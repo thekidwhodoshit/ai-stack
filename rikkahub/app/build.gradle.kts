@@ -141,6 +141,12 @@ android {
             excludes += "org/bouncycastle/pqc/crypto/picnic/**"
         }
     }
+    testOptions {
+        // JVM unit tests that touch Android classes (ContextWrapper, Log, ...) get
+        // default values instead of the "Method ... not mocked" stub exception - the
+        // same setting as the terminal module.
+        unitTests.isReturnDefaultValues = true
+    }
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions.optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         compilerOptions.optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")

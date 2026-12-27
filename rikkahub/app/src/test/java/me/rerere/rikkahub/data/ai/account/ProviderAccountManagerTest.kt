@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.data.ai.account
 
+import android.content.ContextWrapper
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,9 @@ import kotlinx.coroutines.withTimeout
 import me.rerere.ai.provider.OAuthCredential
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.rikkahub.AppScope
+import me.rerere.rikkahub.data.codex.CodexAccountRegistry
 import me.rerere.rikkahub.data.datastore.SettingsStore
+import me.rerere.rikkahub.utils.JsonInstant
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -70,7 +73,10 @@ class ProviderAccountManagerTest {
         storeScope.coroutineContext.job.cancelAndJoin()
     }
 
-    private val provider = ProviderSetting.ChatGPT(
+    private val accounts = CodexAccountRegistry(ContextWrapper(null), client, JsonInstant)
+
+    // Grok keeps the single-credential path this test exercises (ChatGPT goes through the account repository)
+    private val provider = ProviderSetting.Grok(
         credential = OAuthCredential(
             accessToken = "old-access",
             refreshToken = "old-refresh",
@@ -90,12 +96,12 @@ class ProviderAccountManagerTest {
     }
 
     private fun SettingsStore.credential(): OAuthCredential? =
-        (settingsFlow.value.providers.find { it.id == provider.id } as ProviderSetting.ChatGPT).credential
+        (settingsFlow.value.providers.find { it.id == provider.id } as ProviderSetting.Grok).credential
 
     @Test
     fun `refresh that already started is saved even if the caller is cancelled`() = runBlocking {
         val store = createStore()
-        val manager = ProviderAccountManager(store, appScope, client)
+        val manager = ProviderAccountManager(store, appScope, client, accounts)
 
         val caller = launch(Dispatchers.Default) { manager.getCredential(provider, rejectedAccessToken = null) }
         assertTrue(withContext(Dispatchers.IO) { requestArrived.await(10, TimeUnit.SECONDS) })
@@ -106,7 +112,7 @@ class ProviderAccountManagerTest {
         val saved = withTimeout(10_000) {
             store.settingsFlow
                 .map { settings ->
-                    (settings.providers.find { it.id == provider.id } as ProviderSetting.ChatGPT).credential
+                    (settings.providers.find { it.id == provider.id } as ProviderSetting.Grok).credential
                 }
                 .first { it?.refreshToken == "new-refresh" }
         }
@@ -117,7 +123,7 @@ class ProviderAccountManagerTest {
     @Test
     fun `refresh result is dropped if the user signs out meanwhile`() = runBlocking {
         val store = createStore()
-        val manager = ProviderAccountManager(store, appScope, client)
+        val manager = ProviderAccountManager(store, appScope, client, accounts)
 
         val caller = async(Dispatchers.Default) {
             runCatching { manager.getCredential(provider, rejectedAccessToken = null) }
