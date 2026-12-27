@@ -332,15 +332,19 @@ jobs:
           tail -n 200 "$RUNNER_TEMP/assemble.log"
           exit $status
 
-      # The workspace module has plain JVM JUnit tests (runner, rootfs repair,
-      # l2s, layout, ssh backends) that have never run in CI. Run them on the
-      # same Gradle build so a broken test turns the build red; the APK is
-      # already assembled, and Publish the release is skipped on failure.
+      # JVM JUnit tests for the workspace, ai and app modules: workspace (runner,
+      # rootfs repair, l2s, layout, ssh backends), ai (provider/agent/message
+      # logic + KeyRouletteTest) and app (FailoverClassifierTest, settings,
+      # importers, auth, the rest of upstream's app tests). Unit tests under
+      # src/test run on the JVM only - they are never compiled into, or installed
+      # with, the APK; the release assemble does not depend on them.
+      # Run them on the same Gradle build so a broken test turns the build red;
+      # the APK is already assembled, and Publish the release is skipped on failure.
       # AGP 9 only creates a unit-test component for the tested build type
       # (android.onlyEnableUnitTestForTheTestedBuildType defaults to true, and the
-      # tested type is debug), so the task is the debug one - there is no
+      # tested type is debug), so the tasks are the debug ones - there is no
       # testReleaseUnitTest, and the 608 build failed on exactly that.
-      - name: Run the workspace unit tests
+      - name: Run the unit tests
         if: steps.version.outputs.skip != 'true'
         working-directory: rikkahub
         env:
@@ -351,7 +355,9 @@ jobs:
             ./gradlew --stacktrace --build-cache \
               "-PaistackVersionCode=$VERSION_CODE" \
               "-PaistackVersionName=$VERSION_NAME" \
-              :workspace:testDebugUnitTest
+              :workspace:testDebugUnitTest \
+              :ai:testDebugUnitTest \
+              :app:testGithubDebugUnitTest
           } > "$RUNNER_TEMP/tests.log" 2>&1
           status=$?
           tail -n 200 "$RUNNER_TEMP/tests.log"
