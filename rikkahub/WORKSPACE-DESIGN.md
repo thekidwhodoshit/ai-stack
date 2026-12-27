@@ -1110,6 +1110,23 @@ fixed and what is still open:
   `files/litert-models/stale.litertlm` was created, the app force-stopped and reopened;
   Diagnostics logged `swept unreferenced litert models: stale.litertlm` at app start and the
   dummy was gone while `embeddinggemma-2-text-270m_Qualcomm_SM8550.litertlm` stayed.
+  **Probed on device 2026-12-27 (label probe, step 1 — partial):** the `ls -laZ` ran with
+  no chroot session open (no `sessions/<id>/root` under any workspace), so every
+  `/data/local/linux/ws/*/sessions/*/root` path (the session root, its `dev`, the jail's
+  `/root/probe.txt` and `/workspace/probe.txt`) printed
+  `No such file or directory` — the session part of step 1 is still unmeasured. What it
+  did show, for the three shared rootfs trees (`3b6f0afb…`, `a3d9b47b…`, `c28ef11b…`):
+  the whole top level is `u:object_r:system_data_file:s0` — directories (`etc`, `usr`,
+  `var`, `tmp`, `dev`, `workspace`, `tool_outputs`, …) and the `bin`/`lib`/`sbin` symlinks
+  alike, owned `root:root`; and each tree's `root/` entry is
+  `drwx------ u0_a408:u0_a408 u:object_r:system_data_file:s0` (app uid 10408 owns it, its
+  label is still `system_data_file`, not `app_data_file`). No `root/probe.txt` existed
+  under any tree — the probes were not written, so nothing jail-written was sampled.
+  Still to probe: with the chroot runner on and a chroot terminal tab (or background
+  session) open, write `echo probe > /root/probe.txt` and `echo probe > /workspace/probe.txt`
+  in the jail, then re-run the same `su --mount-master -c 'ls -laZ …'` from a root shell
+  while the tab is open; that adds the session root, its top-level symlinks, the tmpfs
+  `/dev` nodes and the two probe files.
 
 **PLANNED 2026-12-23 — untrusted_app jail shell + seed trust (operator: plan it, do not
 build yet).** Two separate changes, each its own build and device check.
