@@ -13,6 +13,7 @@ import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Lorebook
 import me.rerere.rikkahub.data.model.PromptInjection
 import me.rerere.rikkahub.data.model.QuickMessage
+import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.data.model.Tag
 import me.rerere.rikkahub.data.sync.s3.S3Config
 import me.rerere.rikkahub.ui.theme.CustomTheme
@@ -143,6 +144,12 @@ private val SAMPLE = Settings(
     providers = listOf(ProviderSetting.OpenAI(id = id(31), name = "Provider")),
     assistants = listOf(Assistant(id = id(20), name = "Assistant")),
     assistantTags = listOf(Tag(id = id(7), name = "tag")),
+    subAgents = listOf(SubAgentProfile(id = id(24), name = "Worker")),
+    appLockEnabled = true,
+    appLockCooldownSeconds = 60,
+    settingsLockEnabled = true,
+    settingsLockCooldownSeconds = 60,
+    keyQuarantineMinutes = 15,
     searchServices = listOf(
         SearchServiceOptions.BingLocalOptions(id = id(21)),
         SearchServiceOptions.BingLocalOptions(id = id(22)),
@@ -224,4 +231,10 @@ private val STORED_KEYS = setOf(
     "quick_messages",
     "backup_reminder_config",
     "sponsor_alert_dismissed_at",
+    "sub_agents",
+    "app_lock_enabled",
+    "app_lock_cooldown_seconds",
+    "settings_lock_enabled",
+    "settings_lock_cooldown_seconds",
+    "key_quarantine_minutes",
 )
