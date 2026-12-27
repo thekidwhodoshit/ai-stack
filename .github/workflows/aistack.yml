@@ -218,22 +218,40 @@ jobs:
                 "services": {
                   "appinvite_service": { "other_platform_oauth_client": [] }
                 }
+              },
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000001",
+                  "android_client_info": {
+                    "package_name": "dev.aistack.debug"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  { "current_key": "AIzaSyA0000000000000000000000000000000000" }
+                ],
+                "services": {
+                  "appinvite_service": { "other_platform_oauth_client": [] }
+                }
               }
             ],
             "configuration_version": "1"
           }
           JSON
-            echo "placeholder written; package_name must match the applicationId (dev.aistack) or the google-services plugin fails"
+            echo "placeholder written; package names must match the applicationId (dev.aistack) and the debug suffix (dev.aistack.debug) or the google-services plugin fails"
           } > "$RUNNER_TEMP/gservices.log" 2>&1
           status=$?
           cat "$RUNNER_TEMP/gservices.log"
           exit $status
 
-      # The plugin reads client[0].api_key[0].current_key and
-      # client[0].client_info.android_client_info.package_name. If the placeholder's
+      # The plugin reads api_key[0].current_key and
+      # client_info.android_client_info.package_name per client. If the placeholder's
       # nesting is off, the build dies minutes later in
       # :app:processGithubReleaseGoogleServices with a vaguer message - so check it
-      # here, where the file is written.
+      # here, where the file is written. Two clients: dev.aistack for the release
+      # build and dev.aistack.debug for the unit-test step (debug buildType carries
+      # applicationIdSuffix = ".debug", so :app:processGithubDebugGoogleServices
+      # needs the debug package name too).
       - name: Check the google-services placeholder
         if: steps.version.outputs.skip != 'true'
         working-directory: rikkahub
@@ -242,11 +260,11 @@ jobs:
           import json
           with open("app/google-services.json") as f:
               d = json.load(f)
-          key = d["client"][0]["api_key"][0]["current_key"]
-          pkg = d["client"][0]["client_info"]["android_client_info"]["package_name"]
-          assert key, "api_key/current_key missing"
-          assert pkg == "dev.aistack", "package_name mismatch: " + pkg
-          print("placeholder ok: api_key present, package_name", pkg)
+          keys = [c["api_key"][0]["current_key"] for c in d["client"]]
+          pkgs = [c["client_info"]["android_client_info"]["package_name"] for c in d["client"]]
+          assert all(keys), "api_key/current_key missing"
+          assert pkgs == ["dev.aistack", "dev.aistack.debug"], "package names: " + ",".join(pkgs)
+          print("placeholder ok: api_key present, packages", pkgs)
           PY
 
       # LiteRT NPU runtime for the Hexagon HTP (v73, Snapdragon 8 Gen 2). LiteRT-LM
