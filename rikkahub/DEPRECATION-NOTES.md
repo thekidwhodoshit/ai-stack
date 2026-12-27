@@ -82,6 +82,15 @@ workspace-test `runCatching` lines) is absent because `:workspace:compileDebugKo
 `:workspace:compileDebugUnitTestKotlin` and the script compile came from the build cache:
 not recompiled, not fixed — open work now that the vendored-code rule is gone.
 
+**State (2026-12-27, build 658):** the 658 build (`aistack/658`, run 52083629287, commit
+`2a873dc`) is GREEN and published — assemble 10m 13s, tests 2m 39s — and its warnings
+section is `(none)`. The 12-25 list is gone with its tasks recompiled fresh:
+`:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin`,
+`:workspace:testDebugUnitTest`, `:material3:compileReleaseKotlin` and
+`:material3:compileDebugKotlin` all ran without FROM-CACHE, the configuration cache was
+recalculated after the `material3/build.gradle.kts` edit, and `:ai:testDebugUnitTest` /
+`:app:testGithubDebugUnitTest` pass. Nothing is left in the warnings list.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
@@ -496,10 +505,10 @@ is ours to change; see the state note at the top.)*
   are.
 - the 12-25 list (hidden since 625 by the build cache): the material3 `srcDir`
   deprecation, `RootfsPatcher.kt:148`, and four `runCatching` lines in the workspace tests
-  (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). **FIXED IN SOURCE
-  2026-12-27:** `material3/build.gradle.kts` uses `kotlin.directories.add(...)` — the AGP 9
-  replacement `ff72d68` already used for app's assets and llama-cpp's jniLibs — and the
-  five `runCatching` chains end in `.let { }` (RootfsPatcher still skips a mode it cannot
-  set; the tests still drop the result). These edits touch the material3 build script and
-  the workspace main/test sources, so the next build recompiles those tasks and its
-  warnings section is the check.
+  (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). **CLOSED and verified
+  by the 658 build:** `material3/build.gradle.kts` uses `kotlin.directories.add(...)` (the
+  AGP 9 replacement `ff72d68` already used for app's assets and llama-cpp's jniLibs) and
+  the five `runCatching` chains end in `.let { }` (RootfsPatcher still skips a mode it
+  cannot set; the tests still drop the result), all in `2a873dc`; the 658 build recompiled
+  `:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin` and the
+  material3 compiles fresh and its warnings section is `(none)`.
