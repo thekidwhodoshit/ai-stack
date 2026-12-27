@@ -36,6 +36,26 @@ and `cleanupToolOutputs` in WORKSPACE-DESIGN.md). A patch to the material3 dir h
 be re-applied at the next vendor sync: its README says `kotlin/` is overwritten
 wholesale from the upstream commit.
 
+**State (2026-12-27, build 649):** the 649 build (`aistack/649`, run 52071343435, commit
+`50e4e98`) is GREEN and published — the first build whose tests step runs
+`:workspace:testDebugUnitTest :ai:testDebugUnitTest :app:testGithubDebugUnitTest` to
+completion (assemble 7m 25s, tests 1m 57s; the app suite that failed one assertion in 648
+— the `search_common` golden, 564 tests / 1 failed — is clean). The warnings section now
+has sixteen lines, all in files the fork does not own originally: the three material3
+`!!` above (open work since the rule drop), and thirteen from the first compilation of
+the ai and app unit-test sources: `ai/src/test/.../MessageNoticeTest.kt:25:35`
+(`toSortedMessageParts()` deprecated, "Only use for migration"), eleven
+`Unused return value of 'getOrThrow'` in
+`app/src/test/.../RemoteFileStoreTest.kt` (65/77/86/95/99/103/121/125/178/183/187), and
+`app/src/test/.../SurrogateUtilsTest.kt:37:25` (`Unused return value of
+'decodeFromString'`). None of the thirteen is fixed yet. The nine lines of the 12-25 list
+(the material3
+`srcDir` deprecation, `RootfsPatcher.kt:148`, the four workspace-test `runCatching`
+lines) are not in this section because those tasks came from the build cache
+(`:workspace:compileDebugUnitTestKotlin` and `:workspace:testDebugUnitTest` were
+FROM-CACHE; the script compile was cached too), not because they were fixed — expect
+them back when those tasks recompile.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
@@ -429,7 +449,7 @@ is ours to change; see the state note at the top.)*
   — three unnecessary `!!` on a non-null `DynamicColor` receiver (`secondaryDim!!`,
   `tertiaryDim!!`, `errorDim!!`) in the WATCH tone-delta pairs. Left alone under the
   old rule ("removing them means diverging from upstream"); open work now. They are the
-  three material3 lines of the 648 warnings section. The dir's README says `kotlin/`
+  three material3 lines of the 649 warnings section. The dir's README says `kotlin/`
   is overwritten wholesale from the upstream commit on a sync, so the fix has to be
   re-applied at the next re-vendor, and its "代码未做修改" line needs updating when the
   patch lands.
