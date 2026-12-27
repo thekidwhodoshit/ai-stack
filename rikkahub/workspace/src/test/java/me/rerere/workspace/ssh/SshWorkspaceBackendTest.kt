@@ -379,7 +379,7 @@ class SshWorkspaceBackendTest {
             assertTrue(slowReadEntered.await(5, TimeUnit.SECONDS))
 
             // 排在后面等 SFTP 锁的操作也能被打断
-            val waiting = thread { runCatching { backend.readText("fast.txt") } }
+            val waiting = thread { runCatching { backend.readText("fast.txt") }.let { } }
             Thread.sleep(200)
             waiting.interrupt()
             waiting.join(2_000)
@@ -426,7 +426,7 @@ class SshWorkspaceBackendTest {
             val backend = backend(pool = slowPool)
             stallSftpOpen = true
             try {
-                val stuck = thread { runCatching { backend.readText("missing.txt") } }
+                val stuck = thread { runCatching { backend.readText("missing.txt") }.let { } }
                 assertTrue(stalledSftpOpenEntered.await(5, TimeUnit.SECONDS))
                 stuck.interrupt()
                 stuck.join(2_000)

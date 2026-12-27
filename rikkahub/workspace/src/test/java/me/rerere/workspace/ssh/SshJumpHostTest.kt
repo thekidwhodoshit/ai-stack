@@ -172,7 +172,7 @@ class SshJumpHostTest {
         val accepted = Collections.synchronizedList(mutableListOf<Socket>())
         ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { silent ->
             thread(isDaemon = true) {
-                runCatching { while (true) accepted += silent.accept() }
+                runCatching { while (true) accepted += silent.accept() }.let { }
             }
             val started = System.nanoTime()
             assertThrows(IOException::class.java) {
@@ -181,7 +181,7 @@ class SshJumpHostTest {
             val elapsedMillis = (System.nanoTime() - started) / 1_000_000
             assertTrue("took $elapsedMillis ms", elapsedMillis < 30_000)
         }
-        accepted.forEach { runCatching { it.close() } }
+        accepted.forEach { runCatching { it.close() }.let { } }
         assertTrue(waitUntil(5_000) { jump.activeSessions.isEmpty() })
     }
 

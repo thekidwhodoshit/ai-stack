@@ -494,9 +494,12 @@ is ours to change; see the state note at the top.)*
   live one) and the three legacy branches in the migration-only sort
   `toSortedMessageParts`, suppressed the same way the other legacy readers in that file
   are.
-- the 12-25 list still unfixed and hidden by the build cache: the material3 `srcDir`
+- the 12-25 list (hidden since 625 by the build cache): the material3 `srcDir`
   deprecation, `RootfsPatcher.kt:148`, and four `runCatching` lines in the workspace tests
-  (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). They have not shown in
-  a warnings section since 625 because the tasks that emit them were cache hits; expect
-  them back when `:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin`
-  and the script compile next recompile.
+  (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). **FIXED IN SOURCE
+  2026-12-27:** `material3/build.gradle.kts` uses `kotlin.directories.add(...)` — the AGP 9
+  replacement `ff72d68` already used for app's assets and llama-cpp's jniLibs — and the
+  five `runCatching` chains end in `.let { }` (RootfsPatcher still skips a mode it cannot
+  set; the tests still drop the result). These edits touch the material3 build script and
+  the workspace main/test sources, so the next build recompiles those tasks and its
+  warnings section is the check.

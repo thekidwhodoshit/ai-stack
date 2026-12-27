@@ -145,7 +145,7 @@ class RootfsPatcher {
         // 必须带粘滞位: 所有人可写又没有粘滞位的 /tmp 会被视为不安全, Claude Code 等工具拒绝在里面建 socket
         listOf(File(linuxDir, "tmp"), File(linuxDir, "var/tmp")).forEach { dir ->
             // Rootfs 里可能是指向绝对路径的软链接, 在宿主机上解析不到, 失败时跳过
-            runCatching { Files.setAttribute(dir.toPath(), "unix:mode", TEMP_DIR_MODE) }
+            runCatching { Files.setAttribute(dir.toPath(), "unix:mode", TEMP_DIR_MODE) }.let { }
         }
         File(linuxDir, "root").apply {
             setReadable(true, true)
