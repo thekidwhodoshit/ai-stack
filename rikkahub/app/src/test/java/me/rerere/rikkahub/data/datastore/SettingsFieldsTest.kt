@@ -62,7 +62,8 @@ class SettingsFieldsTest {
         assertEquals("00000000-0000-0000-0000-000000000001", stored["chat_model"])
         assertEquals("LOW", stored["fast_model_reasoning_level"])
         assertEquals("""[{"id":"00000000-0000-0000-0000-000000000007","name":"tag"}]""", stored["assistant_tags"])
-        assertEquals("""{"resultSize":3}""", stored["search_common"])
+        // resultTextLength 和 scrapeContentLength 是 fork 加的字段（f76d05e），JsonInstant 把默认值也一起写盘
+        assertEquals("""{"resultSize":3,"resultTextLength":0,"scrapeContentLength":20000}""", stored["search_common"])
     }
 
     @Test
