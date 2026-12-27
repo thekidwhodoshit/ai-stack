@@ -1110,23 +1110,37 @@ fixed and what is still open:
   `files/litert-models/stale.litertlm` was created, the app force-stopped and reopened;
   Diagnostics logged `swept unreferenced litert models: stale.litertlm` at app start and the
   dummy was gone while `embeddinggemma-2-text-270m_Qualcomm_SM8550.litertlm` stayed.
-  **Probed on device 2026-12-27 (label probe, step 1 — partial):** the `ls -laZ` ran with
-  no chroot session open (no `sessions/<id>/root` under any workspace), so every
-  `/data/local/linux/ws/*/sessions/*/root` path (the session root, its `dev`, the jail's
-  `/root/probe.txt` and `/workspace/probe.txt`) printed
-  `No such file or directory` — the session part of step 1 is still unmeasured. What it
-  did show, for the three shared rootfs trees (`3b6f0afb…`, `a3d9b47b…`, `c28ef11b…`):
-  the whole top level is `u:object_r:system_data_file:s0` — directories (`etc`, `usr`,
-  `var`, `tmp`, `dev`, `workspace`, `tool_outputs`, …) and the `bin`/`lib`/`sbin` symlinks
-  alike, owned `root:root`; and each tree's `root/` entry is
-  `drwx------ u0_a408:u0_a408 u:object_r:system_data_file:s0` (app uid 10408 owns it, its
-  label is still `system_data_file`, not `app_data_file`). No `root/probe.txt` existed
-  under any tree — the probes were not written, so nothing jail-written was sampled.
-  Still to probe: with the chroot runner on and a chroot terminal tab (or background
-  session) open, write `echo probe > /root/probe.txt` and `echo probe > /workspace/probe.txt`
-  in the jail, then re-run the same `su --mount-master -c 'ls -laZ …'` from a root shell
-  while the tab is open; that adds the session root, its top-level symlinks, the tmpfs
-  `/dev` nodes and the two probe files.
+  **Probed on device 2026-12-27 (label probe, step 1 — done, two runs):** the first
+  `ls -laZ` ran with no chroot session open, so every
+  `/data/local/linux/ws/*/sessions/*/root` path printed `No such file or directory` and only
+  the shared trees showed (top level and `bin`/`lib`/`sbin` symlinks
+  `u:object_r:system_data_file:s0` root:root; each tree's `root/` `drwx------ u0_a408:u0_a408
+  u:object_r:system_data_file:s0`; no probe file). The second run had a chroot terminal
+  session open (`term-ce45508b` in `a3d9b47b…`) with `echo probe > /root/probe.txt` and
+  `echo probe > /workspace/probe.txt` run inside the jail (`id` = uid 10408):
+  - the session root `sessions/term-ce45508b/root` is `system_data_file:s0` root:root;
+    `bin`, `boot`, `data`, `etc`, `home`, `lib`, `media`, `mnt`, `opt`, `proc`, `run`,
+    `sbin`, `srv`, `storage`, `sys`, `usr`, `var` are relative symlinks to `shared/<name>`,
+    labeled `system_data_file:s0`; `shared` is the bind of the workspace's shared rootfs
+    (`system_data_file:s0` root:root);
+  - the session's tmpfs `/dev`: the dir and `null`/`zero`/`full`/`random`/`urandom`/`tty`/
+    `shm` are all `u:object_r:tmpfs:s0` root:root (`crw-rw-rw-`, `shm` 1777);
+  - the session's `root` is the shared tree's `root/` bind: `drwx------
+    u0_a408:u0_a408 u:object_r:system_data_file:s0`, and the jail-created `root/probe.txt`
+    is `u0_a408:u0_a408 u:object_r:system_data_file:s0` — it shows at both
+    `ws/a3d9b47b…/root/root/probe.txt` and `sessions/term-ce45508b/root/root/probe.txt`;
+  - the session's `workspace`, `tmp`, `skills`, `builtin_skills`, `tool_outputs`, `upload`
+    are the app binds: dirs `u0_a408:u0_a408 u:object_r:app_data_file:s0:c152,c257,c512,c768`;
+    the jail-created `workspace/probe.txt` is `u0_a408:u0_a408 u:object_r:app_data_file:s0`
+    — the app's MCS categories are on the dir, not on the file the jail made;
+  - the 3b6f0afb tree showed a chroot call's binds attached when the probe ran: `dev`
+    `u:object_r:tmpfs:s0`, and its `workspace`/`tmp`/`skills`/`builtin_skills`/
+    `tool_outputs`/`upload` labeled `app_data_file:s0:c152,c257,c512,c768`.
+  For the untrusted_app transition: the system tree, the session root and its symlinks are
+  `system_data_file:s0` (not `system_file`); the jail `/root` is `system_data_file:s0`
+  although app-uid-owned; the tmpfs `/dev` is `tmpfs:s0` (needs a `context=` mount option
+  or a relabel); the app-bound dirs already carry the app's `app_data_file` categories, and
+  a file the jail creates inside them gets `app_data_file:s0` without categories.
 
 **PLANNED 2026-12-23 — untrusted_app jail shell + seed trust (operator: plan it, do not
 build yet).** Two separate changes, each its own build and device check.
@@ -1147,6 +1161,7 @@ build yet).** Two separate changes, each its own build and device check.
   1. Probe the labels the wrapper creates today (run a terminal/background session now that
      the lock fix is in): `ls -Z` of the session root, its top-level symlinks, the tmpfs
      `/dev` nodes, `/root`, and files the jail creates in `/root` and `/workspace`.
+     **DONE 2026-12-27** — the label probe note above.
   2. Seed relabel: `chcon -R u:object_r:system_file:s0 $ROOT` (system tree), jail `/root` ->
      `app_data_file`; session creation relabels its own root/symlinks and `/dev` nodes
      (tmpfs may need a `context=` mount option instead of chcon). Verify from an
