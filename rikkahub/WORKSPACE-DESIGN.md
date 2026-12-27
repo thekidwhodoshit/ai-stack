@@ -988,7 +988,8 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   off). Fixed in the wrapper: a mount whose source does not exist is skipped, like PRoot
   (storage mounts are still checked by `WorkspaceManager.requireMountsAvailable` before the
   request is built). The app re-creates `tool_outputs` on demand when a tool spills output.
-  `cleanupToolOutputs` is vendored upstream code and left alone.
+  `cleanupToolOutputs` was left alone under the vendored-code rule (dropped 2026-12-27);
+  it is ours to patch now, nothing changed yet.
 
 **Root assumptions and fragility (2026-12-22, operator: "the app was never built with root in
 mind").** The chroot runner bolts root onto an app that assumes it owns its files, that its

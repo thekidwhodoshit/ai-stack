@@ -16,6 +16,14 @@ Small record of agreed-but-not-built work, newest thinking at the bottom.
 > auto-sync, the Termux third backend, the repo-as-durable-memory and the app-side file
 > index. `WORKSPACE-DESIGN.md` holds what stands and what was dropped.
 
+> STATUS 2026-12-27: the operator dropped the "vendored upstream code does not diverge"
+> rule — RikkaHub was already someone else's code when it was vendored, so the whole tree
+> is ours to change. Operator: "Remove the rule that is vendored code. And we touch
+> everything." Nothing is left alone for being vendored; what the rule held back in item 5
+> (the three material3 `!!` in ColorSpec2025.kt) and `cleanupToolOutputs` in
+> `WORKSPACE-DESIGN.md` is ordinary open work. The vendor sync and its drift gate are
+> unchanged — they are about version pinning, not about what may be edited.
+
 ## 1. Sub-agent configuration UI (operator request, 2026-12-12) — CLOSED
 
 v1 has no settings surface: the dispatch tool is unconditional, the sub's system prompt
@@ -295,6 +303,9 @@ Agreed-but-not-built, ordered after item 4:
   source), the four unnecessary safe calls the error contract introduced, and the six ai
   tool-part deprecations. The deprecation cleanup is DONE — the remaining passes are about
   behaviour, not warnings.)*
+  *(UPDATED 2026-12-27: the operator dropped the vendored-code rule; the three
+  material-color-utilities `!!` the rule left alone are open work again — the sites are
+  in `DEPRECATION-NOTES.md` "What is left".)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — CLOSED
 

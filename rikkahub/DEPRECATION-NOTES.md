@@ -14,6 +14,8 @@ closed: the noise bucket, the twelve platform deprecations, the mDNS `allNetwork
 error contract introduced, and the six ai tool-part deprecations (the legacy read path
 keeps the classes and loses the references). The list is now only what we do not touch.
 The deprecation work is done; what the next passes are about is behaviour, not warnings.
+*(2026-12-27: the vendored-code rule this paragraph leans on was dropped — the three
+material3 `!!` are open work now, see the State note below.)*
 
 **State (2026-12-25):** the warnings collector now reads `assemble.log` and `tests.log` and
 prints a line present in both once (the same source compiled twice; 7532a7c). Since the
@@ -24,6 +26,15 @@ upstream code: the material3 `srcDir` deprecation + three `!!` in ColorSpec2025.
 620 build (run 51723200992) is green with exactly those nine; nothing fork-owned is in it.
 The 625 build (run 51795220679, commit 99128b2; the Diagnostics Logs/Profiler tab split)
 is green with the same nine lines — the page change added no warnings.
+
+**State (2026-12-27):** the operator dropped the "vendored upstream code does not
+diverge" rule — RikkaHub was already someone else's code when it was vendored, so the
+whole tree is ours to change. Operator: "Remove the rule that is vendored code. And we
+touch everything." Nothing is left alone for being vendored; what the old rule held
+back is ordinary open work in "What is left" below (the three `!!` in ColorSpec2025.kt,
+and `cleanupToolOutputs` in WORKSPACE-DESIGN.md). A patch to the material3 dir has to
+be re-applied at the next vendor sync: its README says `kotlin/` is overwritten
+wholesale from the upstream commit.
 
 ## What is already done
 
@@ -409,12 +420,19 @@ and the UNIT at once. `currentWindowDpSize()` → `containerSize` is a `DpSize` 
 between pixels and dp. Read the replacement's type before swapping it in — the
 compiler caught this one, but only because the old and new types differ.
 
-## What is left, by the operator's rule (rikkahub's own code goes, upstream's does not)
+## What is left
+
+*(The operator dropped the vendored-code rule on 2026-12-27 — everything in the tree
+is ours to change; see the state note at the top.)*
 
 - `material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902/1105/1251`
-  — three unnecessary `!!` in VENDORED upstream code: removing them means diverging from
-  upstream, and the next re-vendor would reintroduce them, so they stay. These three are
-  the ENTIRE warnings section of the 390 build.
+  — three unnecessary `!!` on a non-null `DynamicColor` receiver (`secondaryDim!!`,
+  `tertiaryDim!!`, `errorDim!!`) in the WATCH tone-delta pairs. Left alone under the
+  old rule ("removing them means diverging from upstream"); open work now. They are the
+  three material3 lines of the 648 warnings section. The dir's README says `kotlin/`
+  is overwritten wholesale from the upstream commit on a sync, so the fix has to be
+  re-applied at the next re-vendor, and its "代码未做修改" line needs updating when the
+  patch lands.
 - the vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` →
   `UIMessagePart.Tool` (Message.kt:303-305, UIMessagePart.kt:140-141) — six warnings.
   **CLOSED and verified by the 390 build** (the warnings are gone). The shape change
