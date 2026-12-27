@@ -1,8 +1,8 @@
 # aistack
 
-- run: 52063178910, attempt 1
-- at: 2026-12-27T05:44:14Z
-- commit: f8f16ff7e02b8df83621ea665ce1aadf65379db1
+- run: 52066641673, attempt 1
+- at: 2026-12-27T06:15:33Z
+- commit: e560c9a34419d895028841ef11de70955a81823a
 - result: failure
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.4.1
 upstream newest: 3.4.1
-version code: 646
-version name: 3.4.1-646
-release tag:  aistack/646
+version code: 647
+version name: 3.4.1-647
+release tag:  aistack/647
 ```
 
 ## signing
@@ -44,89 +44,85 @@ total 115732
 ## assemble
 
 ```
-> Task :common:mapReleaseSourceSetPaths
 > Task :ui:processReleaseManifest FROM-CACHE
-> Task :common:compileReleaseLibraryResources FROM-CACHE
+> Task :workspace:extractDeepLinksRelease FROM-CACHE
+> Task :common:mapReleaseSourceSetPaths
 > Task :workspace:processReleaseManifest FROM-CACHE
-> Task :material3:mapReleaseSourceSetPaths
+> Task :common:compileReleaseLibraryResources FROM-CACHE
 > Task :document:mapReleaseSourceSetPaths
+> Task :material3:mapReleaseSourceSetPaths
+> Task :document:compileReleaseLibraryResources FROM-CACHE
+> Task :oauth:mapReleaseSourceSetPaths
 > Task :mediagen:mapReleaseSourceSetPaths
 > Task :material3:compileReleaseLibraryResources FROM-CACHE
-> Task :document:compileReleaseLibraryResources FROM-CACHE
 > Task :mediagen:compileReleaseLibraryResources FROM-CACHE
-> Task :oauth:mapReleaseSourceSetPaths
 > Task :search:mapReleaseSourceSetPaths
 > Task :oauth:compileReleaseLibraryResources FROM-CACHE
 > Task :searchmob:mapReleaseSourceSetPaths
 > Task :search:compileReleaseLibraryResources FROM-CACHE
 > Task :speech:mapReleaseSourceSetPaths
-> Task :speech:compileReleaseLibraryResources FROM-CACHE
 > Task :searchmob:compileReleaseLibraryResources FROM-CACHE
 > Task :terminal:mapReleaseSourceSetPaths
-> Task :ui:mapReleaseSourceSetPaths
-> Task :ui:compileReleaseLibraryResources FROM-CACHE
-
-> Task :web:buildWebUi
-[33mapp/components/ui/checkbox.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
-[33mapp/components/ui/select.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
-
 > Task :terminal:compileReleaseLibraryResources FROM-CACHE
+> Task :speech:compileReleaseLibraryResources FROM-CACHE
+> Task :ui:mapReleaseSourceSetPaths
 > Task :workspace:mapReleaseSourceSetPaths
-> Task :common:bundleLibRuntimeToJarRelease
+> Task :ui:compileReleaseLibraryResources FROM-CACHE
 > Task :workspace:compileReleaseLibraryResources FROM-CACHE
-> Task :material3:bundleLibRuntimeToJarRelease
 > Task :document:bundleLibRuntimeToJarRelease
-> Task :mediagen:bundleLibRuntimeToJarRelease
+> Task :common:bundleLibRuntimeToJarRelease
 > Task :oauth:bundleLibRuntimeToJarRelease
+> Task :mediagen:bundleLibRuntimeToJarRelease
+> Task :material3:bundleLibRuntimeToJarRelease
 > Task :searchmob:bundleLibRuntimeToJarRelease
+> Task :search:bundleLibRuntimeToJarRelease
 > Task :terminal:bundleLibRuntimeToJarRelease
 > Task :speech:bundleLibRuntimeToJarRelease
 > Task :ui:bundleLibRuntimeToJarRelease
-> Task :search:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
 > Task :app:extractProguardFiles
+> Task :document:processReleaseJavaRes
 > Task :common:processReleaseJavaRes
 > Task :ai:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
 > Task :material3:processReleaseJavaRes
-> Task :document:processReleaseJavaRes
 > Task :oauth:processReleaseJavaRes
-> Task :search:processReleaseJavaRes
 > Task :searchmob:processReleaseJavaRes
+> Task :search:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
-> Task :ui:processReleaseJavaRes
+> Task :speech:processReleaseJavaRes
 > Task :workspace:processReleaseJavaRes
 > Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :speech:processReleaseJavaRes
+> Task :ui:processReleaseJavaRes
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :common:mergeReleaseAssets
-> Task :document:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
+> Task :document:generateReleaseAssets UP-TO-DATE
+> Task :common:mergeReleaseAssets
 > Task :material3:generateReleaseAssets UP-TO-DATE
-> Task :material3:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :document:mergeReleaseAssets
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :material3:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :mediagen:mergeReleaseAssets
-> Task :search:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
+> Task :search:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:mergeReleaseAssets
 > Task :searchmob:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
+> Task :searchmob:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
+> Task :terminal:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
 > Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :searchmob:mergeReleaseAssets
+> Task :ui:mergeReleaseAssets
 > Task :workspace:mergeReleaseAssets
-> Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:extractProguardFiles
 > Task :common:extractProguardFiles
 > Task :common:createFullJarRelease
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :common:prepareLintJarForPublish
 > Task :common:extractDeepLinksForAarRelease FROM-CACHE
 > Task :common:extractReleaseAnnotations FROM-CACHE
@@ -141,159 +137,163 @@ total 115732
 > Task :common:syncReleaseLibJars FROM-CACHE
 > Task :common:bundleReleaseLocalLintAar
 > Task :common:generateReleaseLintModel
-> Task :ai:generateReleaseLintVitalModel
-> Task :ai:generateReleaseLintModel
+> Task :document:generateReleaseLintModel
+> Task :ai:lintVitalAnalyzeRelease FROM-CACHE
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :document:generateReleaseLintModel
+> Task :ai:generateReleaseLintModel
+> Task :ai:generateReleaseLintVitalModel
 > Task :material3:prepareLintJarForPublish
-> Task :mediagen:createFullJarRelease
+> Task :material3:extractProguardFiles
 > Task :mediagen:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
+> Task :mediagen:createFullJarRelease
 > Task :mediagen:prepareLintJarForPublish
 > Task :oauth:createFullJarRelease
-> Task :oauth:extractProguardFiles
-> Task :material3:generateReleaseLintModel
+> Task :mediagen:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
+> Task :oauth:extractProguardFiles
 > Task :search:createFullJarRelease
-> Task :search:extractProguardFiles
-> Task :ai:lintVitalAnalyzeRelease FROM-CACHE
-> Task :searchmob:extractProguardFiles
+> Task :material3:generateReleaseLintModel
 > Task :searchmob:createFullJarRelease
+> Task :search:extractProguardFiles
 > Task :searchmob:prepareLintJarForPublish
-> Task :search:prepareLintJarForPublish
-> Task :searchmob:generateReleaseLintModel
-> Task :speech:createFullJarRelease
-> Task :speech:extractProguardFiles
 > Task :oauth:generateReleaseLintModel
+> Task :searchmob:extractProguardFiles
+> Task :search:prepareLintJarForPublish
+> Task :speech:extractProguardFiles
+> Task :speech:createFullJarRelease
+> Task :searchmob:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
 > Task :terminal:generateReleaseLintModel
 > Task :terminal:prepareLintJarForPublish
-> Task :search:generateReleaseLintModel
 > Task :ui:createFullJarRelease
+> Task :search:generateReleaseLintModel
 > Task :ui:extractProguardFiles
 > Task :ui:prepareLintJarForPublish
 > Task :web:prepareLintJarForPublish
+> Task :speech:generateReleaseLintModel
 > Task :workspace:createFullJarRelease
 > Task :workspace:extractProguardFiles
-> Task :speech:generateReleaseLintModel
 > Task :workspace:prepareLintJarForPublish
 > Task :workspace:generateReleaseLintModel
 > Task :search:extractDeepLinksForAarRelease FROM-CACHE
-> Task :search:checkReleaseAarMetadata
+> Task :search:extractReleaseAnnotations FROM-CACHE
 > Task :search:mergeReleaseConsumerProguardFiles
+> Task :search:checkReleaseAarMetadata
 > Task :search:mergeReleaseJavaResource
 > Task :ai:checkReleaseAarMetadata
 > Task :ai:extractDeepLinksForAarRelease FROM-CACHE
+> Task :search:syncReleaseLibJars FROM-CACHE
 > Task :ai:extractReleaseAnnotations FROM-CACHE
 > Task :ai:mergeReleaseConsumerProguardFiles
-> Task :ai:mergeReleaseJavaResource
-> Task :search:extractReleaseAnnotations FROM-CACHE
-> Task :ai:syncReleaseLibJars FROM-CACHE
-> Task :ai:bundleReleaseLocalLintAar
-> Task :search:syncReleaseLibJars FROM-CACHE
 > Task :search:bundleReleaseLocalLintAar
+> Task :ai:mergeReleaseJavaResource
+> Task :ai:syncReleaseLibJars FROM-CACHE
 > Task :ui:generateReleaseLintModel
 > Task :document:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:extractReleaseAnnotations FROM-CACHE
-> Task :document:mergeReleaseConsumerProguardFiles
 > Task :document:checkReleaseAarMetadata
+> Task :ai:bundleReleaseLocalLintAar
+> Task :document:mergeReleaseConsumerProguardFiles
+> Task :document:extractReleaseAnnotations FROM-CACHE
+> Task :speech:checkReleaseAarMetadata
 > Task :speech:extractDeepLinksForAarRelease FROM-CACHE
 > Task :speech:extractReleaseAnnotations FROM-CACHE
-> Task :speech:checkReleaseAarMetadata
 > Task :speech:mergeReleaseConsumerProguardFiles
-> Task :document:mergeReleaseJavaResource
-> Task :mediagen:checkReleaseAarMetadata
+
+> Task :web:buildWebUi
+[33mapp/components/ui/select.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
+
 > Task :speech:mergeReleaseJavaResource
+> Task :mediagen:checkReleaseAarMetadata
 > Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:syncReleaseLibJars FROM-CACHE
-> Task :document:bundleReleaseLocalLintAar
-> Task :mediagen:extractReleaseAnnotations FROM-CACHE
+> Task :document:mergeReleaseJavaResource
 > Task :speech:syncReleaseLibJars FROM-CACHE
+> Task :mediagen:extractReleaseAnnotations FROM-CACHE
+> Task :document:syncReleaseLibJars FROM-CACHE
 > Task :mediagen:mergeReleaseConsumerProguardFiles
-> Task :mediagen:mergeReleaseJavaResource
 > Task :speech:bundleReleaseLocalLintAar
-> Task :mediagen:syncReleaseLibJars FROM-CACHE
-> Task :material3:checkReleaseAarMetadata
+> Task :document:bundleReleaseLocalLintAar
+> Task :mediagen:mergeReleaseJavaResource
 > Task :material3:extractDeepLinksForAarRelease FROM-CACHE
-> Task :mediagen:bundleReleaseLocalLintAar
-> Task :material3:extractReleaseAnnotations FROM-CACHE
+> Task :material3:checkReleaseAarMetadata
+> Task :mediagen:syncReleaseLibJars FROM-CACHE
 > Task :material3:mergeReleaseConsumerProguardFiles
-> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:extractReleaseAnnotations FROM-CACHE
-> Task :ui:mergeReleaseConsumerProguardFiles
 > Task :material3:mergeReleaseJavaResource
-> Task :ui:checkReleaseAarMetadata
-> Task :workspace:checkReleaseAarMetadata
-> Task :ui:mergeReleaseJavaResource
-> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
+> Task :material3:extractReleaseAnnotations FROM-CACHE
+> Task :mediagen:bundleReleaseLocalLintAar
 > Task :material3:syncReleaseLibJars FROM-CACHE
-> Task :workspace:extractReleaseAnnotations FROM-CACHE
+> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
 > Task :material3:bundleReleaseLocalLintAar
-> Task :ui:syncReleaseLibJars FROM-CACHE
+> Task :ui:checkReleaseAarMetadata
+> Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:extractReleaseAnnotations FROM-CACHE
+> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
+> Task :workspace:checkReleaseAarMetadata
+> Task :workspace:extractReleaseAnnotations FROM-CACHE
 > Task :workspace:mergeReleaseConsumerProguardFiles
+> Task :ui:mergeReleaseJavaResource
 > Task :terminal:checkReleaseAarMetadata
-> Task :ui:bundleReleaseLocalLintAar
-> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
 > Task :workspace:mergeReleaseJavaResource
-> Task :workspace:syncReleaseLibJars FROM-CACHE
-> Task :workspace:bundleReleaseLocalLintAar
+> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
 > Task :terminal:extractReleaseAnnotations FROM-CACHE
-> Task :terminal:mergeReleaseJavaResource
+> Task :workspace:syncReleaseLibJars FROM-CACHE
+> Task :ui:syncReleaseLibJars FROM-CACHE
 > Task :terminal:mergeReleaseConsumerProguardFiles
+> Task :workspace:bundleReleaseLocalLintAar
+> Task :ui:bundleReleaseLocalLintAar
+> Task :terminal:mergeReleaseJavaResource
+> Task :oauth:checkReleaseAarMetadata
 > Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
 > Task :terminal:syncReleaseLibJars FROM-CACHE
-> Task :oauth:checkReleaseAarMetadata
+> Task :oauth:extractReleaseAnnotations FROM-CACHE
 > Task :oauth:mergeReleaseConsumerProguardFiles
 > Task :terminal:bundleReleaseLocalLintAar
-> Task :oauth:extractReleaseAnnotations FROM-CACHE
-> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :searchmob:checkReleaseAarMetadata
 > Task :oauth:mergeReleaseJavaResource
-> Task :searchmob:mergeReleaseConsumerProguardFiles
+> Task :searchmob:checkReleaseAarMetadata
+> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
 > Task :searchmob:extractReleaseAnnotations FROM-CACHE
+> Task :searchmob:mergeReleaseConsumerProguardFiles
 > Task :oauth:syncReleaseLibJars FROM-CACHE
 > Task :ai:writeReleaseLintModelMetadata
-> Task :searchmob:mergeReleaseJavaResource
 > Task :oauth:bundleReleaseLocalLintAar
+> Task :searchmob:mergeReleaseJavaResource
 > Task :common:lintVitalAnalyzeRelease FROM-CACHE
-> Task :searchmob:syncReleaseLibJars FROM-CACHE
 > Task :document:writeReleaseLintModelMetadata
+> Task :searchmob:syncReleaseLibJars FROM-CACHE
 > Task :document:lintVitalAnalyzeRelease FROM-CACHE
+> Task :material3:lintVitalAnalyzeRelease FROM-CACHE
 > Task :searchmob:bundleReleaseLocalLintAar
 > Task :material3:writeReleaseLintModelMetadata
-> Task :material3:lintVitalAnalyzeRelease FROM-CACHE
 > Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
 > Task :mediagen:writeReleaseLintModelMetadata
-> Task :searchmob:writeReleaseLintModelMetadata
 > Task :oauth:writeReleaseLintModelMetadata
+> Task :searchmob:writeReleaseLintModelMetadata
 > Task :search:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease FROM-CACHE
 > Task :searchmob:lintVitalAnalyzeRelease FROM-CACHE
-> Task :speech:writeReleaseLintModelMetadata
 > Task :search:lintVitalAnalyzeRelease FROM-CACHE
+> Task :speech:lintVitalAnalyzeRelease FROM-CACHE
 > Task :terminal:writeReleaseLintModelMetadata
+> Task :speech:writeReleaseLintModelMetadata
 > Task :terminal:lintVitalAnalyzeRelease FROM-CACHE
 > Task :ui:writeReleaseLintModelMetadata
-> Task :speech:lintVitalAnalyzeRelease FROM-CACHE
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :workspace:lintVitalAnalyzeRelease FROM-CACHE
 > Task :ui:lintVitalAnalyzeRelease FROM-CACHE
-> Task :common:generateReleaseLintVitalModel
 > Task :document:generateReleaseLintVitalModel
-> Task :mediagen:generateReleaseLintVitalModel
+> Task :common:generateReleaseLintVitalModel
 > Task :material3:generateReleaseLintVitalModel
 > Task :oauth:generateReleaseLintVitalModel
-> Task :searchmob:generateReleaseLintVitalModel
-> Task :speech:generateReleaseLintVitalModel
+> Task :mediagen:generateReleaseLintVitalModel
 > Task :search:generateReleaseLintVitalModel
+> Task :searchmob:generateReleaseLintVitalModel
 > Task :terminal:generateReleaseLintVitalModel
+> Task :speech:generateReleaseLintVitalModel
+> Task :ui:generateReleaseLintVitalModel
 > Task :workspace:generateReleaseLintVitalModel
 > Task :app:validateSigningGithubRelease
-> Task :ui:generateReleaseLintVitalModel
 > Task :app:writeGithubReleaseAppMetadata
 > Task :app:writeGithubReleaseSigningConfigVersions
 > Task :app:collectGithubReleaseDependencies
@@ -309,15 +309,13 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Regular-Di6jR-x-.woff2  [39m[1m[2m    6.91 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Bold-Dq_IR9rO.woff2     [39m[1m[2m    6.91 kB[22m[1m[22m
 [2mbuild/client/[22m[32m.vite/manifest.json                              [39m[1m[2m    8.95 kB[22m[1m[22m[2m │ gzip:   1.17 kB[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
 [33m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
 (!) Some chunks are larger than 500 kB after minification. Consider:
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
 - Using dynamic import() to code-split the application
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Regular-CTYiF6lA.woff2      [39m[1m[2m   11.32 kB[22m[1m[22m
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
@@ -333,12 +331,14 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[36mhome-Cdji8Nke.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mc._id-Cdji8Nke.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-BLi9LA5H.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
 [2mbuild/client/[22m[2massets/[22m[36mroot-DNpLF8O1.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36minput-91se3s8T.js                         [39m[1m[2m  174.80 kB[22m[1m[22m[2m │ gzip:  56.00 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-DQIe4T0l.js              [39m[1m[33m1,357.73 kB[39m[22m[2m │ gzip: 414.62 kB[22m
-[32m✓ built in 12.04s[39m
+[32m✓ built in 8.80s[39m
 [36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
 transforming...
 [33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
@@ -353,7 +353,7 @@ rendering chunks...
 
 SPA Mode: Generated [1mbuild/client/index.html[22m
 Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 536ms[39m
+[32m✓ built in 426ms[39m
 📦 Starting build output copy...
    Source: ./build/client
    Target: ../web/src/main/resources/static
@@ -362,36 +362,32 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 
 > Task :web:preBuild
 > Task :web:preReleaseBuild
-> Task :web:processReleaseNavigationResources FROM-CACHE
-> Task :web:extractReleaseSupportedLocales FROM-CACHE
 > Task :web:javaPreCompileRelease FROM-CACHE
-> Task :web:mergeReleaseJniLibFolders
+> Task :web:processReleaseNavigationResources FROM-CACHE
 > Task :web:generateReleaseResources FROM-CACHE
+> Task :web:mergeReleaseJniLibFolders
+> Task :web:extractReleaseSupportedLocales FROM-CACHE
 > Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
+> Task :web:copyReleaseJniLibsProjectOnly
 > Task :web:packageReleaseResources FROM-CACHE
 > Task :web:parseReleaseLocalResources FROM-CACHE
+> Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
 > Task :web:generateReleaseRFile FROM-CACHE
 > Task :web:compileReleaseKotlin FROM-CACHE
 > Task :web:compileReleaseJavaWithJavac NO-SOURCE
 > Task :web:mergeReleaseGeneratedProguardFiles
 > Task :web:exportReleaseConsumerProguardFiles
-> Task :web:copyReleaseJniLibsProjectOnly
-> Task :app:processGithubReleaseNavigationResources FROM-CACHE
-> Task :web:prepareReleaseArtProfile
 > Task :web:bundleLibCompileToJarRelease
+> Task :web:prepareReleaseArtProfile
+> Task :app:processGithubReleaseNavigationResources FROM-CACHE
 > Task :web:writeReleaseAarMetadata
+> Task :app:mergeGithubReleaseArtProfile
 > Task :app:checkGithubReleaseAarMetadata
 > Task :app:compileGithubReleaseNavigationResources FROM-CACHE
-> Task :app:mergeGithubReleaseArtProfile
 > Task :web:extractDeepLinksRelease FROM-CACHE
 > Task :web:processReleaseManifest FROM-CACHE
 > Task :app:mergeGithubReleaseNativeLibs
 > Task :app:packageGithubReleaseResources
-> Task :app:parseGithubReleaseLocalResources
-> Task :app:generateGithubReleaseRFile FROM-CACHE
-> Task :app:stripGithubReleaseDebugSymbols
-> Task :app:extractGithubReleaseNativeSymbolTables FROM-CACHE
 > Task :app:processGithubReleaseMainManifest
 > Task :app:processGithubReleaseManifest
 > Task :app:processGithubReleaseManifestForPackage
@@ -400,12 +396,16 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :web:processReleaseJavaRes
 > Task :web:mergeReleaseAssets
+> Task :app:parseGithubReleaseLocalResources
+> Task :app:generateGithubReleaseRFile FROM-CACHE
+> Task :app:stripGithubReleaseDebugSymbols
 > Task :app:mergeGithubReleaseAssets
 > Task :app:compressGithubReleaseAssets FROM-CACHE
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
 > Task :web:checkReleaseAarMetadata
+> Task :app:extractGithubReleaseNativeSymbolTables FROM-CACHE
 > Task :web:extractDeepLinksForAarRelease FROM-CACHE
 > Task :web:extractReleaseAnnotations FROM-CACHE
 > Task :web:mergeReleaseConsumerProguardFiles
@@ -421,10 +421,10 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:kspGithubReleaseKotlin
 > Task :app:compileGithubReleaseKotlin
 > Task :app:processGithubReleaseJavaRes
+> Task :app:mergeGithubReleaseJavaResource
 > Task :app:compileGithubReleaseJavaWithJavac
 > Task :app:mergeGithubReleaseGeneratedProguardFiles
 > Task :app:generateGithubReleaseLintVitalReportModel
-> Task :app:mergeGithubReleaseJavaResource
 > Task :app:expandGithubReleaseArtProfileWildcards
 > Task :app:produceGithubReleaseComposeMapping
 > Task :app:reportGithubReleaseComposeMappingErrors
@@ -441,7 +441,7 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
 
-BUILD SUCCESSFUL in 9m 26s
+BUILD SUCCESSFUL in 6m 45s
 552 actionable tasks: 344 executed, 208 from cache
 Configuration cache entry stored.
 ```
@@ -449,6 +449,80 @@ Configuration cache entry stored.
 ## tests
 
 ```
+> Task :document:packageDebugResources
+> Task :document:parseDebugLocalResources FROM-CACHE
+> Task :document:generateDebugRFile FROM-CACHE
+> Task :app:processGithubDebugNavigationResources
+> Task :document:javaPreCompileDebug FROM-CACHE
+> Task :material3:generateDebugResources FROM-CACHE
+> Task :material3:packageDebugResources
+> Task :material3:parseDebugLocalResources FROM-CACHE
+> Task :material3:generateDebugRFile FROM-CACHE
+> Task :app:packageGithubDebugResources
+> Task :app:parseGithubDebugLocalResources
+> Task :app:generateGithubDebugRFile FROM-CACHE
+> Task :material3:javaPreCompileDebug FROM-CACHE
+> Task :mediagen:generateDebugResources FROM-CACHE
+> Task :mediagen:packageDebugResources
+> Task :mediagen:parseDebugLocalResources FROM-CACHE
+> Task :mediagen:generateDebugRFile FROM-CACHE
+> Task :mediagen:javaPreCompileDebug FROM-CACHE
+> Task :oauth:generateDebugResources FROM-CACHE
+> Task :oauth:packageDebugResources
+> Task :oauth:parseDebugLocalResources FROM-CACHE
+> Task :oauth:generateDebugRFile FROM-CACHE
+> Task :oauth:compileDebugKotlin
+> Task :oauth:javaPreCompileDebug FROM-CACHE
+> Task :oauth:compileDebugJavaWithJavac NO-SOURCE
+> Task :oauth:bundleLibCompileToJarDebug
+> Task :search:generateDebugResources FROM-CACHE
+> Task :search:packageDebugResources
+> Task :search:parseDebugLocalResources FROM-CACHE
+> Task :search:generateDebugRFile FROM-CACHE
+> Task :searchmob:generateDebugResources FROM-CACHE
+> Task :searchmob:packageDebugResources
+> Task :searchmob:parseDebugLocalResources FROM-CACHE
+> Task :common:compileDebugKotlin
+> Task :searchmob:generateDebugRFile FROM-CACHE
+> Task :common:compileDebugJavaWithJavac NO-SOURCE
+> Task :common:processDebugJavaRes
+> Task :common:bundleLibCompileToJarDebug
+> Task :common:bundleLibRuntimeToJarDebug
+
+> Task :material3:compileDebugKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1105:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1251:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
+
+> Task :document:compileDebugKotlin
+> Task :document:compileDebugJavaWithJavac NO-SOURCE
+> Task :material3:compileDebugJavaWithJavac NO-SOURCE
+> Task :document:bundleLibCompileToJarDebug
+> Task :material3:bundleLibCompileToJarDebug
+> Task :searchmob:javaPreCompileDebug FROM-CACHE
+> Task :search:javaPreCompileDebug FROM-CACHE
+> Task :speech:generateDebugResources FROM-CACHE
+> Task :speech:packageDebugResources
+> Task :speech:parseDebugLocalResources FROM-CACHE
+> Task :speech:generateDebugRFile FROM-CACHE
+> Task :mediagen:compileDebugKotlin
+> Task :mediagen:compileDebugJavaWithJavac NO-SOURCE
+> Task :mediagen:bundleLibCompileToJarDebug
+> Task :speech:javaPreCompileDebug FROM-CACHE
+> Task :terminal:generateDebugResources FROM-CACHE
+> Task :terminal:packageDebugResources
+> Task :terminal:parseDebugLocalResources FROM-CACHE
+> Task :terminal:generateDebugRFile FROM-CACHE
+> Task :terminal:compileDebugKotlin NO-SOURCE
+> Task :terminal:javaPreCompileDebug FROM-CACHE
+> Task :terminal:compileDebugJavaWithJavac FROM-CACHE
+> Task :terminal:bundleLibCompileToJarDebug
+> Task :ui:generateDebugResources FROM-CACHE
+> Task :ui:packageDebugResources
+> Task :ui:parseDebugLocalResources FROM-CACHE
+> Task :ui:generateDebugRFile FROM-CACHE
+> Task :searchmob:compileDebugKotlin
+> Task :searchmob:compileDebugJavaWithJavac NO-SOURCE
 > Task :searchmob:bundleLibCompileToJarDebug
 > Task :ui:javaPreCompileDebug FROM-CACHE
 > Task :web:generateDebugResources FROM-CACHE
@@ -555,27 +629,27 @@ Configuration cache entry stored.
 > Task :web:processDebugJavaRes
 > Task :ai:compileDebugKotlin
 > Task :ai:processDebugJavaRes
+> Task :app:mergeGithubDebugResources
+> Task :ai:compileDebugJavaWithJavac
+> Task :ai:bundleLibRuntimeToJarDebug
+> Task :ai:bundleLibCompileToJarDebug
 > Task :ui:compileDebugKotlin
 > Task :ui:compileDebugJavaWithJavac NO-SOURCE
-> Task :ui:processDebugJavaRes
 > Task :ui:bundleLibCompileToJarDebug
 > Task :ui:bundleLibRuntimeToJarDebug
-> Task :ai:compileDebugJavaWithJavac
-> Task :ai:bundleLibCompileToJarDebug
-> Task :ai:bundleLibRuntimeToJarDebug
-> Task :app:mergeGithubDebugResources
+> Task :ui:processDebugJavaRes
 > Task :app:processGithubDebugResources
-> Task :search:compileDebugKotlin
-> Task :search:compileDebugJavaWithJavac NO-SOURCE
-> Task :search:processDebugJavaRes
-> Task :search:bundleLibCompileToJarDebug
 
 > Task :ai:compileDebugUnitTestKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/test/java/me/rerere/ai/ui/MessageNoticeTest.kt:25:35 'fun List<UIMessagePart>.toSortedMessageParts(): List<UIMessagePart>' is deprecated. Only use for migration. May break semantic order for messages with multiple Reasoning/Text parts.
 
-> Task :search:bundleLibRuntimeToJarDebug
 > Task :ai:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :ai:processDebugUnitTestJavaRes
+> Task :search:compileDebugKotlin
+> Task :search:compileDebugJavaWithJavac NO-SOURCE
+> Task :search:processDebugJavaRes
+> Task :search:bundleLibCompileToJarDebug
+> Task :search:bundleLibRuntimeToJarDebug
 > Task :ai:testDebugUnitTest
 > Task :app:kspGithubDebugKotlin
 > Task :app:compileGithubDebugKotlin
@@ -585,78 +659,48 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/test/java/me/rerer
 > Task :app:bundleGithubDebugClassesToCompileJar
 > Task :app:kspGithubDebugUnitTestKotlin SKIPPED
 
-> Task :app:compileGithubDebugUnitTestKotlin FAILED
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManagerTest.kt:98:23 No value passed for parameter 'accounts'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManagerTest.kt:120:23 No value passed for parameter 'accounts'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:11:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:11:39 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:12:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:12:39 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:13:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:13:39 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:14:25 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:14:52 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:19:25 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:19:50 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:20:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:20:37 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:25:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:25:45 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:26:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:26:44 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:27:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:27:44 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:32:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:32:45 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:33:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:33:44 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:34:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:34:47 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:39:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:39:45 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:44:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:44:47 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:49:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:49:41 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:54:25 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:54:59 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:55:25 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:55:64 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:61:24 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:62:13 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:63:13 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:64:13 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:65:13 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:66:13 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:67:13 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:71:32 Unresolved reference 'value'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:71:69 Unresolved reference 'value'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:72:29 'operator' modifier is required on 'fun String.compareTo(other: String, ignoreCase: Boolean = ...): Int'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:79:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:80:20 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:81:25 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:86:30 Unresolved reference 'Version'.
-e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/VersionTest.kt:87:20 Unresolved reference 'Version'.
+> Task :app:compileGithubDebugUnitTestKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:65:37 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:77:37 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:86:57 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:95:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:99:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:103:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:121:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:125:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:178:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:183:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:187:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/SurrogateUtilsTest.kt:37:25 Unused return value of 'decodeFromString'. It was coerced to 'Unit' due to a functional parameter type.
+
+> Task :app:compileGithubDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processGithubDebugUnitTestJavaRes
+
+> Task :app:testGithubDebugUnitTest
+
+SettingsFieldsTest > stored format stays compatible with existing data FAILED
+    java.lang.AssertionError at SettingsFieldsTest.kt:55
+
+SettingsFieldsTest > settings survive a round trip through preferences FAILED
+    java.lang.AssertionError at SettingsFieldsTest.kt:40
+
+564 tests completed, 2 failed, 1 skipped
+
+> Task :app:testGithubDebugUnitTest FAILED
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:compileGithubDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
-   > Kotlin compiler: NO_VALUE_FOR_PARAMETER
-       Kotlin compiler error
-         No value passed for parameter 'accounts'.
-         Location: /home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/ai/account/ProviderAccountManagerTest.kt line 98
+Execution failed for task ':app:testGithubDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build/reports/tests/testGithubDebugUnitTest/index.html
 
 * Try:
-> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights from a Build Scan (powered by Develocity).
-> Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileGithubDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:testGithubDebugUnitTest'.
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
@@ -690,24 +734,15 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:com
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
-	at org.gradle.workers.internal.DefaultWorkerExecutor$WorkItemExecution.waitForCompletion(DefaultWorkerExecutor.java:278)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$2(DefaultAsyncWorkTracker.java:132)
-	at org.gradle.internal.Factories$1.create(Factories.java:30)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withoutLocksBlocking$3(DefaultWorkerLeaseService.java:410)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocksBlocking(DefaultWorkerLeaseService.java:405)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:255)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:237)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$3(DefaultAsyncWorkTracker.java:128)
-	at org.gradle.internal.Factories$1.create(Factories.java:30)
-	at org.gradle.internal.resources.AbstractResourceLockRegistry.whileDisallowingLockChanges(AbstractResourceLockRegistry.java:50)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.whileDisallowingProjectLockChanges(DefaultWorkerLeaseService.java:260)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:127)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:93)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForAll(DefaultAsyncWorkTracker.java:79)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForCompletion(DefaultAsyncWorkTracker.java:67)
-	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:267)
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build/reports/tests/testGithubDebugUnitTest/index.html
+	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:615)
+	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:760)
+	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:204)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
@@ -809,45 +844,10 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
 	... 30 more
-Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: No value passed for parameter 'accounts'.
-	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
-	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
-	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
-	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:68)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:64)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:61)
-	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:102)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:61)
-	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
-	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
-	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:58)
-	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:191)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$500(DefaultConditionalExecutionQueue.java:112)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:168)
-	at org.gradle.internal.Factories$1.create(Factories.java:30)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:135)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:163)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:125)
-	... 2 more
 
 
-BUILD FAILED in 2m 12s
-254 actionable tasks: 122 executed, 127 from cache, 5 up-to-date
+BUILD FAILED in 1m 46s
+256 actionable tasks: 124 executed, 127 from cache, 5 up-to-date
 Configuration cache entry stored.
 ```
 
@@ -860,6 +860,18 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1105:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1251:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/test/java/me/rerere/ai/ui/MessageNoticeTest.kt:25:35 'fun List<UIMessagePart>.toSortedMessageParts(): List<UIMessagePart>' is deprecated. Only use for migration. May break semantic order for messages with multiple Reasoning/Text parts.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:65:37 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:77:37 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:86:57 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:95:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:99:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:103:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:121:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:125:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:178:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:183:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:187:28 Unused return value of 'getOrThrow'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/utils/SurrogateUtilsTest.kt:37:25 Unused return value of 'decodeFromString'. It was coerced to 'Unit' due to a functional parameter type.
 ```
 
 ## schemas
@@ -877,6 +889,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/test/java/me/rerer
 ## dispatch
 
 ```
-dispatch tag aistack-build-646 deleted
+dispatch tag aistack-build-647 deleted
 ```
 
