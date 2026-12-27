@@ -56,6 +56,18 @@ lines) are not in this section because those tasks came from the build cache
 FROM-CACHE; the script compile was cached too), not because they were fixed — expect
 them back when those tasks recompile.
 
+**State (2026-12-27, build 654):** the 654 build (`aistack/654`, run 52078055319, commit
+`2cbc113`) is GREEN and published — assemble 7m 10s, tests 1m 45s. Its warnings section
+holds thirteen lines: the three ColorSpec2025.kt `!!` are gone (the fix in `2cbc113`;
+`:material3:compileReleaseKotlin` and `:material3:compileDebugKotlin` both compiled
+fresh), and the thirteen are the test-source lines 649 first showed —
+`ai/src/test/.../MessageNoticeTest.kt:25:35` (`toSortedMessageParts()` deprecated),
+the eleven `Unused return value of 'getOrThrow'` in
+`app/src/test/.../RemoteFileStoreTest.kt` (65/77/86/95/99/103/121/125/178/183/187), and
+`app/src/test/.../SurrogateUtilsTest.kt:37:25` (`decodeFromString`). The 12-25 list
+(the material3 `srcDir` deprecation, `RootfsPatcher.kt:148`, the four workspace-test
+`runCatching` lines) is still absent for the cache reason the 649 state names.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
@@ -447,13 +459,13 @@ is ours to change; see the state note at the top.)*
 
 - `material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902/1105/1251`
   — three unnecessary `!!` on a non-null `DynamicColor` receiver (`secondaryDim!!`,
-  `tertiaryDim!!`, `errorDim!!`) in the WATCH tone-delta pairs. **FIXED IN SOURCE
-  2026-12-27:** the three `!!` dropped (`secondaryDim`/`tertiaryDim`/`errorDim` are
-  `override val …: DynamicColor`, non-null, so `!!` was redundant and the type is
-  unchanged); the 654 build is the check. They are the three material3 lines of the
-  649 warnings section. The dir's README no longer says 代码未做修改 and records the
-  patch; `kotlin/` is overwritten wholesale from the upstream commit on a sync, so
-  the patch has to be re-applied at the next re-vendor.
+  `tertiaryDim!!`, `errorDim!!`) in the WATCH tone-delta pairs. **CLOSED and verified
+  by the 654 build:** the three `!!` dropped in `2cbc113` (`secondaryDim`/`tertiaryDim`/
+  `errorDim` are `override val …: DynamicColor`, non-null, so `!!` was redundant and the
+  type is unchanged) and the 654 warnings section no longer has the lines. The dir's
+  README no longer says 代码未做修改 and records the patch; `kotlin/` is overwritten
+  wholesale from the upstream commit on a sync, so the patch has to be re-applied at the
+  next re-vendor.
 - the vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` →
   `UIMessagePart.Tool` (Message.kt:303-305, UIMessagePart.kt:140-141) — six warnings.
   **CLOSED and verified by the 390 build** (the warnings are gone). The shape change
