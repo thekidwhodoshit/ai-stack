@@ -68,6 +68,20 @@ the eleven `Unused return value of 'getOrThrow'` in
 (the material3 `srcDir` deprecation, `RootfsPatcher.kt:148`, the four workspace-test
 `runCatching` lines) is still absent for the cache reason the 649 state names.
 
+**State (2026-12-27, build 656):** the 656 build (`aistack/656`, run 52080317552, commit
+`d7f7b82`) is GREEN and published — assemble 12m 29s, tests 3m 3s — and its warnings
+section is `(none)`. The thirteen test-source lines are gone: `:ai:compileDebugUnitTestKotlin`
+and `:app:compileGithubDebugUnitTestKotlin` compiled fresh and both suites pass. The fixes
+in `d7f7b82`: `@Suppress("DEPRECATION")` on the legacy-ordering test in MessageNoticeTest
+(it calls the migration-only `toSortedMessageParts()`), `.let { }` on the eleven discarded
+`getOrThrow()` chains in RemoteFileStoreTest, and `.let { }` on the `assertThrows` lambda's
+`decodeFromString` in SurrogateUtilsTest. `:material3:compileReleaseKotlin` and
+`:material3:compileDebugKotlin` compiled fresh too — the ColorSpec2025 `!!` stay gone. The
+12-25 list (the material3 `srcDir` deprecation, `RootfsPatcher.kt:148`, the four
+workspace-test `runCatching` lines) is absent because `:workspace:compileDebugKotlin`,
+`:workspace:compileDebugUnitTestKotlin` and the script compile came from the build cache:
+not recompiled, not fixed — open work now that the vendored-code rule is gone.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
@@ -480,3 +494,9 @@ is ours to change; see the state note at the top.)*
   live one) and the three legacy branches in the migration-only sort
   `toSortedMessageParts`, suppressed the same way the other legacy readers in that file
   are.
+- the 12-25 list still unfixed and hidden by the build cache: the material3 `srcDir`
+  deprecation, `RootfsPatcher.kt:148`, and four `runCatching` lines in the workspace tests
+  (SshJumpHostTest.kt:175/184, SshWorkspaceBackendTest.kt:382/429). They have not shown in
+  a warnings section since 625 because the tasks that emit them were cache hits; expect
+  them back when `:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin`
+  and the script compile next recompile.
