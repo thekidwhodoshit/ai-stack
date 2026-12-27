@@ -1,18 +1,18 @@
 # aistack
 
-- run: 52068300126, attempt 1
-- at: 2026-12-27T06:35:37Z
-- commit: 0badd904b6a2bc4719099fbc01f71731f1892bbe
-- result: failure
+- run: 52071343435, attempt 1
+- at: 2026-12-27T07:02:05Z
+- commit: 50e4e9880f5cc61016ccb0cf1ffe2bb8fc906153
+- result: success
 
 ## resolve
 
 ```
 upstream base:   3.4.1
 upstream newest: 3.4.1
-version code: 648
-version name: 3.4.1-648
-release tag:  aistack/648
+version code: 649
+version name: 3.4.1-649
+release tag:  aistack/649
 ```
 
 ## signing
@@ -47,31 +47,31 @@ total 115732
 > Task :terminal:extractDeepLinksRelease FROM-CACHE
 > Task :speech:processReleaseManifest FROM-CACHE
 > Task :ui:extractDeepLinksRelease FROM-CACHE
-> Task :terminal:processReleaseManifest FROM-CACHE
 > Task :workspace:extractDeepLinksRelease FROM-CACHE
 > Task :ui:processReleaseManifest FROM-CACHE
-> Task :common:mapReleaseSourceSetPaths
-> Task :common:compileReleaseLibraryResources FROM-CACHE
+> Task :terminal:processReleaseManifest FROM-CACHE
 > Task :document:mapReleaseSourceSetPaths
+> Task :common:mapReleaseSourceSetPaths
 > Task :workspace:processReleaseManifest FROM-CACHE
 > Task :document:compileReleaseLibraryResources FROM-CACHE
-> Task :mediagen:mapReleaseSourceSetPaths
+> Task :common:compileReleaseLibraryResources FROM-CACHE
 > Task :material3:mapReleaseSourceSetPaths
+> Task :mediagen:mapReleaseSourceSetPaths
 > Task :oauth:mapReleaseSourceSetPaths
 > Task :material3:compileReleaseLibraryResources FROM-CACHE
 > Task :mediagen:compileReleaseLibraryResources FROM-CACHE
-> Task :oauth:compileReleaseLibraryResources FROM-CACHE
 > Task :searchmob:mapReleaseSourceSetPaths
 > Task :search:mapReleaseSourceSetPaths
-> Task :speech:mapReleaseSourceSetPaths
+> Task :oauth:compileReleaseLibraryResources FROM-CACHE
 > Task :searchmob:compileReleaseLibraryResources FROM-CACHE
 > Task :search:compileReleaseLibraryResources FROM-CACHE
-> Task :speech:compileReleaseLibraryResources FROM-CACHE
+> Task :speech:mapReleaseSourceSetPaths
 > Task :terminal:mapReleaseSourceSetPaths
 > Task :ui:mapReleaseSourceSetPaths
-> Task :workspace:mapReleaseSourceSetPaths
+> Task :speech:compileReleaseLibraryResources FROM-CACHE
 > Task :terminal:compileReleaseLibraryResources FROM-CACHE
 > Task :ui:compileReleaseLibraryResources FROM-CACHE
+> Task :workspace:mapReleaseSourceSetPaths
 > Task :workspace:compileReleaseLibraryResources FROM-CACHE
 > Task :common:bundleLibRuntimeToJarRelease
 > Task :document:bundleLibRuntimeToJarRelease
@@ -84,54 +84,54 @@ total 115732
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
 > Task :ui:bundleLibRuntimeToJarRelease
-> Task :app:extractProguardFiles
 > Task :common:processReleaseJavaRes
+> Task :app:extractProguardFiles
 > Task :ai:processReleaseJavaRes
 > Task :material3:processReleaseJavaRes
-> Task :document:processReleaseJavaRes
-> Task :oauth:processReleaseJavaRes
 > Task :mediagen:processReleaseJavaRes
+> Task :oauth:processReleaseJavaRes
+> Task :document:processReleaseJavaRes
+> Task :speech:processReleaseJavaRes
 > Task :search:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :searchmob:processReleaseJavaRes
-> Task :speech:processReleaseJavaRes
-> Task :workspace:processReleaseJavaRes
-> Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ui:processReleaseJavaRes
+> Task :ai:generateReleaseAssets UP-TO-DATE
+> Task :workspace:processReleaseJavaRes
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
-> Task :ai:mergeReleaseAssets
-> Task :document:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
-> Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :common:mergeReleaseAssets
+> Task :document:generateReleaseAssets UP-TO-DATE
+> Task :ai:mergeReleaseAssets
+> Task :material3:generateReleaseAssets UP-TO-DATE
+> Task :document:mergeReleaseAssets
 > Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :material3:mergeReleaseAssets
 > Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
 > Task :search:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
-> Task :searchmob:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
+> Task :searchmob:generateReleaseAssets UP-TO-DATE
 > Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
+> Task :app:mergeGithubReleaseStartupProfile
 > Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :searchmob:mergeReleaseAssets
+> Task :terminal:mergeReleaseAssets
 > Task :web:generateReleaseAssets UP-TO-DATE
 > Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :ui:mergeReleaseAssets
+> Task :searchmob:mergeReleaseAssets
 > Task :ai:extractProguardFiles
 > Task :workspace:mergeReleaseAssets
 > Task :common:extractProguardFiles
-> Task :app:mergeGithubReleaseStartupProfile
 > Task :common:createFullJarRelease
 > Task :common:prepareLintJarForPublish
 > Task :common:extractDeepLinksForAarRelease FROM-CACHE
 > Task :common:checkReleaseAarMetadata
-> Task :common:extractReleaseAnnotations FROM-CACHE
 > Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:extractReleaseAnnotations FROM-CACHE
 > Task :common:writeReleaseLintModelMetadata
 > Task :ai:prepareLintJarForPublish
 > Task :ai:createFullJarRelease
@@ -141,150 +141,150 @@ total 115732
 > Task :common:syncReleaseLibJars FROM-CACHE
 > Task :common:bundleReleaseLocalLintAar
 > Task :common:generateReleaseLintModel
-> Task :ai:lintVitalAnalyzeRelease FROM-CACHE
+> Task :document:generateReleaseLintModel
+> Task :ai:generateReleaseLintVitalModel
 > Task :ai:generateReleaseLintModel
 > Task :document:prepareLintJarForPublish
-> Task :ai:generateReleaseLintVitalModel
 > Task :material3:extractProguardFiles
 > Task :material3:createFullJarRelease
 > Task :material3:prepareLintJarForPublish
-> Task :document:generateReleaseLintModel
 > Task :mediagen:createFullJarRelease
 > Task :mediagen:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
 > Task :mediagen:prepareLintJarForPublish
 > Task :oauth:createFullJarRelease
-> Task :oauth:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
-> Task :oauth:prepareLintJarForPublish
 > Task :material3:generateReleaseLintModel
+> Task :oauth:prepareLintJarForPublish
+> Task :oauth:extractProguardFiles
 > Task :search:createFullJarRelease
 > Task :search:extractProguardFiles
-> Task :searchmob:extractProguardFiles
 > Task :searchmob:createFullJarRelease
+> Task :searchmob:extractProguardFiles
+> Task :oauth:generateReleaseLintModel
 > Task :searchmob:prepareLintJarForPublish
 > Task :search:prepareLintJarForPublish
 > Task :searchmob:generateReleaseLintModel
+> Task :ai:lintVitalAnalyzeRelease FROM-CACHE
 > Task :speech:createFullJarRelease
 > Task :speech:extractProguardFiles
-> Task :oauth:generateReleaseLintModel
-> Task :search:generateReleaseLintModel
 > Task :speech:prepareLintJarForPublish
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
-> Task :terminal:prepareLintJarForPublish
 > Task :terminal:generateReleaseLintModel
+> Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
 > Task :ui:extractProguardFiles
+> Task :search:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
 > Task :web:prepareLintJarForPublish
 > Task :workspace:createFullJarRelease
-> Task :speech:generateReleaseLintModel
-> Task :workspace:prepareLintJarForPublish
 > Task :workspace:extractProguardFiles
 > Task :workspace:generateReleaseLintModel
+> Task :workspace:prepareLintJarForPublish
+> Task :speech:generateReleaseLintModel
 > Task :search:extractDeepLinksForAarRelease FROM-CACHE
 > Task :search:checkReleaseAarMetadata
 > Task :search:mergeReleaseConsumerProguardFiles
+> Task :search:extractReleaseAnnotations FROM-CACHE
 > Task :search:mergeReleaseJavaResource
 > Task :ai:checkReleaseAarMetadata
 > Task :ai:extractDeepLinksForAarRelease FROM-CACHE
+> Task :search:syncReleaseLibJars FROM-CACHE
 > Task :ai:extractReleaseAnnotations FROM-CACHE
 > Task :ai:mergeReleaseConsumerProguardFiles
-> Task :search:extractReleaseAnnotations FROM-CACHE
-> Task :ai:mergeReleaseJavaResource
-> Task :search:syncReleaseLibJars FROM-CACHE
-> Task :ai:syncReleaseLibJars FROM-CACHE
-> Task :ai:bundleReleaseLocalLintAar
 > Task :search:bundleReleaseLocalLintAar
-> Task :ui:generateReleaseLintModel
 > Task :document:checkReleaseAarMetadata
 > Task :document:extractDeepLinksForAarRelease FROM-CACHE
+> Task :ai:mergeReleaseJavaResource
 > Task :document:extractReleaseAnnotations FROM-CACHE
 > Task :document:mergeReleaseConsumerProguardFiles
-> Task :speech:extractDeepLinksForAarRelease FROM-CACHE
-> Task :speech:extractReleaseAnnotations FROM-CACHE
-> Task :speech:checkReleaseAarMetadata
-> Task :speech:mergeReleaseConsumerProguardFiles
+> Task :ai:syncReleaseLibJars FROM-CACHE
 > Task :document:mergeReleaseJavaResource
-> Task :speech:mergeReleaseJavaResource
-> Task :mediagen:checkReleaseAarMetadata
-> Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
+> Task :ai:bundleReleaseLocalLintAar
 > Task :document:syncReleaseLibJars FROM-CACHE
+> Task :ui:generateReleaseLintModel
+> Task :document:bundleReleaseLocalLintAar
+> Task :speech:extractDeepLinksForAarRelease FROM-CACHE
+> Task :speech:mergeReleaseConsumerProguardFiles
+> Task :speech:checkReleaseAarMetadata
+> Task :speech:mergeReleaseJavaResource
+> Task :speech:extractReleaseAnnotations FROM-CACHE
+> Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
+> Task :mediagen:checkReleaseAarMetadata
+> Task :mediagen:mergeReleaseConsumerProguardFiles
 > Task :speech:syncReleaseLibJars FROM-CACHE
 > Task :mediagen:extractReleaseAnnotations FROM-CACHE
-> Task :document:bundleReleaseLocalLintAar
-> Task :speech:bundleReleaseLocalLintAar
-> Task :mediagen:mergeReleaseConsumerProguardFiles
 > Task :mediagen:mergeReleaseJavaResource
-> Task :mediagen:syncReleaseLibJars FROM-CACHE
+> Task :speech:bundleReleaseLocalLintAar
 > Task :material3:extractDeepLinksForAarRelease FROM-CACHE
 > Task :material3:checkReleaseAarMetadata
-> Task :material3:mergeReleaseConsumerProguardFiles
 > Task :material3:extractReleaseAnnotations FROM-CACHE
-> Task :mediagen:bundleReleaseLocalLintAar
+> Task :mediagen:syncReleaseLibJars FROM-CACHE
+> Task :material3:mergeReleaseConsumerProguardFiles
 > Task :material3:mergeReleaseJavaResource
 > Task :material3:syncReleaseLibJars FROM-CACHE
-> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
 > Task :material3:bundleReleaseLocalLintAar
-> Task :ui:extractReleaseAnnotations FROM-CACHE
+> Task :mediagen:bundleReleaseLocalLintAar
+> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
 > Task :ui:mergeReleaseConsumerProguardFiles
+> Task :ui:extractReleaseAnnotations FROM-CACHE
+> Task :ui:mergeReleaseJavaResource
 > Task :ui:checkReleaseAarMetadata
 > Task :workspace:checkReleaseAarMetadata
-> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:mergeReleaseJavaResource
-> Task :workspace:mergeReleaseConsumerProguardFiles
 > Task :ui:syncReleaseLibJars FROM-CACHE
+> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
+> Task :workspace:mergeReleaseConsumerProguardFiles
 > Task :workspace:extractReleaseAnnotations FROM-CACHE
-> Task :workspace:mergeReleaseJavaResource
 > Task :terminal:checkReleaseAarMetadata
-> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
 > Task :ui:bundleReleaseLocalLintAar
+> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
+> Task :workspace:mergeReleaseJavaResource
 > Task :workspace:syncReleaseLibJars FROM-CACHE
 > Task :terminal:extractReleaseAnnotations FROM-CACHE
 > Task :terminal:mergeReleaseConsumerProguardFiles
 > Task :workspace:bundleReleaseLocalLintAar
 > Task :terminal:mergeReleaseJavaResource
-> Task :terminal:syncReleaseLibJars FROM-CACHE
 > Task :oauth:checkReleaseAarMetadata
+> Task :terminal:syncReleaseLibJars FROM-CACHE
 > Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
 > Task :terminal:bundleReleaseLocalLintAar
 > Task :oauth:mergeReleaseConsumerProguardFiles
 > Task :oauth:extractReleaseAnnotations FROM-CACHE
 > Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:mergeReleaseJavaResource
 > Task :searchmob:checkReleaseAarMetadata
-> Task :searchmob:extractReleaseAnnotations FROM-CACHE
 > Task :searchmob:mergeReleaseConsumerProguardFiles
+> Task :oauth:mergeReleaseJavaResource
+> Task :searchmob:extractReleaseAnnotations FROM-CACHE
 > Task :oauth:syncReleaseLibJars FROM-CACHE
 > Task :ai:writeReleaseLintModelMetadata
 > Task :searchmob:mergeReleaseJavaResource
 > Task :oauth:bundleReleaseLocalLintAar
 > Task :common:lintVitalAnalyzeRelease FROM-CACHE
 > Task :searchmob:syncReleaseLibJars FROM-CACHE
-> Task :document:writeReleaseLintModelMetadata
-> Task :material3:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:lintVitalAnalyzeRelease FROM-CACHE
 > Task :searchmob:bundleReleaseLocalLintAar
+> Task :document:lintVitalAnalyzeRelease FROM-CACHE
+> Task :document:writeReleaseLintModelMetadata
 > Task :material3:writeReleaseLintModelMetadata
 > Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
 > Task :mediagen:writeReleaseLintModelMetadata
 > Task :oauth:writeReleaseLintModelMetadata
+> Task :material3:lintVitalAnalyzeRelease FROM-CACHE
 > Task :searchmob:writeReleaseLintModelMetadata
 > Task :search:writeReleaseLintModelMetadata
 > Task :oauth:lintVitalAnalyzeRelease FROM-CACHE
 > Task :search:lintVitalAnalyzeRelease FROM-CACHE
-> Task :searchmob:lintVitalAnalyzeRelease FROM-CACHE
 > Task :speech:writeReleaseLintModelMetadata
-> Task :terminal:writeReleaseLintModelMetadata
-> Task :speech:lintVitalAnalyzeRelease FROM-CACHE
+> Task :searchmob:lintVitalAnalyzeRelease FROM-CACHE
 > Task :terminal:lintVitalAnalyzeRelease FROM-CACHE
+> Task :terminal:writeReleaseLintModelMetadata
 > Task :ui:writeReleaseLintModelMetadata
+> Task :speech:lintVitalAnalyzeRelease FROM-CACHE
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :workspace:lintVitalAnalyzeRelease FROM-CACHE
 > Task :ui:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:generateReleaseLintVitalModel
 > Task :common:generateReleaseLintVitalModel
 > Task :material3:generateReleaseLintVitalModel
+> Task :document:generateReleaseLintVitalModel
 > Task :mediagen:generateReleaseLintVitalModel
 > Task :oauth:generateReleaseLintVitalModel
 > Task :searchmob:generateReleaseLintVitalModel
@@ -292,9 +292,9 @@ total 115732
 > Task :speech:generateReleaseLintVitalModel
 > Task :terminal:generateReleaseLintVitalModel
 > Task :workspace:generateReleaseLintVitalModel
+> Task :ui:generateReleaseLintVitalModel
 > Task :app:validateSigningGithubRelease
 > Task :app:writeGithubReleaseAppMetadata
-> Task :ui:generateReleaseLintVitalModel
 > Task :app:writeGithubReleaseSigningConfigVersions
 > Task :app:collectGithubReleaseDependencies
 > Task :app:sdkGithubReleaseDependencyData
@@ -312,8 +312,11 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Regular-CTYiF6lA.woff2      [39m[1m[2m   11.32 kB[22m[1m[22m
+[33m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
+(!) Some chunks are larger than 500 kB after minification. Consider:
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
+- Using dynamic import() to code-split the application
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-BoldItalic-CZnvNsCZ.woff2      [39m[1m[2m   16.40 kB[22m[1m[22m
@@ -327,17 +330,14 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[35mroot-DtAgdxqP.css                         [39m[1m[2m  116.73 kB[22m[1m[22m[2m │ gzip:  18.40 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mhome-Cdji8Nke.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mc._id-Cdji8Nke.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[33m
 [2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-BLi9LA5H.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
-(!) Some chunks are larger than 500 kB after minification. Consider:
 [2mbuild/client/[22m[2massets/[22m[36mroot-DNpLF8O1.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
-- Using dynamic import() to code-split the application
 [2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 [2mbuild/client/[22m[2massets/[22m[36minput-91se3s8T.js                         [39m[1m[2m  174.80 kB[22m[1m[22m[2m │ gzip:  56.00 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-DQIe4T0l.js              [39m[1m[33m1,357.73 kB[39m[22m[2m │ gzip: 414.62 kB[22m
-[32m✓ built in 12.49s[39m
+[32m✓ built in 8.72s[39m
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
 [36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
 transforming...
@@ -353,7 +353,7 @@ rendering chunks...
 
 SPA Mode: Generated [1mbuild/client/index.html[22m
 Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 565ms[39m
+[32m✓ built in 422ms[39m
 📦 Starting build output copy...
    Source: ./build/client
    Target: ../web/src/main/resources/static
@@ -366,11 +366,11 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:generateReleaseResources FROM-CACHE
 > Task :web:processReleaseNavigationResources FROM-CACHE
 > Task :web:mergeReleaseJniLibFolders
+> Task :web:mergeReleaseNativeLibs NO-SOURCE
 > Task :web:extractReleaseSupportedLocales FROM-CACHE
 > Task :web:packageReleaseResources FROM-CACHE
-> Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :web:copyReleaseJniLibsProjectOnly
 > Task :web:parseReleaseLocalResources FROM-CACHE
+> Task :web:copyReleaseJniLibsProjectOnly
 > Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
 > Task :web:generateReleaseRFile FROM-CACHE
 > Task :web:compileReleaseKotlin FROM-CACHE
@@ -432,25 +432,125 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:minifyGithubReleaseWithR8
 > Task :app:lintVitalReportGithubRelease
 > Task :app:lintVitalGithubRelease
-> Task :app:mergeGithubReleaseComposeMapping FROM-CACHE
 > Task :app:convertShrunkResourcesToBinaryGithubRelease
 > Task :app:optimizeGithubReleaseResources
+> Task :app:mergeGithubReleaseComposeMapping
 > Task :app:compileGithubReleaseArtProfile
 > Task :app:uploadCrashlyticsMappingFileGithubRelease
 > Task :app:packageGithubRelease
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
 
-BUILD SUCCESSFUL in 9m 54s
-552 actionable tasks: 343 executed, 209 from cache
+BUILD SUCCESSFUL in 7m 25s
+552 actionable tasks: 344 executed, 208 from cache
 Configuration cache entry stored.
 ```
 
 ## tests
 
 ```
-> Task :web:processDebugNavigationResources FROM-CACHE
+Calculating task graph as no cached configuration is available for tasks: :workspace:testDebugUnitTest :ai:testDebugUnitTest :app:testGithubDebugUnitTest
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :workspace:preBuild UP-TO-DATE
+> Task :ai:preBuild UP-TO-DATE
+> Task :common:preBuild UP-TO-DATE
+> Task :common:preDebugBuild UP-TO-DATE
+> Task :ai:preDebugBuild UP-TO-DATE
+> Task :workspace:preDebugBuild UP-TO-DATE
+> Task :workspace:preDebugUnitTestBuild UP-TO-DATE
+> Task :ai:generateDebugResources FROM-CACHE
+> Task :common:generateDebugResources FROM-CACHE
+> Task :workspace:processDebugNavigationResources FROM-CACHE
+> Task :workspace:generateDebugResources FROM-CACHE
+> Task :workspace:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :workspace:javaPreCompileDebug FROM-CACHE
+> Task :ai:processDebugNavigationResources FROM-CACHE
+> Task :ai:generateDebugBuildConfig
+> Task :workspace:packageDebugResources FROM-CACHE
+> Task :common:processDebugNavigationResources FROM-CACHE
+> Task :workspace:parseDebugLocalResources FROM-CACHE
+> Task :common:javaPreCompileDebug FROM-CACHE
+> Task :ai:javaPreCompileDebug FROM-CACHE
+> Task :workspace:generateDebugRFile FROM-CACHE
+> Task :ai:packageDebugResources
+> Task :common:packageDebugResources
+> Task :ai:parseDebugLocalResources FROM-CACHE
+> Task :common:parseDebugLocalResources FROM-CACHE
+> Task :ai:generateDebugRFile FROM-CACHE
+> Task :ai:preDebugUnitTestBuild UP-TO-DATE
+> Task :workspace:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preGithubDebugBuild UP-TO-DATE
+> Task :common:generateDebugRFile FROM-CACHE
+> Task :ai:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:generateGithubDebugBuildConfig
+> Task :workspace:compileDebugKotlin FROM-CACHE
+> Task :ai:extractDebugSupportedLocales FROM-CACHE
+> Task :workspace:compileDebugJavaWithJavac NO-SOURCE
+> Task :workspace:processDebugJavaRes
+> Task :workspace:bundleLibRuntimeToJarDebug
+> Task :workspace:bundleLibCompileToJarDebug
+> Task :app:injectCrashlyticsMappingFileIdGithubDebug
+> Task :app:injectCrashlyticsVersionControlInfoGithubDebug
+> Task :app:processGithubDebugGoogleServices
+> Task :app:extractGithubDebugSupportedLocales
+> Task :app:mapGithubDebugSourceSetPaths
+> Task :common:extractDebugSupportedLocales FROM-CACHE
+> Task :document:preBuild UP-TO-DATE
+> Task :document:preDebugBuild UP-TO-DATE
+> Task :document:extractDebugSupportedLocales FROM-CACHE
+> Task :material3:preBuild UP-TO-DATE
+> Task :material3:preDebugBuild UP-TO-DATE
+> Task :material3:extractDebugSupportedLocales FROM-CACHE
+> Task :mediagen:preBuild UP-TO-DATE
+> Task :mediagen:preDebugBuild UP-TO-DATE
+> Task :mediagen:extractDebugSupportedLocales FROM-CACHE
+> Task :oauth:preBuild UP-TO-DATE
+> Task :oauth:preDebugBuild UP-TO-DATE
+> Task :oauth:extractDebugSupportedLocales FROM-CACHE
+> Task :search:preBuild UP-TO-DATE
+> Task :search:preDebugBuild UP-TO-DATE
+> Task :search:extractDebugSupportedLocales FROM-CACHE
+> Task :searchmob:preBuild UP-TO-DATE
+> Task :searchmob:preDebugBuild UP-TO-DATE
+> Task :searchmob:extractDebugSupportedLocales FROM-CACHE
+> Task :speech:preBuild UP-TO-DATE
+> Task :speech:preDebugBuild UP-TO-DATE
+> Task :speech:extractDebugSupportedLocales FROM-CACHE
+> Task :terminal:preBuild UP-TO-DATE
+> Task :terminal:preDebugBuild UP-TO-DATE
+> Task :terminal:extractDebugSupportedLocales FROM-CACHE
+> Task :ui:preBuild UP-TO-DATE
+> Task :ui:preDebugBuild UP-TO-DATE
+> Task :ui:extractDebugSupportedLocales FROM-CACHE
+> Task :web:buildWebUi UP-TO-DATE
+> Task :web:preBuild UP-TO-DATE
+> Task :web:preDebugBuild UP-TO-DATE
+> Task :web:extractDebugSupportedLocales FROM-CACHE
+> Task :workspace:extractDebugSupportedLocales FROM-CACHE
+> Task :workspace:compileDebugUnitTestKotlin FROM-CACHE
+> Task :workspace:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :workspace:processDebugUnitTestJavaRes
+> Task :app:generateGithubDebugLocaleConfig FROM-CACHE
+> Task :app:generateGithubDebugResources FROM-CACHE
+> Task :ai:generateDebugUnitTestStubRFile
+> Task :document:processDebugNavigationResources FROM-CACHE
+> Task :material3:processDebugNavigationResources FROM-CACHE
+> Task :mediagen:processDebugNavigationResources FROM-CACHE
+> Task :oauth:processDebugNavigationResources FROM-CACHE
+> Task :search:processDebugNavigationResources FROM-CACHE
+> Task :searchmob:processDebugNavigationResources FROM-CACHE
+> Task :speech:processDebugNavigationResources FROM-CACHE
+> Task :terminal:processDebugNavigationResources FROM-CACHE
+> Task :ui:processDebugNavigationResources FROM-CACHE
 > Task :workspace:testDebugUnitTest FROM-CACHE
+> Task :web:processDebugNavigationResources FROM-CACHE
 > Task :document:generateDebugResources FROM-CACHE
 > Task :document:packageDebugResources
 > Task :document:parseDebugLocalResources FROM-CACHE
@@ -485,32 +585,32 @@ Configuration cache entry stored.
 > Task :searchmob:generateDebugResources FROM-CACHE
 > Task :searchmob:packageDebugResources
 > Task :searchmob:parseDebugLocalResources FROM-CACHE
-> Task :common:compileDebugKotlin
 > Task :searchmob:generateDebugRFile FROM-CACHE
+> Task :common:compileDebugKotlin
 > Task :common:compileDebugJavaWithJavac NO-SOURCE
-> Task :common:processDebugJavaRes
 > Task :common:bundleLibCompileToJarDebug
-> Task :common:bundleLibRuntimeToJarDebug
 
 > Task :material3:compileDebugKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902:37 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1105:36 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:1251:33 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DynamicColor'.
 
+> Task :common:bundleLibRuntimeToJarDebug
+> Task :common:processDebugJavaRes
+> Task :material3:compileDebugJavaWithJavac NO-SOURCE
+> Task :material3:bundleLibCompileToJarDebug
 > Task :document:compileDebugKotlin
 > Task :document:compileDebugJavaWithJavac NO-SOURCE
 > Task :document:bundleLibCompileToJarDebug
-> Task :material3:compileDebugJavaWithJavac NO-SOURCE
-> Task :material3:bundleLibCompileToJarDebug
 > Task :searchmob:javaPreCompileDebug FROM-CACHE
 > Task :search:javaPreCompileDebug FROM-CACHE
 > Task :speech:generateDebugResources FROM-CACHE
 > Task :speech:packageDebugResources
 > Task :speech:parseDebugLocalResources FROM-CACHE
 > Task :speech:generateDebugRFile FROM-CACHE
-> Task :mediagen:compileDebugKotlin
-> Task :mediagen:compileDebugJavaWithJavac NO-SOURCE
-> Task :mediagen:bundleLibCompileToJarDebug
+> Task :searchmob:compileDebugKotlin
+> Task :searchmob:compileDebugJavaWithJavac NO-SOURCE
+> Task :searchmob:bundleLibCompileToJarDebug
 > Task :speech:javaPreCompileDebug FROM-CACHE
 > Task :terminal:generateDebugResources FROM-CACHE
 > Task :terminal:packageDebugResources
@@ -524,9 +624,9 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-
 > Task :ui:packageDebugResources
 > Task :ui:parseDebugLocalResources FROM-CACHE
 > Task :ui:generateDebugRFile FROM-CACHE
-> Task :searchmob:compileDebugKotlin
-> Task :searchmob:compileDebugJavaWithJavac NO-SOURCE
-> Task :searchmob:bundleLibCompileToJarDebug
+> Task :mediagen:compileDebugKotlin
+> Task :mediagen:compileDebugJavaWithJavac NO-SOURCE
+> Task :mediagen:bundleLibCompileToJarDebug
 > Task :ui:javaPreCompileDebug FROM-CACHE
 > Task :web:generateDebugResources FROM-CACHE
 > Task :web:packageDebugResources
@@ -630,37 +730,37 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/material3/material-color-
 > Task :terminal:processDebugJavaRes NO-SOURCE
 > Task :web:bundleLibRuntimeToJarDebug
 > Task :web:processDebugJavaRes
+> Task :app:mergeGithubDebugResources
+> Task :app:processGithubDebugResources
 > Task :ai:compileDebugKotlin
 > Task :ai:processDebugJavaRes
-> Task :app:mergeGithubDebugResources
 > Task :ai:compileDebugJavaWithJavac
+> Task :ai:bundleLibRuntimeToJarDebug
+> Task :ai:bundleLibCompileToJarDebug
 > Task :ui:compileDebugKotlin
 > Task :ui:compileDebugJavaWithJavac NO-SOURCE
-> Task :ai:bundleLibRuntimeToJarDebug
-> Task :ui:bundleLibCompileToJarDebug
-> Task :ai:bundleLibCompileToJarDebug
 > Task :ui:processDebugJavaRes
+> Task :ui:bundleLibCompileToJarDebug
 > Task :ui:bundleLibRuntimeToJarDebug
-> Task :app:processGithubDebugResources
 
 > Task :ai:compileDebugUnitTestKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/ai/src/test/java/me/rerere/ai/ui/MessageNoticeTest.kt:25:35 'fun List<UIMessagePart>.toSortedMessageParts(): List<UIMessagePart>' is deprecated. Only use for migration. May break semantic order for messages with multiple Reasoning/Text parts.
 
-> Task :ai:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :ai:processDebugUnitTestJavaRes
 > Task :search:compileDebugKotlin
 > Task :search:compileDebugJavaWithJavac NO-SOURCE
 > Task :search:processDebugJavaRes
-> Task :search:bundleLibCompileToJarDebug
 > Task :search:bundleLibRuntimeToJarDebug
+> Task :search:bundleLibCompileToJarDebug
+> Task :ai:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :ai:processDebugUnitTestJavaRes
 > Task :ai:testDebugUnitTest
 > Task :app:kspGithubDebugKotlin
 > Task :app:compileGithubDebugKotlin
 > Task :app:processGithubDebugJavaRes
 > Task :app:compileGithubDebugJavaWithJavac
-> Task :app:bundleGithubDebugClassesToRuntimeJar
 > Task :app:bundleGithubDebugClassesToCompileJar
 > Task :app:kspGithubDebugUnitTestKotlin SKIPPED
+> Task :app:bundleGithubDebugClassesToRuntimeJar
 
 > Task :app:compileGithubDebugUnitTestKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rerere/rikkahub/data/remote/RemoteFileStoreTest.kt:65:37 Unused return value of 'getOrThrow'.
@@ -678,175 +778,11 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rere
 
 > Task :app:compileGithubDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processGithubDebugUnitTestJavaRes
-
 > Task :app:testGithubDebugUnitTest
-
-SettingsFieldsTest > stored format stays compatible with existing data FAILED
-    org.junit.ComparisonFailure at SettingsFieldsTest.kt:65
-
-564 tests completed, 1 failed, 1 skipped
-
-> Task :app:testGithubDebugUnitTest FAILED
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:testGithubDebugUnitTest'.
-> There were failing tests. See the report at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build/reports/tests/testGithubDebugUnitTest/index.html
-
-* Try:
-> Run with --scan to get full insights from a Build Scan (powered by Develocity).
-
-* Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:testGithubDebugUnitTest'.
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
-	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
-	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
-	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
-	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
-	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
-	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
-	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
-	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
-	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
-	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
-	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
-	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
-	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
-	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
-	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/build/reports/tests/testGithubDebugUnitTest/index.html
-	at org.gradle.api.tasks.testing.AbstractTestTask.executeTests(AbstractTestTask.java:615)
-	at org.gradle.api.tasks.testing.Test.executeTests(Test.java:760)
-	at com.android.build.gradle.tasks.factory.AndroidUnitTest.executeTests(AndroidUnitTest.java:204)
-	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
-	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
-	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
-	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
-	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
-	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
-	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
-	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
-	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
-	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
-	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
-	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
-	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
-	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
-	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
-	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
-	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
-	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
-	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
-	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
-	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
-	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
-	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
-	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
-	at org.gradle.internal.execution.steps.BuildCacheStep.executeAndStoreInCache(BuildCacheStep.java:145)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$4(BuildCacheStep.java:104)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$5(BuildCacheStep.java:104)
-	at org.gradle.internal.Try$Success.map(Try.java:170)
-	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithCache(BuildCacheStep.java:88)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$0(BuildCacheStep.java:75)
-	at org.gradle.internal.Either$Left.fold(Either.java:116)
-	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
-	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
-	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
-	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
-	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
-	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
-	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
-	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
-	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
-	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
-	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
-	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
-	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
-	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
-	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
-	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
-	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
-	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
-	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
-	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
-	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
-	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
-	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
-	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
-	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
-	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
-	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
-	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
-	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
-	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
-	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
-	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
-	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
-	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
-	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
-	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
-	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
-	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
-	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
-	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
-	... 30 more
-
-
-BUILD FAILED in 2m 31s
+BUILD SUCCESSFUL in 1m 57s
 256 actionable tasks: 124 executed, 127 from cache, 5 up-to-date
 Configuration cache entry stored.
 ```
@@ -877,18 +813,18 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/test/java/me/rere
 ## schemas
 
 ```
-(no output: the step did not run)
+no new Room schemas; main already has every exported version
 ```
 
 ## publish
 
 ```
-(no output: the step did not run)
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/649
 ```
 
 ## dispatch
 
 ```
-dispatch tag aistack-build-648 deleted
+dispatch tag aistack-build-649 deleted
 ```
 
