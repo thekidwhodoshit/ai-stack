@@ -34,7 +34,7 @@ class SurrogateUtilsTest {
         val stored = simulateSqliteRoundTrip(encode("word \"\uD83D\" [action: click]"))
         assert(stored.contains("👜\""))
         assertThrows(SerializationException::class.java) {
-            JsonInstant.decodeFromString<List<String>>(stored)
+            JsonInstant.decodeFromString<List<String>>(stored).let { }
         }
     }
 

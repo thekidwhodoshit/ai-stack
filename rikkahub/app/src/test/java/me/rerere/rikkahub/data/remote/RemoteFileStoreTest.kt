@@ -62,7 +62,7 @@ class RemoteFileStoreTest {
 
     @Test
     fun `same content is uploaded once and reused without asking the bucket again`() = runBlocking {
-        store.upload(file("a.png")).getOrThrow()
+        store.upload(file("a.png")).getOrThrow().let { }
         val remote = store.upload(file("b.png")).getOrThrow()
 
         assertEquals(helloKey, remote.key)
@@ -74,7 +74,7 @@ class RemoteFileStoreTest {
     fun `object already in the bucket is not uploaded again`() = runBlocking {
         storage.objects[helloKey] = now - 1.days.toJavaDuration()
 
-        store.upload(file("a.png")).getOrThrow()
+        store.upload(file("a.png")).getOrThrow().let { }
 
         assertTrue(storage.puts.isEmpty())
     }
@@ -83,7 +83,7 @@ class RemoteFileStoreTest {
     fun `object that would be swept before the url expires is uploaded again`() = runBlocking {
         storage.objects[helloKey] = now - 6.days.toJavaDuration() - 1.minutes.toJavaDuration()
 
-        store.upload(file("a.png"), expires = 24.hours).getOrThrow()
+        store.upload(file("a.png"), expires = 24.hours).getOrThrow().let { }
 
         assertEquals(1, storage.puts.size)
         assertEquals(now, storage.objects[helloKey])
@@ -92,15 +92,15 @@ class RemoteFileStoreTest {
     @Test
     fun `object deleted from the bucket is uploaded again after the recheck interval`() = runBlocking {
         val file = file("a.png")
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         storage.objects.clear()
 
         advance(30.minutes)
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         assertEquals(1, storage.puts.size)
 
         advance(31.minutes)
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         assertEquals(2, storage.puts.size)
     }
 
@@ -118,11 +118,11 @@ class RemoteFileStoreTest {
     @Test
     fun `switching the s3 config forgets what was uploaded`() = runBlocking {
         val file = file("a.png")
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         storage.objects.clear()
         config = config.copy(bucket = "other")
 
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
 
         assertEquals(2, storage.puts.size)
     }
@@ -175,16 +175,16 @@ class RemoteFileStoreTest {
         val file = file("a.png")
         storage.objects["rikkahub_uploads/old.png"] = now - 8.days.toJavaDuration()
 
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         assertEquals(listOf("rikkahub_uploads/old.png"), storage.deleted)
         assertEquals(1, storage.lists)
 
         advance(23.hours)
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         assertEquals(1, storage.lists)
 
         advance(2.hours)
-        store.upload(file).getOrThrow()
+        store.upload(file).getOrThrow().let { }
         assertEquals(2, storage.lists)
     }
 
