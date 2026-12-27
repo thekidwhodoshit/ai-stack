@@ -447,12 +447,13 @@ is ours to change; see the state note at the top.)*
 
 - `material3/material-color-utilities/kotlin/dynamiccolor/ColorSpec2025.kt:902/1105/1251`
   — three unnecessary `!!` on a non-null `DynamicColor` receiver (`secondaryDim!!`,
-  `tertiaryDim!!`, `errorDim!!`) in the WATCH tone-delta pairs. Left alone under the
-  old rule ("removing them means diverging from upstream"); open work now. They are the
-  three material3 lines of the 649 warnings section. The dir's README says `kotlin/`
-  is overwritten wholesale from the upstream commit on a sync, so the fix has to be
-  re-applied at the next re-vendor, and its "代码未做修改" line needs updating when the
-  patch lands.
+  `tertiaryDim!!`, `errorDim!!`) in the WATCH tone-delta pairs. **FIXED IN SOURCE
+  2026-12-27:** the three `!!` dropped (`secondaryDim`/`tertiaryDim`/`errorDim` are
+  `override val …: DynamicColor`, non-null, so `!!` was redundant and the type is
+  unchanged); the 654 build is the check. They are the three material3 lines of the
+  649 warnings section. The dir's README no longer says 代码未做修改 and records the
+  patch; `kotlin/` is overwritten wholesale from the upstream commit on a sync, so
+  the patch has to be re-applied at the next re-vendor.
 - the vendored ai module: `UIMessagePart.ToolCall` / `ToolResult` / `Search` →
   `UIMessagePart.Tool` (Message.kt:303-305, UIMessagePart.kt:140-141) — six warnings.
   **CLOSED and verified by the 390 build** (the warnings are gone). The shape change

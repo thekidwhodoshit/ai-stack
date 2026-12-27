@@ -6,7 +6,10 @@
 
 `kotlin/` 取自 [material-color-utilities](https://github.com/material-foundation/material-color-utilities)
 的 `kotlin` 目录, commit `5b3618b16fdc3825e21d5679bafd144662088ea1`, 按 Apache License 2.0 发布,
-全文见 [kotlin/LICENSE](kotlin/LICENSE)。代码未做修改, 包名保持上游的 `hct`、`dynamiccolor` 等不变。
+全文见 [kotlin/LICENSE](kotlin/LICENSE)。包名保持上游的 `hct`、`dynamiccolor` 等不变。
+AIStack 改动: `kotlin/dynamiccolor/ColorSpec2025.kt` 的 902、1105、1251 行去掉三个多余的 `!!`
+（`secondaryDim!!`、`tertiaryDim!!`、`errorDim!!` 改为 `secondaryDim`、`tertiaryDim`、`errorDim`）。
+同步上游覆盖 `kotlin/` 后需要重新应用。
 
 ## 更新
 
