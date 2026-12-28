@@ -1,8 +1,8 @@
 # Cross-assistant talk — design
 
-Draft for operator decisions (operator request, 2026-12-27). Everything under "verified" was
-read from the source at `main` (`92b4a3b`); the rest is proposal. Tracker entry:
-`V2-BACKLOG.md` item 11.
+Design (operator request, 2026-12-27; decisions taken 2026-12-27 — §4; not built yet —
+slice order in §5). Everything under "verified" was read from the source at `main`
+(`92b4a3b`); the rest is proposal. Tracker entry: `V2-BACKLOG.md` item 11.
 
 ## 1. The two features
 
@@ -150,18 +150,61 @@ Cheaper (no background lifetime, no registry lifetime question) but the parent i
 while the sub works and the sub cannot receive a message mid-step; the async design
 subsumes it through `wait_subagent`.
 
-## 4. Decisions (operator)
+## 4. Decisions (operator, 2026-12-27)
 
-1. The two features as stated in §1 — right?
-2. Dispatch async by default (report arrives as a notice; `wait_subagent` for the blocking
-   shape), or blocking by default with an async flag? Recommendation: async default +
-   `wait_subagent`.
-3. An idle parent conversation: a sub message opens a new turn automatically (that is what
-   `postNotice` does today for background shells) — yes?
-4. Can the user talk to a sub directly in v1, or is the assistant the only counterparty?
-5. Cross-session: who is reachable (all conversations, recent only, opt-in per
-   conversation), inbound default on or off, approval for a first message?
-6. Does stopping the assistant's generation stop its running subs?
-7. Slices: (a) registry + async dispatch + mailboxes + `send_message` / `list_agents` /
-   `wait_subagent` / `stop_subagent` + notice delivery + resume-of-finished; (b) `ask_parent`
-   wait; (c) sub ↔ sub; (d) cross-session.
+1. The two features as stated in §1 — **yes**.
+2. **Async dispatch is the default**: the assistant keeps going after dispatching and can
+   come back to the sub later. (`wait_subagent` as the blocking rendezvous stays in the
+   plan for when the assistant wants the old shape.)
+3. **Yes** — a sub message to an idle conversation opens a new turn by itself. Plain
+   version: if the assistant has already finished its turn when the sub's message arrives,
+   the app starts a new assistant turn on that message without the user sending anything —
+   the same thing that happens today when a background shell command finishes. If the
+   assistant is mid-turn, the message is read at its next model step.
+4. **The user cannot talk to a sub yet.** The assistant is the only counterparty; a sub
+   run is not a chat the user types into.
+5. **Cross-session is open by default** — all conversations on this device, across chats
+   and across assistants (a conversation bound to any Assistant profile is reachable).
+6. **Stopping the assistant's generation does not stop its subs** — they finish on their
+   own. The sub does not "reply" as a synchronous tool result the way it does now; its
+   output reaches the assistant as a message it reads (the finish report is a notice like
+   any other message).
+7. **Simple to complex, sub-assistants first** — the slice order in §5.
+
+## 5. Slices (simple → complex; sub-assistants first)
+
+One change per build, each slice shippable on its own.
+
+1. **Async dispatch + report as a notice.** Move the child's `runAgent` loop out of the
+   tool call into a per-conversation run registry (a `SubAgentRunManager` in `service/`,
+   modelled on `BackgroundShellManager`: task id, status, app-scope job, foreground hold
+   via `ChatGenerationForegroundService`). `dispatch_subagent` keeps its validation and
+   pool building, registers the run and returns `[sub-agent <name> started, task=<id>,
+   worker=<model>] [transcript: …]`. On finish the transcript is parked and the report is
+   posted with `ChatService.postNotice(parentId, "subagent:<taskId>", Notice(title =
+   "sub-agent <name> finished (<reason>)", text = the done header + report))` — the text
+   is the current tool output's body. Nothing new for the child; no new tools yet.
+2. **`send_message` in both directions within a conversation.** Names come from the
+   profile (`-2` on collision). A sub gets `send_message(to="parent", message)`: it posts
+   a Notice into the parent conversation (title `<name> says`, text carries the reply
+   address). The main assistant gets `send_message(to, message)` where `to` is a sub's
+   name or task id in this conversation: the message lands in that run's inbox and the
+   child's `AgentHooks.pendingParts()` supplies it as a Notice at its next model step.
+3. **`ask_parent(question)`** — the sub variant that suspends until a reply arrives
+   (bounded wait; on timeout it returns "no answer yet" and the sub decides).
+4. **Resume a finished sub by a message.** The registry keeps the child's messages; a
+   `send_message` to a finished name re-enters `runAgent` on those messages with the
+   message appended (the run is running again, same name).
+5. **`wait_subagent`, `stop_subagent`, `list_agents`.** Blocking rendezvous until the
+   sub's next message or report (a message consumed there is not posted again); cancel a
+   run; list this conversation's runs with status.
+6. **Sub ↔ sub.** The same inbox delivery between two runs of one conversation.
+7. **Cross-session.** `list_agents` adds the other conversations (title, short id,
+   generating/idle); `send_message` to a conversation (`@title` or id) posts a Notice
+   there with the sender's address; the receiving assistant answers with `send_message`
+   back. Open by default across chats and assistants; hop counter in the message metadata
+   for loop protection.
+
+Not in this plan: user ↔ sub talk (decision 4), a shared task list / agent teams, run
+state persisted across process death (the transcript file is the record), and the sub-run
+view UI (live transcript, stop button, message box).
