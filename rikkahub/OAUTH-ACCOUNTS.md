@@ -15,7 +15,11 @@ failover loops (`ChatService.runTurn`, `SubAgentTools`) call it beside
 `KeyRoulette.quarantine` on `NEXT_KEY` with the same `keyQuarantineMinutes` window. A fresh
 sign-in resets the quarantine (new `CodexAccount` row). Not surfaced in the account rows;
 Grok keeps the single-credential path. Unit test `CodexAccountSelectionTest` covers the
-selection. Not device- or build-checked yet; the next dispatched build is the check.
+selection. **Verified by the 663 build** (`aistack/663`, run 52262451091, commit
+`348a5ee`): assemble 7m 43s, tests 2m, warnings `(none)`; `:app:compileGithubDebugUnitTestKotlin`
+and `:app:testGithubDebugUnitTest` ran fresh, so the new test compiled and passed. Device
+behaviour (a real 429 swapping to the next account and skipping the quarantined one for the
+window) is not exercised on the phone yet.
 
 **State (2026-12-17):** the reference was READ, not guessed. Source:
 `github.com/wuyhong715/rikkahub-agent-pure` at commit `3f34f07`. The foundation is IN and
