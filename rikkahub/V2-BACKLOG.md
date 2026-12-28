@@ -801,3 +801,11 @@ verified on device 2026-12-26 on build 643 ("everything is fine and looks pretty
 - App lock / settings lock strings localized; ChatGPT account rows + per-account usage
   CardGroups; workspace file editor copy localized; terminal tab header compacted; dead
   one-shot command box removed from WorkspaceDetailVM.
+
+## 11. Cross-assistant talk (operator request, 2026-12-27) — PLANNING
+
+Two features: (1) the main assistant and its sub-assistants talk to each other mid-run (and
+sub ↔ sub), so a stuck sub asks instead of running its step budget out; a finished sub can
+be resumed by a message; (2) cross-session: conversations reach each other with
+`list_agents` / `send_message`. Design draft and the open decisions: `AGENT-TALK.md`. Not
+built.
