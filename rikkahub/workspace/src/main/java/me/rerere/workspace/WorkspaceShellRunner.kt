@@ -21,6 +21,13 @@ interface WorkspaceShellRunner {
      * the app cannot delete them itself); no-op for runners that keep no host-side state.
      */
     fun forgetWorkspace(linuxDir: File) {}
+
+    /**
+     * The PRoot rootfs at [linuxDir] may have changed (a PRoot command ran, or the rootfs was
+     * reinstalled): a runner that caches state derived from it (the chroot runner's seeded copy
+     * and its per-process bootstrap memo) re-checks it on the next call.
+     */
+    fun rootfsChanged(linuxDir: File) {}
 }
 
 data class WorkspaceTerminalContext(

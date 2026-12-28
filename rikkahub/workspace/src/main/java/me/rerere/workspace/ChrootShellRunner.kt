@@ -89,7 +89,10 @@ class ChrootShellRunner(
 
     override fun execute(context: WorkspaceShellContext): WorkspaceCommandResult {
         // Opt-in per workspace (WORKSPACE-DESIGN.md): without the switch everything stays on PRoot.
-        if (!context.useChroot) return fallback.execute(context)
+        if (!context.useChroot) {
+            forgetBootstrapState(context.linuxDir)
+            return fallback.execute(context)
+        }
         val ready = when (val probed = availability()) {
             is Availability.Ready -> probed
             is Availability.Unavailable -> return executeFailed(context, "root unavailable (${probed.reason})")
@@ -131,6 +134,7 @@ class ChrootShellRunner(
     ): WorkspaceCommandResult {
         if (context.fallbackToProot) {
             if (logFallback) logWarn("chroot: $reason; falling back to PRoot")
+            forgetBootstrapState(context.linuxDir)
             return fallback.execute(context)
         }
         logWarn("chroot: $reason; PRoot fallback disabled")
@@ -150,6 +154,7 @@ class ChrootShellRunner(
     ): WorkspaceBackgroundCommand {
         if (context.fallbackToProot) {
             if (logFallback) logWarn("chroot: $reason; falling back to PRoot")
+            forgetBootstrapState(context.linuxDir)
             return fallback.startBackground(context, id)
         }
         logWarn("chroot: $reason; PRoot fallback disabled")
@@ -161,13 +166,19 @@ class ChrootShellRunner(
         context: WorkspaceTerminalContext,
         reason: String,
     ): WorkspaceTerminalLaunch? {
-        if (context.fallbackToProot) return fallback.terminalLaunch(context)
+        if (context.fallbackToProot) {
+            forgetBootstrapState(context.linuxDir)
+            return fallback.terminalLaunch(context)
+        }
         logWarn("chroot: $reason; PRoot fallback disabled")
         throw ChrootUnavailableException("chroot: $reason (PRoot fallback disabled)")
     }
 
     override fun startBackground(context: WorkspaceShellContext, id: String): WorkspaceBackgroundCommand {
-        if (!context.useChroot) return fallback.startBackground(context, id)
+        if (!context.useChroot) {
+            forgetBootstrapState(context.linuxDir)
+            return fallback.startBackground(context, id)
+        }
         val ready = when (val probed = availability()) {
             is Availability.Ready -> probed
             is Availability.Unavailable -> return backgroundFailed(context, id, "root unavailable (${probed.reason})")
@@ -230,7 +241,10 @@ class ChrootShellRunner(
     }
 
     override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? {
-        if (!context.useChroot) return fallback.terminalLaunch(context)
+        if (!context.useChroot) {
+            forgetBootstrapState(context.linuxDir)
+            return fallback.terminalLaunch(context)
+        }
         val ready = when (val probed = availability()) {
             is Availability.Ready -> probed
             is Availability.Unavailable -> return terminalFailed(context, "root unavailable (${probed.reason})")
@@ -269,6 +283,7 @@ class ChrootShellRunner(
      * (nothing root-owned to remove), logs the wrapper's answer (or its rejection) otherwise.
      */
     override fun forgetWorkspace(linuxDir: File) {
+        forgetBootstrapState(linuxDir)
         val ready = availability() as? Availability.Ready ?: return
         execLock.withLock {
             val filesDir = File(linuxDir.parentFile, "files")
@@ -349,6 +364,19 @@ class ChrootShellRunner(
     }
 
     private enum class BootstrapOutcome { READY, DEFERRED, FAILED }
+
+    /**
+     * A PRoot call ran for this workspace (the switch is off or the chroot fell back): the
+     * PRoot rootfs may have changed, so the next chroot call must re-run the bootstrap
+     * fingerprint check instead of trusting this process's memo.
+     */
+    override fun rootfsChanged(linuxDir: File) {
+        forgetBootstrapState(linuxDir)
+    }
+
+    private fun forgetBootstrapState(linuxDir: File) {
+        bootstrapStates.remove(linuxDir.absolutePath)
+    }
 
     /**
      * Installs the fixed wrapper (its text is the stdin of a constant command) and seeds this

@@ -1533,3 +1533,18 @@ the terminal tab). Diagnostics (tag `WorkspaceChroot`) should log `chroot: resee
 (PRoot rootfs changed)`, `chroot-forget: removed /data/local/linux/ws/<root>` and
 `chroot-bootstrap: seeded /data/local/linux/ws/<root>/root from ...`; inside the jail
 `which jq` succeeds without deleting `/data/local/linux/ws/<root>/` by hand.
+
+**Device test 2026-12-28 (666, aistack workspace) and the memo fix (build 669):** the first
+chroot call on 666 set the baseline (`chroot-bootstrap: rootfs present`). A PRoot call
+(written `/reseed-probe.txt` into the PRoot rootfs with the switch off), the switch back
+on, and the next chroot call ran in the jail (uid 10408, `WORKSPACE_MODE=chroot`) but did
+not re-seed: `/reseed-probe.txt` was absent. Cause: `bootstrapStates` memoized the
+baseline bootstrap for the app process, so the fingerprint comparison only ran on the
+first chroot call of a process. Fix: every PRoot delegation in `ChrootShellRunner`
+(`useChroot` off, or the fallback in `executeFailed` / `backgroundFailed` /
+`terminalFailed` / `startBackground` / `terminalLaunch`) and `forgetWorkspace` drop the
+workspace's memo, `WorkspaceShellRunner` gains a default no-op `rootfsChanged(linuxDir)`
+(`ChrootShellRunner` overrides it to drop the memo) and `RootfsInstaller` calls
+`WorkspaceManager.rootfsChanged(root)` after replacing the rootfs, so the next chroot call
+re-runs the bootstrap fingerprint check in the same process. Source-verified only; build
+669 is the check, then the device test above runs without an app restart.

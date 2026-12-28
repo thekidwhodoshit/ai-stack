@@ -87,6 +87,11 @@ class WorkspaceManager(
         return workspaceDir(root).deleteRecursively()
     }
 
+    /** The PRoot rootfs at [root] was replaced (reinstall): let the runner re-check its state. */
+    fun rootfsChanged(root: String) {
+        shellRunner.rootfsChanged(linuxDir(root))
+    }
+
     fun listFiles(
         root: String,
         path: String = "",
