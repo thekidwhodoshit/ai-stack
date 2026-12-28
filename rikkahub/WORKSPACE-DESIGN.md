@@ -1555,8 +1555,10 @@ first chroot call of a process. Fix: every PRoot delegation in `ChrootShellRunne
 workspace's memo, `WorkspaceShellRunner` gains a default no-op `rootfsChanged(linuxDir)`
 (`ChrootShellRunner` overrides it to drop the memo) and `RootfsInstaller` calls
 `WorkspaceManager.rootfsChanged(root)` after replacing the rootfs, so the next chroot call
-re-runs the bootstrap fingerprint check in the same process. Source-verified only; build
-669 is the check, then the device test above runs without an app restart.
+re-runs the bootstrap fingerprint check in the same process. **Verified by the 669 build**
+(`aistack/669`, run 52287586091, commit `734db0e`): assemble 7m 21s, tests 1m 58s,
+warnings `(none)`; `:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin`
+and `:workspace:testDebugUnitTest` ran fresh and the device test above was run on 669.
 
 **Device test 2026-12-28 on 669 (aistack workspace) — the re-seed fired on the first chroot
 call after upgrading:** the file written into the PRoot rootfs while the switch was off
