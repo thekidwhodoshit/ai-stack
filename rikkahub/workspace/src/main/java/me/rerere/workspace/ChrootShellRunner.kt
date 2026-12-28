@@ -348,31 +348,63 @@ class ChrootShellRunner(
         }
     }
 
+    private enum class BootstrapOutcome { READY, DEFERRED, FAILED }
+
     /**
      * Installs the fixed wrapper (its text is the stdin of a constant command) and seeds this
      * workspace's chroot rootfs from its PRoot rootfs when it is not there yet. Runs once per
      * process per workspace; a failure keeps the PRoot fallback for that workspace for the rest
-     * of the process.
+     * of the process. A deferred re-seed (a live session) is not memoized: the next call retries.
      */
     private fun ensureBootstrapped(su: String, linuxDir: File): Boolean {
         val key = linuxDir.absolutePath
         bootstrapStates[key]?.let { return it }
         synchronized(bootstrapLock) {
             bootstrapStates[key]?.let { return it }
-            val ok = bootstrap(su, linuxDir)
-            bootstrapStates[key] = ok
-            return ok
+            return when (bootstrap(su, linuxDir)) {
+                BootstrapOutcome.READY -> {
+                    bootstrapStates[key] = true
+                    true
+                }
+                // A live session defers the re-seed: keep the current rootfs and retry on the
+                // next chroot call (do not memoize, or it would never be retried this process).
+                BootstrapOutcome.DEFERRED -> true
+                BootstrapOutcome.FAILED -> {
+                    bootstrapStates[key] = false
+                    false
+                }
+            }
         }
     }
 
-    private fun bootstrap(su: String, linuxDir: File): Boolean {
+    /**
+     * Installs the wrapper, re-seeds the chroot rootfs when the PRoot rootfs changed since the
+     * last seed (WORKSPACE-DESIGN.md "Re-seed automation"), then runs the seed script.
+     */
+    private fun bootstrap(su: String, linuxDir: File): BootstrapOutcome {
         return try {
             val install = ProcessBuilder(su, "-c", INSTALL_WRAPPER_COMMAND)
                 .start()
                 .readResult(BOOTSTRAP_TIMEOUT_MS, WRAPPER_SCRIPT.toByteArray(Charsets.UTF_8))
             if (install.exitCode != 0) {
                 logWarn("chroot: wrapper install failed (exit=${install.exitCode}: ${install.stderr.trim().take(200)})")
-                return false
+                return BootstrapOutcome.FAILED
+            }
+            val fingerprintFile = seedFingerprintFile(linuxDir)
+            val fingerprint = runCatching { RootfsFingerprint.of(linuxDir) }.getOrNull()
+            val stored = runCatching {
+                fingerprintFile.takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }
+            }.getOrNull()
+            // No stored fingerprint (first run of this feature): baseline only, no re-seed.
+            // A changed fingerprint: forget the chroot dir through the wrapper (refuses a live
+            // session), then the seed script finds no marker and re-copies from the PRoot rootfs.
+            if (fingerprint != null && stored != null && stored != fingerprint) {
+                val root = linuxDir.parentFile?.name ?: linuxDir.absolutePath
+                logInfo("chroot: reseed $root (PRoot rootfs changed)")
+                if (!reseedForget(su, linuxDir)) {
+                    logWarn("chroot: reseed deferred ($root)")
+                    return BootstrapOutcome.DEFERRED
+                }
             }
             val script = "SRC=" + linuxDir.absolutePath.shellQuote() + "\n" + BOOTSTRAP_SCRIPT
             val seed = ProcessBuilder(su, "-c", "sh -s")
@@ -381,18 +413,67 @@ class ChrootShellRunner(
             if (seed.exitCode != 0) {
                 val detail = seed.stderr.ifBlank { seed.stdout }.trim().take(600)
                 logWarn("chroot: rootfs seed failed (exit=${seed.exitCode}: $detail)")
-                return false
+                return BootstrapOutcome.FAILED
             }
             val line = seed.stdout.trim().lineSequence().lastOrNull().orEmpty()
             logInfo(line.ifEmpty { "chroot: bootstrap ok" })
-            true
+            if (fingerprint != null) {
+                runCatching { fingerprintFile.writeText(fingerprint) }
+                    .onFailure { logWarn("chroot: seed fingerprint write failed (${it.message})") }
+            }
+            BootstrapOutcome.READY
         } catch (e: InterruptedException) {
             throw e
         } catch (e: Exception) {
             logWarn("chroot: bootstrap failed (${e.message})")
+            BootstrapOutcome.FAILED
+        }
+    }
+
+    /**
+     * Forgets this workspace's chroot state through the wrapper's `MODE=forget` (it sweeps
+     * stale sessions, refuses while a session's lock is held and rm -rf's the ws dir). True
+     * when the dir is gone and the seed can re-create it from the PRoot rootfs.
+     */
+    private fun reseedForget(su: String, linuxDir: File): Boolean {
+        val filesDir = File(linuxDir.parentFile, "files")
+        val line = buildRequestLine(
+            filesDir = filesDir.absolutePath,
+            cwd = "",
+            command = "",
+            stdin = null,
+            bindMounts = emptyList(),
+            mode = MODE_FORGET,
+            session = "",
+        )
+        return try {
+            val result = ProcessBuilder(su, "-c", WRAPPER_PATH)
+                .start()
+                .readResult(FORGET_TIMEOUT_MS, line.toByteArray(Charsets.UTF_8))
+            val lastLine = result.stderr.trimEnd().lineSequence().lastOrNull()
+            if (result.exitCode == WRAPPER_ERROR_EXIT &&
+                result.stdout.isEmpty() &&
+                lastLine?.startsWith(WRAPPER_ERROR_PREFIX) == true
+            ) {
+                logWarn("chroot: reseed forget rejected (${result.stderr.trim().replace("\n", " ").takeLast(300)})")
+                false
+            } else if (result.exitCode != 0) {
+                logWarn("chroot: reseed forget failed (exit=${result.exitCode})")
+                false
+            } else {
+                val detail = result.stdout.trim().lineSequence().lastOrNull().orEmpty()
+                if (detail.isNotEmpty()) logInfo(detail)
+                true
+            }
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            logWarn("chroot: reseed forget failed (${e.message})")
             false
         }
     }
+
+    private fun seedFingerprintFile(linuxDir: File): File = File(linuxDir.parentFile, SEED_FINGERPRINT_FILE)
 
     /**
      * One-time-per-process repair of PRoot `.l2s.*` artefacts in this workspace's file area
@@ -457,6 +538,9 @@ class ChrootShellRunner(
         internal const val CONTROL_DIR = "rikkahub/chroot"
         internal const val BACKGROUND_LOG_DIR = "rikkahub/background"
         private const val BACKGROUND_LOG_PATH_DIR = "/tmp/rikkahub/background"
+
+        /** App-side file (next to linux/ and files/) holding the PRoot rootfs fingerprint of the last seed. */
+        internal const val SEED_FINGERPRINT_FILE = ".chroot-seed"
 
         /**
          * The interactive shell handshake: the wrapper prints it (an OSC title sequence, harmless

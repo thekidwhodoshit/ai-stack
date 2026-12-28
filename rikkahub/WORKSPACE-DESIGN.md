@@ -1495,20 +1495,36 @@ read from the source at `main` (`0155556`); the rest is proposal.
    `chroot-bootstrap: seeded …` after; a refusal as above. Fingerprint file rewrite failure
    is logged and ignored (the next call would just re-seed again).
 
-### Decisions (operator)
+### Decisions (operator, 2026-12-28)
 
-1. **Full replacement or preserve the chroot `/root`?** A re-seed replaces the whole
-   chroot rootfs from the PRoot rootfs — the manual procedure. Anything the agent wrote
-   inside chroot under `/root` is lost and `/root` reverts to the PRoot rootfs's `/root`
-   (`/workspace` is the app bind and unaffected). Recommendation: full replacement v1;
-   preserving `ROOT/root` is a possible later refinement.
-2. **Fingerprint scope**: skip `tmp` and `var/tmp` only, or also PRoot's `.l2s.*` artefacts
-   (to avoid a re-seed when PRoot only creates link2symlink files)? Recommendation: skip
-   `tmp`/`var/tmp` only in v1; exclude `.l2s.*` only if device churn shows up.
-3. **Deferred re-seed** retries at the next chroot call after the live session ends — ok?
-   (Alternative: wait for the next process start.)
-4. **Trigger moment**: only when the chroot is next used (bootstrap), no timer and no
-   app-start work — ok?
-5. **Device check**: in a chroot-enabled workspace, `apk add` a small package in the PRoot
-   fallback, then a chroot call — no manual delete, and `which <tool>` inside the jail
-   succeeds.
+1. **Full replacement** — a re-seed replaces the whole chroot rootfs from the PRoot rootfs;
+   chroot `/root` writes are lost, `/workspace` is the app bind and unaffected.
+2. **Fingerprint skips top-level `tmp` and `var/tmp` only.**
+3. **Deferred re-seed retries on the next chroot call** after the live session ends (a
+   deferred outcome is not memoized).
+4. **Trigger only when the chroot is next used** (bootstrap); no timer, no app-start work.
+5. Device check — below.
+
+### Built in source 2026-12-28
+
+- `workspace/.../RootfsFingerprint.kt` — SHA-256 over the PRoot rootfs tree (sorted lines:
+  `f|path|size|mtime`, `l|path|target`, `d|path`; top-level `tmp` and `var/tmp` skipped).
+- `ChrootShellRunner.bootstrap` — after the wrapper install: compute the fingerprint, read
+  `filesDir/workspaces/<root>/.chroot-seed`; no stored value → baseline (normal seed, write
+  the file); equal → normal bootstrap; different → log `chroot: reseed <root> (PRoot rootfs
+  changed)`, run the wrapper's `MODE=forget` (`reseedForget`, the same sweep / in-use
+  refusal / rm -rf as `forgetWorkspace`), then the seed script (no marker → seeds from
+  `$SRC`) and write the new fingerprint. A refused forget logs
+  `chroot: reseed forget rejected (...)` and `chroot: reseed deferred (<root>)`, keeps the
+  current rootfs and returns DEFERRED (`bootstrapStates` not written, so the next chroot
+  call tries again). `RootfsFingerprintTest` covers stability, add/change, tmp exclusion,
+  symlink target and delete. Source-verified only; the next dispatched build is the check.
+
+**Device check (decision 5), how to run it:** pick a workspace with the chroot runner on
+(Developer mode → workspace Basic → Chroot runner). Make the PRoot rootfs change: switch
+the chroot runner off (so workspace shell calls run on PRoot), run `apk add jq` in the
+workspace shell, switch the runner back on. Then make the next chroot call (a shell call or
+the terminal tab). Diagnostics (tag `WorkspaceChroot`) should log `chroot: reseed <root>
+(PRoot rootfs changed)`, `chroot-forget: removed /data/local/linux/ws/<root>` and
+`chroot-bootstrap: seeded /data/local/linux/ws/<root>/root from ...`; inside the jail
+`which jq` succeeds without deleting `/data/local/linux/ws/<root>/` by hand.
