@@ -226,6 +226,10 @@ class RikkaHubApp : Application() {
                 if (dir.exists()) {
                     dir.deleteRecursively()
                 }
+                // AIStack: keep the (empty) dir - the /tool_outputs bind source must exist
+                // from app start; Koin's bindMounts mkdirs only runs when WorkspaceManager
+                // is first built, so a missing dir after the wipe raced the chroot bind.
+                dir.mkdirs()
             }.let { }
         }
     }
