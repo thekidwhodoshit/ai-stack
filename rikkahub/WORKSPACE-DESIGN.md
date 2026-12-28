@@ -1654,3 +1654,26 @@ fix: the assertion is now the exec prefix ending in `\` plus the
 `/usr/bin/env -i HOME=/root PATH=…` line (every script literal the test asserts was
 checked against the extracted wrapper/bootstrap text before pushing). The helper itself
 was not touched; the next build (679) is the test step's check.
+
+**679 build (run 52397806649, commit `89bd205`, green): assemble 8m 9s, tests 1m 53s,
+warnings (none), release `aistack/679` published.** `:workspace:testDebugUnitTest` ran and
+passed (94 tests) after the assertion fix, and the assemble step's APK assert passed again.
+Installed on the phone.
+
+**Seed trust device check on 679 (aistack workspace, a3d9b47b-…) — PASSED:**
+- shell call: `id` = `uid=10408(workspace) gid=10408(workspace) groups=10408(workspace)`,
+  `pwd` = `/workspace`, `$WORKSPACE_MODE` = `chroot` (the new wrapper refuses without the
+  helper, so a chroot-mode result means the helper ran);
+- `su -c 'ls -lZ /data/local/linux/'` (root shell, after that first chroot call):
+  `chroot-drop` `-rwx------ root root u:object_r:system_data_file:s0` 7368 bytes and
+  `chroot-run.sh` `-rwx------ root root u:object_r:system_data_file:s0` 17424 bytes (the
+  679 wrapper text), same fresh mtime, `ws/` beside them;
+- background command: ran on a session root (`bg mode=chroot uid=10408`), pid file
+  `bg-aa463335.pid` in `/tmp/rikkahub/chroot/`, ended by `workspace_shell_kill` with exit
+  code 143 (SIGTERM, i.e. the `MODE=kill` request through the helper, not a forced kill);
+- terminal tab: `id` = uid 10408, `$WORKSPACE_MODE` = `chroot`, clean `exit`;
+- setpriv proof: runner off → `mv /usr/bin/setpriv /usr/bin/setpriv.bak` in PRoot (rootfs
+  `/` mtime moved to 23:38:34 UTC) → runner on → the next shell call re-seeded (the jail's
+  `/` has the same mtime, 23:38:34.579913710) and ran in chroot: `id` = uid 10408,
+  `/usr/bin/setpriv` absent, only `/usr/bin/setpriv.bak` (68024 bytes). The rootfs needs no
+  setpriv.
