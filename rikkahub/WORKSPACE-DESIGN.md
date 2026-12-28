@@ -1640,3 +1640,17 @@ the APK's drop-priv helper instead (the operator decision of 2026-12-24, impleme
   needs no setpriv: with the runner off `mv /usr/bin/setpriv /usr/bin/setpriv.bak` in the
   PRoot rootfs, switch the runner on (the re-seed runs) and run a chroot call — it must
   still work. Kill a background command from the app (MODE=kill) and confirm it ends.
+
+**678 build (run 52321201208, commit `1045756`, failed in tests — test-only): assemble was
+green** (`BUILD SUCCESSFUL in 10m 46s`): the runner's NDK compiled `chroot_drop.c` for all
+ABIs and the new APK assert passed (the step never printed `the release APK has no
+lib/arm64-v8a/libchroot_drop.so`), so `lib/arm64-v8a/libchroot_drop.so` is packaged —
+AGP 9.4.1 does package a `lib*.so`-named executable target. `:workspace:testDebugUnitTest`
+failed on one assertion: `ChrootShellRunnerTest > wrapper and bootstrap scripts are fully
+substituted` at `ChrootShellRunnerTest.kt:372` expected
+`exec "$HELPER" "$CHROOT_ROOT" 10408 10408 /usr/bin/env -i` as one string, but the wrapper
+breaks the terminal exec with a backslash continuation before `/usr/bin/env`. Test-only
+fix: the assertion is now the exec prefix ending in `\` plus the
+`/usr/bin/env -i HOME=/root PATH=…` line (every script literal the test asserts was
+checked against the extracted wrapper/bootstrap text before pushing). The helper itself
+was not touched; the next build (679) is the test step's check.
