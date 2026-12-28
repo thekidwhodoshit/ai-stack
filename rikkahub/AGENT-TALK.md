@@ -1,8 +1,9 @@
 # Cross-assistant talk — design
 
-Design (operator request, 2026-12-27; decisions taken 2026-12-27 — §4; not built yet —
-slice order in §5). Everything under "verified" was read from the source at `main`
-(`92b4a3b`); the rest is proposal. Tracker entry: `V2-BACKLOG.md` item 11.
+Design (operator request, 2026-12-27; decisions taken and plan approved 2026-12-27 — §4,
+§5; not built yet — building starts when the operator says go, slice 1 first). Everything
+under "verified" was read from the source at `main` (`92b4a3b`); the rest is proposal.
+Tracker entry: `V2-BACKLOG.md` item 11.
 
 ## 1. The two features
 
