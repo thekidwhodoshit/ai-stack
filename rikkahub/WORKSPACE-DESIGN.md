@@ -732,7 +732,8 @@ without root). 2. Rootfs location + idempotent bootstrap (mount checks, namespac
   system tree no longer works inside chroot (it still does in the PRoot fallback; in chroot
   the agent installs under `/workspace` or `/root`, and root-level setup — packages, `/etc`
   — belongs in the PRoot rootfs, which is the seed source). Re-seeding after PRoot-side
-  changes: delete `/data/local/linux/ws/<root>/` and restart (later slice automates it). The
+  changes: delete `/data/local/linux/ws/<root>/` and restart (design for automation in
+  "Re-seed automation" below, planned 2026-12-28). The
   old shared `/data/local/linux/root` is obsolete.
 - **Execute**: the request is ONE stdin line of seven base64 fields
   `FILES CWD CMD STDIN MOUNTS MODE SESSION` ("-" = empty) ending in `\n` (EOF without a newline makes the
@@ -1440,3 +1441,74 @@ the NPU, `engine: released at turn end`).
   --exclude-standard`) already omits `.git` and ignored files. Dry-run in the workspace shell
   on a fake tree: only the kept file was printed, the five pruned dirs absent. Compiled in
   the 618 build (run 51720630103, assemble green).
+
+## Re-seed automation — the chroot rootfs follows the PRoot rootfs (planned 2026-12-28)
+
+Operator decision 2026-12-22: "automate re-seeding when the PRoot rootfs changes". Facts
+read from the source at `main` (`0155556`); the rest is proposal.
+
+### What exists today (verified)
+
+- `ChrootShellRunner.ensureBootstrapped(su, linuxDir)` runs once per process per workspace
+  (`bootstrapStates` memo): installs the wrapper, then runs `BOOTSTRAP_SCRIPT` with
+  `SRC=<filesDir/workspaces/<root>/linux>` (that workspace's PRoot rootfs).
+- `BOOTSTRAP_SCRIPT` exits early ("chroot-bootstrap: rootfs present") when
+  `/data/local/linux/ws/<root>/.seeded` exists and `<ws>/root/bin/sh` and
+  `<ws>/root/{tmp,var/tmp}` exist; otherwise it `rm -rf`s `<ws>/root`, `cp -a`s `$SRC/.`
+  into it, repairs `.l2s.*` links, chmods/chowns, adds the passwd/group entry, chmods
+  `resolv.conf` 644 and writes the marker.
+- `ProotShellRunner` calls `RootfsPatcher.patch(linuxDir)` on every PRoot command, but the
+  patch only writes what is missing (content checks) and its tmp `chmod`
+  (`Files.setAttribute(..., "unix:mode", ...)`) changes ctime, not mtime — a steady PRoot
+  rootfs does not change by itself. `WorkspaceManager.cleanupAllTempDirs` deletes the PRoot
+  rootfs's `tmp` and `var/tmp` at every app start, and PRoot commands write temp files
+  there.
+- `ChrootShellRunner.forgetWorkspace(linuxDir)` (device-verified 599) sends the wrapper's
+  `MODE=forget`: it runs the stale-session sweep, refuses while a session's flock is held
+  (`session in use`), then `rm -rf`s `/data/local/linux/ws/<root>`.
+- Today re-seeding is manual: delete `/data/local/linux/ws/<root>/` and restart.
+
+### Proposal
+
+1. **Detect the change app-side with a fingerprint of the PRoot rootfs.** A pure function
+   walks `linuxDir` and hashes, in sorted relative-path order: regular files
+   `(path, size, mtime)`, symlinks `(path, target)`, directories `(path)` — SHA-256 over
+   those lines. It skips the PRoot rootfs's top-level `tmp` and `var/tmp` (wiped at app
+   start, written by PRoot temp files). One tree walk, once per process per workspace at
+   the moment bootstrap runs today; off the main thread.
+2. **Store the fingerprint app-side**: `filesDir/workspaces/<root>/.chroot-seed` (app-owned,
+   next to `linux/` and `files/`; `/data/local/linux` is root-owned and the app cannot
+   write there). Written after a successful bootstrap.
+3. **Bootstrap flow** in `ensureBootstrapped`:
+   - compute the fingerprint and read the stored one;
+   - no stored value (first run of this build) → baseline: run the normal bootstrap, write
+     the fingerprint, no re-seed (an existing seeded rootfs stays in use);
+   - equal → normal bootstrap (the script's marker check behaves as today);
+   - different → re-seed: after the wrapper install, `forget` the workspace's chroot dir
+     through the wrapper's `MODE=forget`, then run `BOOTSTRAP_SCRIPT` (no marker → seeds
+     from `$SRC`), then write the new fingerprint;
+   - `forget` refused because a live session holds the lock → log
+     `chroot: reseed deferred (<root>: session in use)`, keep the current rootfs, and
+     retry on the next chroot call (the process remembers the deferred state rather than
+     caching "bootstrapped ok" forever).
+4. **Logs**: `chroot: reseed <root> (PRoot rootfs changed)` before; the existing
+   `chroot-bootstrap: seeded …` after; a refusal as above. Fingerprint file rewrite failure
+   is logged and ignored (the next call would just re-seed again).
+
+### Decisions (operator)
+
+1. **Full replacement or preserve the chroot `/root`?** A re-seed replaces the whole
+   chroot rootfs from the PRoot rootfs — the manual procedure. Anything the agent wrote
+   inside chroot under `/root` is lost and `/root` reverts to the PRoot rootfs's `/root`
+   (`/workspace` is the app bind and unaffected). Recommendation: full replacement v1;
+   preserving `ROOT/root` is a possible later refinement.
+2. **Fingerprint scope**: skip `tmp` and `var/tmp` only, or also PRoot's `.l2s.*` artefacts
+   (to avoid a re-seed when PRoot only creates link2symlink files)? Recommendation: skip
+   `tmp`/`var/tmp` only in v1; exclude `.l2s.*` only if device churn shows up.
+3. **Deferred re-seed** retries at the next chroot call after the live session ends — ok?
+   (Alternative: wait for the next process start.)
+4. **Trigger moment**: only when the chroot is next used (bootstrap), no timer and no
+   app-start work — ok?
+5. **Device check**: in a chroot-enabled workspace, `apk add` a small package in the PRoot
+   fallback, then a chroot call — no manual delete, and `which <tool>` inside the jail
+   succeeds.
