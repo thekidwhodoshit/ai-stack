@@ -1585,3 +1585,58 @@ Diagnostics (`WorkspaceChroot`) logged `chroot: reseed a3d9b47b-… (PRoot rootf
 /data/local/linux/ws/a3d9b47b-…/root from /data/user/0/dev.aistack/files/workspaces/a3d9b47b-…/linux`
 — the jail's `/` carries the post-rm PRoot mtime (14:04:55 UTC) and neither probe exists in
 the jail.
+
+**Seed trust — Option B built in source 2026-12-28 (next build).** The wrapper no longer
+runs `$ROOT/usr/bin/setpriv` — or anything else from the seeded rootfs — as root: it runs
+the APK's drop-priv helper instead (the operator decision of 2026-12-24, implemented).
+- `workspace/src/main/cpp/chroot_drop.c` → `libchroot_drop.so`: a CMake executable target
+  (`OUTPUT_NAME libchroot_drop.so`, written to the library output directory) added to
+  `:workspace/src/main/cpp/CMakeLists.txt`, so AGP builds it with the runner's NDK for
+  every ABI and packages it beside the other native libs (the lib*.so naming is the same
+  packaging path the prebuilt `libproot_exec.so` uses). It is a normal bionic PIE
+  executable, run on the host side by the wrapper as root, not from inside the jail.
+- `ChrootShellRunner` takes `nativeLibraryDir` (RepositoryModule passes
+  `context.applicationInfo.nativeLibraryDir`); `bootstrap` installs the helper right after
+  the wrapper with the fixed command `cat > /data/local/linux/chroot-drop && chmod 700 &&
+  chown 0:0` (the binary on `su`'s stdin, like the wrapper text). A missing helper or a
+  missing `nativeLibraryDir` fails the bootstrap with `chroot: drop helper missing (…)`, so
+  the workspace falls back to PRoot (or returns the reason with the fallback off).
+- The helper's CLI is `<root> <uid> <gid> <program> [args...]`: it validates the root
+  under `/data/local/linux/`, calls `chroot(root)` and `chdir("/")` itself, drops the
+  capability bounding set (`PR_CAPBSET_DROP` 0..63; needs the profile's SETPCAP), clears
+  ambient caps, `setgroups(0)`, `setresgid`/`setresuid` to 10408, zeroes all caps with
+  `capset`, sets `PR_SET_NO_NEW_PRIVS`, and `execve`s the program with a minimal environment
+  (PATH only — every call site sets what it needs). Errors print
+  `chroot-run: drop helper: <step>: <err>` and exit 125, so the app's existing
+  wrapper-rejection check (fallback to PRoot, logged in WorkspaceChroot) handles them as-is.
+- Wrapper: `HELPER=/data/local/linux/chroot-drop`; the rootfs check
+  `[ -x "$ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"` became
+  `[ -x "$HELPER" ] || die "drop helper missing"`; every invocation is now
+  `"$HELPER" "$CHROOT_ROOT" 10408 10408 …` for exec, background (`exec`, fd 9 kept) and the
+  terminal (`exec`), and `"$HELPER" "$K" 10408 10408 /bin/sh /act.sh $ARGS` for
+  `MODE=kill`/`MODE=reap`. Nothing else in the wrapper changed: no new mounts, no cleanup
+  or session changes (the `--reset-env` note and the `/usr/bin/env -i` line stay as they
+  were).
+- Refinement of the recorded wording: the helper does the `chroot(2)` itself instead of
+  being bind-mounted into the jail. That way it runs against Android's own linker and libc
+  (like `su` and the wrapper), needs no static link and adds no mount inside the rootfs; the
+  trust property is the same — the only binary run as root is the APK's, installed
+  root-owned 0700 under `/data/local/linux`, and the seeded tree is only ever executed after
+  the drop.
+- CI: after the assemble Gradle run succeeds, the assemble step checks
+  `unzip -l <arm64 apk> | grep -q 'lib/arm64-v8a/libchroot_drop.so'` and fails the build
+  when the file is missing — a green build then proves the helper is in the APK, not just
+  compiled (if AGP's executable packaging ever changes, the build goes red instead of every
+  chroot call silently falling back to PRoot).
+- Unit tests: `ChrootShellRunnerTest` no longer looks for `setpriv` in the wrapper (asserts
+  `$HELPER` in each exec path and `drop helper missing`), and adds two bootstrap tests: the
+  helper bytes reach `su`'s stdin and a missing helper fails the bootstrap and falls back to
+  PRoot.
+- Verified in source only (local `sh -n` of the extracted wrapper/bootstrap scripts; no NDK
+  or device here). The next dispatched build compiles the helper and runs the APK assert.
+- Device check: install the build, Chroot runner on for the aistack workspace, run a shell
+  call (`id`, `pwd`), a background command and the terminal tab: uid 10408,
+  `WORKSPACE_MODE=chroot`, no `drop helper missing` in Diagnostics. To prove the rootfs
+  needs no setpriv: with the runner off `mv /usr/bin/setpriv /usr/bin/setpriv.bak` in the
+  PRoot rootfs, switch the runner on (the re-seed runs) and run a chroot call — it must
+  still work. Kill a background command from the app (MODE=kill) and confirm it ends.

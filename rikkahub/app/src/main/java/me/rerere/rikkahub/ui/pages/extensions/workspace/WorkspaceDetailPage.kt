@@ -1603,6 +1603,7 @@ internal fun String.toShellStatusLabel(): String = when (this) {
 // latest-stable (3.25.1, 2026-12-15) aarch64 minirootfs: 4 MB and musl-based, so the per-workspace
 // seed copy is fast. Bump on a new Alpine point release; the listing is
 // https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/aarch64/ . No /usr/bin/setpriv out
-// of the box: the agent installs util-linux with apk inside PRoot before a chroot seed works.
+// of the box, which no longer matters: the chroot runner's drop-priv helper comes from the APK,
+// not from the rootfs.
 private const val DEFAULT_ROOTFS_URL =
     "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/aarch64/alpine-minirootfs-3.25.1-aarch64.tar.gz"

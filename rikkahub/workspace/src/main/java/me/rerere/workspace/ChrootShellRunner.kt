@@ -38,10 +38,18 @@ import kotlin.concurrent.withLock
  * [WorkspaceTerminalContext.fallbackToProot]): with it off a chroot failure is returned
  * instead of silently running the call on PRoot — `execute` gets a non-zero result whose
  * stderr names the reason, `startBackground` and `terminalLaunch` throw it.
+ *
+ * Seed trust (WORKSPACE-DESIGN.md): the wrapper runs nothing from the seeded rootfs as
+ * root. The drop-priv helper is an executable shipped in the APK ([DROP_HELPER_LIB]),
+ * installed root-owned 0700 beside the wrapper and executed by the wrapper as root: it
+ * chroots into the jail, drops supplementary groups, gid/uid, the capability bounding set
+ * and every capability, sets no_new_privs and execs the jail program. `setpriv` in the
+ * rootfs is not used any more.
  */
 class ChrootShellRunner(
     private val fallback: WorkspaceShellRunner,
     private val suCandidates: List<String> = DEFAULT_SU_PATHS,
+    private val nativeLibraryDir: File? = null,
     private val probeTimeoutMs: Long = PROBE_TIMEOUT_MS,
     private val logInfo: (String) -> Unit = {},
     private val logWarn: (String) -> Unit = {},
@@ -406,8 +414,9 @@ class ChrootShellRunner(
     }
 
     /**
-     * Installs the wrapper, re-seeds the chroot rootfs when the PRoot rootfs changed since the
-     * last seed (WORKSPACE-DESIGN.md "Re-seed automation"), then runs the seed script.
+     * Installs the wrapper and the drop-priv helper, re-seeds the chroot rootfs when the PRoot
+     * rootfs changed since the last seed (WORKSPACE-DESIGN.md "Re-seed automation"), then runs
+     * the seed script.
      */
     private fun bootstrap(su: String, linuxDir: File): BootstrapOutcome {
         return try {
@@ -416,6 +425,21 @@ class ChrootShellRunner(
                 .readResult(BOOTSTRAP_TIMEOUT_MS, WRAPPER_SCRIPT.toByteArray(Charsets.UTF_8))
             if (install.exitCode != 0) {
                 logWarn("chroot: wrapper install failed (exit=${install.exitCode}: ${install.stderr.trim().take(200)})")
+                return BootstrapOutcome.FAILED
+            }
+            val helper = nativeLibraryDir?.let { File(it, DROP_HELPER_LIB) }
+            if (helper == null || !helper.isFile) {
+                logWarn("chroot: drop helper missing (${helper?.absolutePath ?: "nativeLibraryDir not set"})")
+                return BootstrapOutcome.FAILED
+            }
+            val installHelper = ProcessBuilder(su, "-c", INSTALL_HELPER_COMMAND)
+                .start()
+                .readResult(BOOTSTRAP_TIMEOUT_MS, helper.readBytes())
+            if (installHelper.exitCode != 0) {
+                logWarn(
+                    "chroot: drop helper install failed (exit=${installHelper.exitCode}: " +
+                        "${installHelper.stderr.trim().take(200)})"
+                )
                 return BootstrapOutcome.FAILED
             }
             val fingerprintFile = seedFingerprintFile(linuxDir)
@@ -538,6 +562,12 @@ class ChrootShellRunner(
     companion object {
         const val DEFAULT_ROOTFS = "/data/local/linux/root"
         const val WRAPPER_PATH = "/data/local/linux/chroot-run.sh"
+
+        /** Native library name of the drop-priv helper (an executable packaged as a native lib). */
+        internal const val DROP_HELPER_LIB = "libchroot_drop.so"
+
+        /** Where the helper is installed beside the wrapper and where the wrapper runs it from. */
+        internal const val DROP_HELPER_PATH = "/data/local/linux/chroot-drop"
         val DEFAULT_SU_PATHS = listOf("/system/bin/su", "/data/adb/ksu/bin/su")
         private const val PROBE_TIMEOUT_MS = 2_000L
         private const val BOOTSTRAP_TIMEOUT_MS = 120_000L
@@ -620,8 +650,9 @@ class ChrootShellRunner(
         }
 
         /**
-         * Runs a `MODE=kill` request for [filesDir]'s workspace: the wrapper chroots into the
-         * workspace rootfs, `setpriv`s to 10408 and signals [pids] (TERM, a short pause, KILL).
+         * Runs a `MODE=kill` request for [filesDir]'s workspace: the wrapper enters a private
+         * root (binds of the workspace rootfs's bin/lib/usr plus /proc) through the drop helper
+         * as 10408 and signals [pids] (TERM, a short pause, KILL).
          * The app cannot signal `u:r:ksu:s0` processes (KernelSU allows other domains only
          * `sigchld`) and the root wrapper has no CAP_KILL for uid 10408 (hidepid also hides the
          * tree from it), so this is the one path that reaches a jailed tree - the sender is a
@@ -700,13 +731,20 @@ class ChrootShellRunner(
                 "chmod 700 /data/local/linux && cat > /data/local/linux/chroot-run.sh && " +
                 "chmod 700 /data/local/linux/chroot-run.sh && chown 0:0 /data/local/linux/chroot-run.sh"
 
+        // Fixed app constant: reads the drop helper binary from stdin and installs it root-owned
+        // 0700 beside the wrapper.
+        private const val INSTALL_HELPER_COMMAND =
+            "umask 077 && cat > /data/local/linux/chroot-drop && " +
+                "chmod 700 /data/local/linux/chroot-drop && chown 0:0 /data/local/linux/chroot-drop"
+
         // NOTE: the scripts below use '§' for the shell '$' (Kotlin raw strings interpolate '$').
 
         /**
          * The root-owned wrapper at [WRAPPER_PATH]. Reads one request line from stdin, binds the
          * workspace files dir at `<rootfs>/workspace` (and the workspace temp dir at `/tmp`,
          * the extra bind mounts, a tmpfs `/dev` with mknod'ed nodes, `/dev/tty` and `/dev/shm`)
-         * and runs the command in the jail as 10408:10408 through `setpriv`.
+         * and runs the command in the jail as 10408:10408 through the drop-priv helper (the
+         * helper chroots, drops and execs; the seeded rootfs never runs as root).
          *
          * MODE=exec on the shared rootfs (foreground calls): the wrapper unmounts everything in
          * its EXIT trap and exits with the command's status. MODE=exec with a SESSION (background
@@ -781,6 +819,7 @@ class ChrootShellRunner(
             esac
             WSDIR="/data/local/linux/ws/§ROOTNAME"
             ROOT="§WSDIR/root"
+            HELPER=/data/local/linux/chroot-drop
             WDIR=§{FILES%/files}
             TMPDIR="§WDIR/tmp"
             mkdir -p "§TMPDIR" 2>/dev/null && chmod 1777 "§TMPDIR" 2>/dev/null
@@ -802,7 +841,7 @@ class ChrootShellRunner(
             if [ -n "§SESSION" ] && [ "§STDIN_B64" != "-" ]; then die "stdin not supported in a session"; fi
 
             [ "§MODE" = forget ] || [ -e "§ROOT/bin/sh" ] || [ -L "§ROOT/bin/sh" ] || die "rootfs missing"
-            [ "§MODE" = forget ] || [ -x "§ROOT/usr/bin/setpriv" ] || die "setpriv missing in rootfs"
+            [ "§MODE" = forget ] || [ -x "§HELPER" ] || die "drop helper missing"
 
             # Session liveness is an flock on sessions/<id>/lock: the session's shell inherits the
             # locked fd, so the lock is held for as long as the session has a process. /proc/<pid>
@@ -889,8 +928,9 @@ class ChrootShellRunner(
             # /proc/<pid>/root, so kill passes only the session's root pid and reap passes
             # nothing. This wrapper cannot see uid-10408 /proc (hidepid) and has no CAP_KILL for
             # uid 10408. So it builds a private chroot under /data/local/linux/.kill.$$ (binds of
-            # the workspace rootfs's bin/lib/usr plus /proc), setprivs to 10408 inside it and
-            # runs a small script: as uid 10408 in the ksu domain it can read /proc/<pid>/stat
+            # the workspace rootfs's bin/lib/usr plus /proc) and enters it through the drop
+            # helper (chroot, then uid 10408), running a small script: as uid 10408 in the ksu
+            # domain it can read /proc/<pid>/stat
             # and /proc/<pid>/root of the jailed processes, expands the PPid tree (kill) or
             # picks every process rooted under /data/local/linux/ws/ (reap), then TERM, a short
             # pause, KILL. There is no /dev in this private root - the scripts must not redirect
@@ -962,12 +1002,9 @@ class ChrootShellRunner(
             REAPEOF
                 ARGS=""
               fi
-              # No --reset-env here: setpriv --reset-env segfaults in this minimal root (device
-              # probe: the other flags alone are fine, --reset-env alone crashes without /etc);
-              # the script sets its own PATH and needs no environment.
-              chroot "§K" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
-                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs \
-                /bin/sh /act.sh §ARGS
+              # The drop helper clears the environment (this minimal root has no /etc); the
+              # script sets its own PATH and needs no environment.
+              "§HELPER" "§K" 10408 10408 /bin/sh /act.sh §ARGS
               rc=§?
               exit §rc
             fi
@@ -1118,10 +1155,10 @@ class ChrootShellRunner(
             fi
 
             if [ "§MODE" = term ]; then
-              # interactive terminal: the process becomes the jailed shell (exec keeps the pid),
-              # no EXIT trap - the stale-session sweep removes the mounts once the shell is gone
-              exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
-                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
+              # interactive terminal: the wrapper execs the drop helper (it chroots and drops to
+              # 10408), then the jail shell; exec keeps the pid. No EXIT trap - the stale-session
+              # sweep removes the mounts once the shell is gone.
+              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 \
                 /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
                 TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
                 /bin/sh -c 'cd /workspace || exit 1
@@ -1152,19 +1189,13 @@ class ChrootShellRunner(
               SCRIPT="mkdir -p /tmp/rikkahub/chroot 2>/dev/null
             printf '%s\n' \"\$\$\" > \"/tmp/rikkahub/chroot/§SESSION.pid\" 2>/dev/null
             §SCRIPT"
-              exec chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
-                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
-                /bin/sh -c "§SCRIPT" < /dev/null 9>&9
+              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 /bin/sh -c "§SCRIPT" < /dev/null 9>&9
             fi
 
             if [ -n "§IN" ]; then
-              chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
-                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
-                /bin/sh -c "§SCRIPT" < "§IN"
+              "§HELPER" "§CHROOT_ROOT" 10408 10408 /bin/sh -c "§SCRIPT" < "§IN"
             else
-              chroot "§CHROOT_ROOT" /usr/bin/setpriv --reuid=10408 --regid=10408 --clear-groups \
-                --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs --reset-env \
-                /bin/sh -c "§SCRIPT" < /dev/null
+              "§HELPER" "§CHROOT_ROOT" 10408 10408 /bin/sh -c "§SCRIPT" < /dev/null
             fi
             exit §?
         """.trimIndent().replace('§', '$')
@@ -1268,8 +1299,8 @@ class ChrootShellRunner(
             find "§ROOT" -type d -exec chmod 755 {} + || exit 1
             chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
             chown -R 0:0 "§ROOT" || exit 1
-            # The system tree stays root-owned so the wrapper's root-run setpriv cannot be
-            # replaced by the agent; the home dir stays the agent's like PRoot's /root.
+            # The system tree stays root-owned so the agent cannot plant setuid files or swap
+            # what the jail executes; the home dir stays the agent's like PRoot's /root.
             if [ -d "§ROOT/root" ]; then chown -R 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
             # uid 10408 needs a passwd/group entry (id, ssh) and a readable resolv.conf (DNS).
             if [ -f "§ROOT/etc/passwd" ] && ! grep -q '^workspace:' "§ROOT/etc/passwd"; then

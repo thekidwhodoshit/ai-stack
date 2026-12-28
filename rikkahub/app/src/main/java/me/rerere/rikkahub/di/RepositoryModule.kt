@@ -61,15 +61,16 @@ val repositoryModule = module {
 
     single {
         val context: Context = get()
+        val nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir)
         WorkspaceManager(
             baseDir = File(context.filesDir, "workspaces"),
             // The chroot runner (WORKSPACE-DESIGN.md): probes root, installs the fixed wrapper
-            // and seeds /data/local/linux from the workspace's PRoot rootfs; falls back to PRoot
-            // when root is missing, the bootstrap fails or the wrapper rejects a call.
+            // and the drop-priv helper (libchroot_drop.so from nativeLibraryDir) and seeds
+            // /data/local/linux from the workspace's PRoot rootfs; falls back to PRoot when root
+            // is missing, the bootstrap fails or the wrapper rejects a call.
             shellRunner = ChrootShellRunner(
-                fallback = ProotShellRunner(
-                    nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir),
-                ),
+                fallback = ProotShellRunner(nativeLibraryDir = nativeLibraryDir),
+                nativeLibraryDir = nativeLibraryDir,
                 logInfo = { Log.i("WorkspaceChroot", it) },
                 logWarn = { Log.w("WorkspaceChroot", it) },
             ),

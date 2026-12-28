@@ -318,7 +318,12 @@ class ChrootShellRunnerTest {
         }
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.startsWith("#!/system/bin/sh\n"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-run:"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv --reuid=10408 --regid=10408"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("HELPER=" + ChrootShellRunner.DROP_HELPER_PATH))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /bin/sh -c"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /bin/sh -c \"\$SCRIPT\" < \"\$IN\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$K\" 10408 10408 /bin/sh /act.sh \$ARGS"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("drop helper missing"))
+        assertFalse(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("incomplete request"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$CHROOT_ROOT/dev/null\" c 1 3"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/.in."))
@@ -364,7 +369,8 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("echo \"reap: \$TREE\""))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/*"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec chroot \"\$CHROOT_ROOT\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /usr/bin/env -i"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /bin/sh -c \"\$SCRIPT\" < /dev/null 9>&9"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("workspace:x:10408:10408::/root:/bin/bash"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))
@@ -378,6 +384,56 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chown (CHOWN)"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod others file (FOWNER)"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot (SYS_CHROOT)"))
+    }
+
+    @Test
+    fun `bootstrap installs the drop helper from the native library dir`() {
+        val helperBytes = byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte(), 1, 2, 3)
+        val captured = File(tmp.root, "helper-captured")
+        val su = fakeSu(
+            """
+            case "${'$'}2" in
+              "id -u") echo 0 ;;
+              *chroot-drop*) cat > '${captured.absolutePath}'; echo 0 ;;
+              "sh -s") cat > /dev/null; echo "chroot-bootstrap: ok" ;;
+              *) cat > /dev/null; echo 0 ;;
+            esac
+            """.trimIndent()
+        )
+        val native = tmp.newFolder("native")
+        File(native, ChrootShellRunner.DROP_HELPER_LIB).writeBytes(helperBytes)
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = listOf(su.absolutePath),
+            nativeLibraryDir = native,
+        )
+
+        val result = runner.execute(context(useChroot = true))
+
+        assertEquals(0, result.exitCode)
+        assertTrue(captured.isFile)
+        assertTrue(captured.readBytes().contentEquals(helperBytes))
+        assertEquals(0, fallback.executeCalls)
+    }
+
+    @Test
+    fun `bootstrap fails without the drop helper and falls back to PRoot`() {
+        val hints = mutableListOf<String>()
+        val su = fakeSu("cat > /dev/null\necho 0")
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = listOf(su.absolutePath),
+            nativeLibraryDir = File(tmp.root, "no-native-libs"),
+            logWarn = { hints += it },
+        )
+
+        val result = runner.execute(context(useChroot = true))
+
+        assertEquals("fallback", result.stdout)
+        assertEquals(1, fallback.executeCalls)
+        assertTrue(hints.any { it.contains("drop helper missing") })
     }
 
     private fun fakeSu(body: String): File {
