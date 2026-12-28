@@ -1523,7 +1523,7 @@ read from the source at `main` (`0155556`); the rest is proposal.
   `:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin` and
   `:workspace:testDebugUnitTest` ran fresh, so `RootfsFingerprintTest` compiled and passed;
   `:ai:testDebugUnitTest` and `:app:testGithubDebugUnitTest` ran too. The device check
-  below is still open.
+  below passed on 669 (see the 2026-12-28 device test notes at the end of this section).
 
 **Device check (decision 5), how to run it:** pick a workspace with the chroot runner on
 (Developer mode → workspace Basic → Chroot runner). Make the PRoot rootfs change: switch
@@ -1557,3 +1557,11 @@ returns Permission denied only because the probe was created 600 root (it shows 
 `ls -la /`). A second chroot call in the same process did not re-seed again (`/` still
 12:33). The same-process no-restart path (switch off, PRoot change, switch on) is the
 remaining half of the check.
+
+**Device test 2026-12-28 on 669 — same-process half (no restart): PASSED.** With the app
+process already running 669: switch off → PRoot call wrote `/reseed-probe2.txt` (14 bytes,
+root:root, 644, 12:37) → switch on → the next chroot call re-seeded without an app restart
+(`/` mtime 12:37), `/reseed-probe2.txt` is present in the jail and `cat` as uid 10408 prints
+`prroot-probe2`; `/reseed-probe.txt` from the earlier PRoot rootfs is still there. A second
+chroot call did not re-seed again (`/` still 12:37). The re-seed automation device check is
+complete.
