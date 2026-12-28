@@ -27,6 +27,7 @@ import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.FailoverStep
 import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
+import me.rerere.rikkahub.data.ai.account.ProviderAccountManager
 import me.rerere.rikkahub.data.ai.classifyFailover
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.datastore.Settings
@@ -425,10 +426,9 @@ internal fun createSubAgentDispatchTool(
                     )
                     if (decision.step != FailoverStep.NEXT_KEY) throw e
                     if (decision.quarantineMillis > 0L) {
-                        KeyRoulette.lru(SubAgentSupport.appContext).quarantine(
-                            worker.providerSetting.id.toString(),
-                            System.currentTimeMillis() + decision.quarantineMillis,
-                        )
+                        val until = System.currentTimeMillis() + decision.quarantineMillis
+                        KeyRoulette.lru(SubAgentSupport.appContext).quarantine(worker.providerSetting.id.toString(), until)
+                        SubAgentSupport.accountManager.quarantineLastAccount(worker.providerSetting.id, until)
                     }
                     // 失败前已经输出的部分带上：换 key / fallback 模型后接着写（同聊天路径）
                     partial?.continuableReply()?.let { reply ->
@@ -771,6 +771,7 @@ private object SubAgentSupport : KoinComponent {
     val workspaceRepository: WorkspaceRepository by lazy { get() }
     val backgroundShellManager: BackgroundShellManager by lazy { get() }
     val conversationRepository: ConversationRepository by lazy { get() }
+    val accountManager: ProviderAccountManager by lazy { get() }
 
     /** The latest user message's text — the topic half of the workspace retrieval query. */
     suspend fun latestUserText(conversationId: Uuid): String? =

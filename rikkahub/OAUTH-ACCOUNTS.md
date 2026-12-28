@@ -3,6 +3,20 @@
 Work order for making an account provider entry (ChatGPT, Grok) hold several signed-in
 accounts and swap between them on a 402/429, the same way the API-key fallback does.
 
+**Built in source 2026-12-27 — the OAuth account quarantine (the 2026-12-22 decision):**
+`CodexAccount` gains `quarantinedUntil: Long?` (persisted in the entry's encrypted account
+state; old state files read as null); `CodexAccountRepository.quarantine(accountId,
+untilMillis)`; `selectCodexAccountIndex` skips quarantined accounts and, when every account
+is quarantined, takes the one whose quarantine ends first (only accounts that are otherwise
+usable — enabled, not INVALID, usage not exhausted); `CodexAccount.isAvailable` is now
+`isEligible && !isQuarantined`. `ProviderAccountManager` remembers the last ChatGPT account
+handed out per entry and exposes `quarantineLastAccount(providerId, untilMillis)`; both
+failover loops (`ChatService.runTurn`, `SubAgentTools`) call it beside
+`KeyRoulette.quarantine` on `NEXT_KEY` with the same `keyQuarantineMinutes` window. A fresh
+sign-in resets the quarantine (new `CodexAccount` row). Not surfaced in the account rows;
+Grok keeps the single-credential path. Unit test `CodexAccountSelectionTest` covers the
+selection. Not device- or build-checked yet; the next dispatched build is the check.
+
 **State (2026-12-17):** the reference was READ, not guessed. Source:
 `github.com/wuyhong715/rikkahub-agent-pure` at commit `3f34f07`. The foundation is IN and
 compiles: `data/codex/CodexAccount.kt` (models), `CodexJson.kt` (identity + usage

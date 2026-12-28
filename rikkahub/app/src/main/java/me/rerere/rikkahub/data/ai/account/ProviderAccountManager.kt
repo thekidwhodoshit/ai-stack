@@ -78,6 +78,8 @@ class ProviderAccountManager(
     )
     private val loginJobs = ConcurrentHashMap<Uuid, Job>()
     private val refreshLocks = ConcurrentHashMap<Uuid, Mutex>()
+    // 每个条目最后一次交给请求的 ChatGPT 账号 id：429 / 5xx 后隔离它，调用方不用知道是哪个
+    private val lastAccounts = ConcurrentHashMap<Uuid, String>()
 
     private val _loginStatus = MutableStateFlow<Map<Uuid, AccountLoginStatus>>(emptyMap())
     val loginStatus: StateFlow<Map<Uuid, AccountLoginStatus>> = _loginStatus.asStateFlow()
@@ -137,7 +139,9 @@ class ProviderAccountManager(
                     .firstOrNull { it.accessToken == rejectedAccessToken }
                     ?.let { repository.markInvalid(it.id) }
             }
-            return repository.acquireAccount().toCredential()
+            val account = repository.acquireAccount()
+            lastAccounts[setting.id] = account.id
+            return account.toCredential()
         }
         // 绝大多数请求的 token 都还有效，直接返回，不用切线程排队拿锁
         findAccount(setting.id)?.credential
@@ -146,6 +150,17 @@ class ProviderAccountManager(
         return appScope.async(Dispatchers.IO) {
             refreshIfNeeded(setting, rejectedAccessToken)
         }.await()
+    }
+
+    /**
+     * 把这个条目上一次交给请求的 ChatGPT 账号隔离到 [untilMillis]（语义同 KeyRoulette.quarantine：
+     * 调用方不需要知道是哪个账号）。Grok 是单凭据条目，不走账号仓库，直接忽略。
+     */
+    suspend fun quarantineLastAccount(providerId: Uuid, untilMillis: Long) {
+        val accountId = lastAccounts[providerId] ?: return
+        val provider = findAccount(providerId)
+        if (provider !is ProviderSetting.ChatGPT) return
+        accounts.forEntry(providerId.toString()).quarantine(accountId, untilMillis)
     }
 
     /**

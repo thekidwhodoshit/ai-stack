@@ -90,7 +90,10 @@ class CodexAccountRepository internal constructor(
         account
     }
 
-    /** 下一个能用的账号；轮询指针存在 state 里，所以条目之间、重启之后都接着上一个走。 */
+    /**
+     * 下一个能用的账号；轮询指针存在 state 里，所以条目之间、重启之后都接着上一个走。
+     * 隔离中的账号跳过；全都在隔离时 [selectCodexAccountIndex] 取解禁最早的那个，请求照发。
+     */
     suspend fun acquireAccount(): CodexAccount = mutex.withLock {
         if (state.accounts.isEmpty()) error("No Codex account is signed in")
         repeat(state.accounts.size) {
@@ -99,13 +102,16 @@ class CodexAccountRepository internal constructor(
                 startIndex = state.nextAccountIndex,
             ) ?: error("No available Codex account")
             val candidate = state.accounts[index]
-            if (candidate.isAvailable()) {
-                updateState(state.copy(nextAccountIndex = (index + 1) % state.accounts.size))
-                val fresh = runCatching { ensureFreshLocked(candidate) }.getOrNull()
-                if (fresh != null) return fresh
-            }
+            updateState(state.copy(nextAccountIndex = (index + 1) % state.accounts.size))
+            val fresh = runCatching { ensureFreshLocked(candidate) }.getOrNull()
+            if (fresh != null) return fresh
         }
         error("No available Codex account")
+    }
+
+    /** 把这个账号隔离到 [untilMillis]（429 / 5xx 之后按偏好里的窗口，同 KeyRoulette.quarantine）。 */
+    suspend fun quarantine(accountId: String, untilMillis: Long) = mutex.withLock {
+        replaceAccount(accountId) { it.copy(quarantinedUntil = untilMillis) }
     }
 
     suspend fun updateUsage(accountId: String, usage: CodexUsageSnapshot) = mutex.withLock {
@@ -296,5 +302,18 @@ internal fun selectCodexAccountIndex(
         val index = (startIndex + offset).mod(accounts.size)
         if (accounts[index].isAvailable(nowMillis)) return index
     }
-    return null
+    // 没有可用账号：如果只是隔离中的，取解禁最早的那个，请求照发（同 KeyRoulette.next）；
+    // 关掉 / INVALID / 用量用满的账号不拿来兜底。
+    var fallback: Int? = null
+    var fallbackUntil = Long.MAX_VALUE
+    repeat(accounts.size) { offset ->
+        val index = (startIndex + offset).mod(accounts.size)
+        val account = accounts[index]
+        val until = account.quarantinedUntil
+        if (account.isEligible(nowMillis) && until != null && until > nowMillis && until < fallbackUntil) {
+            fallback = index
+            fallbackUntil = until
+        }
+    }
+    return fallback
 }

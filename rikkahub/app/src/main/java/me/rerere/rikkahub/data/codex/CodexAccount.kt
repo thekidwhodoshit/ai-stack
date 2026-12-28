@@ -22,6 +22,8 @@ data class CodexAccount(
     val enabled: Boolean = true,
     val tokenStatus: CodexTokenStatus = CodexTokenStatus.UNKNOWN,
     val usage: CodexUsageSnapshot? = null,
+    /** 429 / 5xx 之后隔离到的时间点（epoch ms）；null = 正常。语义同 KeyRoulette 的 KeyEntry.quarantinedUntil。 */
+    val quarantinedUntil: Long? = null,
 )
 
 @Serializable
@@ -47,10 +49,20 @@ data class CodexUsageWindow(
     val resetsAt: Long? = null,
 )
 
-/** 能不能拿去发请求：开着、token 没被判死、而且没有哪个窗口真的用满了。 */
-internal fun CodexAccount.isAvailable(nowMillis: Long = System.currentTimeMillis()): Boolean {
+/** 账号本身能用：开着、token 没被判死、而且没有哪个窗口真的用满了。不看隔离。 */
+internal fun CodexAccount.isEligible(nowMillis: Long = System.currentTimeMillis()): Boolean {
     if (!enabled || tokenStatus == CodexTokenStatus.INVALID) return false
     val exhausted = listOfNotNull(usage?.primary, usage?.secondary)
         .any { it.usedPercent >= 100.0 && (it.resetsAt == null || it.resetsAt * 1000 > nowMillis) }
     return !exhausted
 }
+
+/** 429 / 5xx 之后隔离到现在还没到期。 */
+internal fun CodexAccount.isQuarantined(nowMillis: Long = System.currentTimeMillis()): Boolean {
+    val until = quarantinedUntil ?: return false
+    return until > nowMillis
+}
+
+/** 能不能拿去发请求：账号本身可用，并且不在隔离中。 */
+internal fun CodexAccount.isAvailable(nowMillis: Long = System.currentTimeMillis()): Boolean =
+    isEligible(nowMillis) && !isQuarantined(nowMillis)

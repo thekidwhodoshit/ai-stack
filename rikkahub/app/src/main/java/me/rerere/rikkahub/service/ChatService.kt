@@ -50,8 +50,9 @@ import me.rerere.rikkahub.data.ai.ConversationMetaGenerator
 import me.rerere.rikkahub.data.ai.FailoverStep
 import me.rerere.rikkahub.data.ai.MAX_KEY_FAILOVERS
 import me.rerere.rikkahub.data.ai.MemoryConsolidationScheduler
-import me.rerere.rikkahub.data.ai.classifyFailover
 import me.rerere.rikkahub.data.ai.TranslationHandler
+import me.rerere.rikkahub.data.ai.account.ProviderAccountManager
+import me.rerere.rikkahub.data.ai.classifyFailover
 import me.rerere.rikkahub.data.ai.mcp.McpManager
 import me.rerere.rikkahub.data.ai.prompts.buildCompressPrompt
 import me.rerere.rikkahub.data.ai.tools.InvalidMcpServerNamesException
@@ -135,6 +136,7 @@ class ChatService(
     private val folderRepository: FolderRepository,
     private val backgroundShellManager: BackgroundShellManager,
     private val draftStore: ChatDraftStore,
+    private val providerAccountManager: ProviderAccountManager,
 ) {
     /** 一次 agent 运行发给模型的消息，和回复要写进的节点 */
     private class ReplyTarget(val history: List<UIMessage>, val nodeId: Uuid) {
@@ -846,10 +848,10 @@ class ChatService(
                         // 请求从下一个 key 开始，窗口过后它自己回到轮转里。哪个 key 是轮转器
                         // 自己记着的最后一次 pick，这里不需要知道。
                         if (decision.quarantineMillis > 0L) {
-                            KeyRoulette.lru(context).quarantine(
-                                turn.providerSetting.id.toString(),
-                                System.currentTimeMillis() + decision.quarantineMillis,
-                            )
+                            val until = System.currentTimeMillis() + decision.quarantineMillis
+                            KeyRoulette.lru(context).quarantine(turn.providerSetting.id.toString(), until)
+                            // 账号型条目没有 key 池：隔离的是上一次取出的那个 ChatGPT 账号（Grok 忽略）
+                            providerAccountManager.quarantineLastAccount(turn.providerSetting.id, until)
                         }
                         // 失败前已经输出的部分回复带上：换 key / fallback 模型后接着写，不从头重新
                         // 生成；同一轮里再次失败时替换掉上一次带上的那条，不会越叠越多。
