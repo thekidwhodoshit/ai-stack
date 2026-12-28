@@ -1576,3 +1576,12 @@ root:root, 644, 12:37) → switch on → the next chroot call re-seeded without 
 `prroot-probe2`; `/reseed-probe.txt` from the earlier PRoot rootfs is still there. A second
 chroot call did not re-seed again (`/` still 12:37). The re-seed automation device check is
 complete.
+
+**Probe cleanup 2026-12-28 (672 on the phone):** the two probes were removed from the PRoot
+rootfs with the Chroot runner off (`rm -f /reseed-probe.txt /reseed-probe2.txt`, PRoot uid 0:
+both `removed`). With the runner back on, the next chroot call re-seeded the cleaned tree —
+Diagnostics (`WorkspaceChroot`) logged `chroot: reseed a3d9b47b-… (PRoot rootfs changed)`,
+`chroot-forget: removed /data/local/linux/ws/a3d9b47b-…` and `chroot-bootstrap: seeded
+/data/local/linux/ws/a3d9b47b-…/root from /data/user/0/dev.aistack/files/workspaces/a3d9b47b-…/linux`
+— the jail's `/` carries the post-rm PRoot mtime (14:04:55 UTC) and neither probe exists in
+the jail.
