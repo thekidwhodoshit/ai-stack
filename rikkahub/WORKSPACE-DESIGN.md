@@ -1548,3 +1548,12 @@ workspace's memo, `WorkspaceShellRunner` gains a default no-op `rootfsChanged(li
 `WorkspaceManager.rootfsChanged(root)` after replacing the rootfs, so the next chroot call
 re-runs the bootstrap fingerprint check in the same process. Source-verified only; build
 669 is the check, then the device test above runs without an app restart.
+
+**Device test 2026-12-28 on 669 (aistack workspace) — the re-seed fired on the first chroot
+call after upgrading:** the file written into the PRoot rootfs while the switch was off
+(`/reseed-probe.txt`, 13 bytes, root:root, mode 600, mtime 11:35) is present in the chroot
+rootfs and the jail's `/` has mtime 12:33 (the copy); `cat /reseed-probe.txt` as uid 10408
+returns Permission denied only because the probe was created 600 root (it shows in
+`ls -la /`). A second chroot call in the same process did not re-seed again (`/` still
+12:33). The same-process no-restart path (switch off, PRoot change, switch on) is the
+remaining half of the check.
