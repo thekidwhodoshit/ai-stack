@@ -1000,6 +1000,7 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   `:app:compileGithubDebugKotlin` ran and the unit tests pass; operator installed 672 on
   the phone 2026-12-28. The cold-start state (empty `tool_outputs` dir present right after
   a restart) is not separately probed on the device.
+
 **Root assumptions and fragility (2026-12-22, operator: "the app was never built with root in
 mind").** The chroot runner bolts root onto an app that assumes it owns its files, that its
 files carry its own SELinux label, that its process lives while it holds state, and that
