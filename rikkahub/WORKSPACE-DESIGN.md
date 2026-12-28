@@ -994,9 +994,12 @@ from the app (`bg-<taskId>`, `term-<8 hex>`) and are charset-validated by the wr
   the wipe (`dir.mkdirs()`), so the `/tool_outputs` bind source exists from app start — the
   Koin `bindMounts` mkdirs only ran when `WorkspaceManager` was first built, which is the
   race the 17:08 run lost. The wipe itself stays upstream's: spilled outputs and parked
-  sub-agent transcripts (`subagent-*.md`) are still deleted on every launch. Source-verified
-  only; the next dispatched build is the check.
-
+  sub-agent transcripts (`subagent-*.md`) are still deleted on every launch. **Verified by
+  the 672 build** (`aistack/672`, run 52304259628, commit `f6ac1d2`): assemble 11m 16s,
+  tests 3m 6s, warnings `(none)`; `:app:compileGithubReleaseKotlin` and
+  `:app:compileGithubDebugKotlin` ran and the unit tests pass; operator installed 672 on
+  the phone 2026-12-28. The cold-start state (empty `tool_outputs` dir present right after
+  a restart) is not separately probed on the device.
 **Root assumptions and fragility (2026-12-22, operator: "the app was never built with root in
 mind").** The chroot runner bolts root onto an app that assumes it owns its files, that its
 files carry its own SELinux label, that its process lives while it holds state, and that
