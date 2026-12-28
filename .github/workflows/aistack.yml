@@ -332,6 +332,8 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
+          log="$RUNNER_TEMP/assemble.log"
+          : > "$log"
           {
             chmod +x ./gradlew
             # --build-cache: the Gradle cache step restores ~/.gradle/caches, which
@@ -339,15 +341,33 @@ jobs:
             # FROM-CACHE instead of recompiling (the 446 log had 552 of 552 tasks
             # executed without it). The sha-keyed cache entry saves the new entries
             # for the next run.
-            ./gradlew --stacktrace --build-cache \
-              "-PaistackVersionCode=$VERSION_CODE" \
-              "-PaistackVersionName=$VERSION_NAME" \
-              :app:assembleGithubRelease
-          } > "$RUNNER_TEMP/assemble.log" 2>&1
-          status=$?
+            attempt=0
+            while true; do
+              if ./gradlew --stacktrace --build-cache \
+                "-PaistackVersionCode=$VERSION_CODE" \
+                "-PaistackVersionName=$VERSION_NAME" \
+                :app:assembleGithubRelease; then
+                status=0
+              else
+                status=$?
+              fi
+              if [ "$status" -eq 0 ]; then break; fi
+              # Maven Central rate-limits the shared GitHub runner IPs with HTTP 429
+              # and Gradle treats the failed probe as a fatal dependency-resolution
+              # error (the 672 tests step died on the Kotlin compose plugin marker jar
+              # HEAD). It is transient: retry the same command, twice at most.
+              if [ "$attempt" -lt 2 ] && grep -q 'Received status code 429 from server' "$log"; then
+                attempt=$((attempt + 1))
+                echo "Maven Central answered 429; retrying the Gradle run ($attempt/2)"
+                sleep 30
+                continue
+              fi
+              break
+            done
+          } >> "$log" 2>&1
           # A Gradle build log is megabytes; the error is in the tail, and the
           # full log stays in the run.
-          tail -n 200 "$RUNNER_TEMP/assemble.log"
+          tail -n 200 "$log"
           exit $status
 
       # JVM JUnit tests for the workspace, ai and app modules: workspace (runner,
@@ -369,16 +389,35 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
         run: |
+          log="$RUNNER_TEMP/tests.log"
+          : > "$log"
           {
-            ./gradlew --stacktrace --build-cache \
-              "-PaistackVersionCode=$VERSION_CODE" \
-              "-PaistackVersionName=$VERSION_NAME" \
-              :workspace:testDebugUnitTest \
-              :ai:testDebugUnitTest \
-              :app:testGithubDebugUnitTest
-          } > "$RUNNER_TEMP/tests.log" 2>&1
-          status=$?
-          tail -n 200 "$RUNNER_TEMP/tests.log"
+            attempt=0
+            while true; do
+              if ./gradlew --stacktrace --build-cache \
+                "-PaistackVersionCode=$VERSION_CODE" \
+                "-PaistackVersionName=$VERSION_NAME" \
+                :workspace:testDebugUnitTest \
+                :ai:testDebugUnitTest \
+                :app:testGithubDebugUnitTest; then
+                status=0
+              else
+                status=$?
+              fi
+              if [ "$status" -eq 0 ]; then break; fi
+              # Same Maven Central 429 retry as the assemble step: this is a second
+              # Gradle invocation with its own configuration, so it resolves the
+              # plugin markers again and can be rate-limited on its own.
+              if [ "$attempt" -lt 2 ] && grep -q 'Received status code 429 from server' "$log"; then
+                attempt=$((attempt + 1))
+                echo "Maven Central answered 429; retrying the Gradle run ($attempt/2)"
+                sleep 30
+                continue
+              fi
+              break
+            done
+          } >> "$log" 2>&1
+          tail -n 200 "$log"
           exit $status
 
       # The published log keeps only the last 400 lines of the build, which is
