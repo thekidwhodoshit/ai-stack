@@ -864,7 +864,10 @@ class ChrootShellRunner(
             HELPER=/data/local/linux/chroot-drop
             WDIR=§{FILES%/files}
             TMPDIR="§WDIR/tmp"
-            mkdir -p "§TMPDIR" 2>/dev/null && chmod 1777 "§TMPDIR" 2>/dev/null
+            mkdir -p "§TMPDIR" 2>/dev/null
+            # tmp is the app's dir (10408-owned); chown it first so the chmod needs no FOWNER
+            # (the KernelSU profile keeps no CAP_FOWNER; the jail's 1777 tmp is root-owned).
+            chown 0:0 "§TMPDIR" 2>/dev/null && chmod 1777 "§TMPDIR" 2>/dev/null
 
             case "§CWD" in
               /*|*..*|*"'") die "cwd rejected" ;;
@@ -1298,7 +1301,8 @@ class ChrootShellRunner(
               ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
-            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v4
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v5
+
             # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
             # "Root configuration the app cannot see"): each one tried in a scratch dir, one line
             # per failure naming the capability, so a broken profile is a one-line diagnosis
@@ -1330,9 +1334,10 @@ class ChrootShellRunner(
               fi
               if ! chown 10408:10408 "§SC/src/f" 2>/dev/null; then
                 check_fail "chown (CHOWN)" "chown 10408:10408"
-              elif ! chmod 644 "§SC/src/f" 2>/dev/null; then
-                check_fail "chmod others file (FOWNER)" "chmod on 10408-owned file"
               fi
+              # The FOWNER probe (chmod on a 10408-owned file) went away with CAP_FOWNER:
+              # the profile keeps no CAP_FOWNER, the seed chowns before it chmods and the
+              # tmp dir is chowned 0:0 first.
               if ! chroot / /system/bin/sh -c : >/dev/null 2>&1; then
                 check_fail "chroot (SYS_CHROOT)" "chroot / /system/bin/sh -c :"
               fi
@@ -1373,9 +1378,11 @@ class ChrootShellRunner(
               fi
             done
             mkdir -p "§ROOT/workspace" "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
+            # chown BEFORE the chmods: cp -a kept the app's 10408 ownership, and the profile
+            # keeps no CAP_FOWNER (root can chmod only what it owns).
+            chown -R 0:0 "§ROOT" || exit 1
             find "§ROOT" -type d -exec chmod 755 {} + || exit 1
             chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
-            chown -R 0:0 "§ROOT" || exit 1
             # The system tree stays root-owned so the agent cannot plant setuid files or swap
             # what the jail executes; the home dir stays the agent's like PRoot's /root.
             if [ -d "§ROOT/root" ]; then chown -R 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi

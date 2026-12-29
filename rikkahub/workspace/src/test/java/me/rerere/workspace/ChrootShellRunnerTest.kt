@@ -385,10 +385,12 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mkdir -p \"\$ROOT/workspace\" \"\$ROOT/tmp\" \"\$ROOT/var/tmp\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains(".seeded.v4"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains(".seeded.v5"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chcon -Rh u:object_r:system_file:s0 \"\$ROOT\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chcon -Rh u:object_r:app_data_file:s0 \"\$ROOT/root\""))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chcon u:object_r:random_device:s0 \"\$CHROOT_ROOT/dev/urandom\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chown 0:0 \"\$TMPDIR\" 2>/dev/null && chmod 1777 \"\$TMPDIR\""))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chown -R 0:0 \"\$ROOT\" || exit 1\nfind \"\$ROOT\" -type d -exec chmod 755"))
 
 
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-check: FAILED:"))
@@ -397,7 +399,6 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("tmpfs mount (SYS_ADMIN)"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mknod (MKNOD)"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chown (CHOWN)"))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod others file (FOWNER)"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot (SYS_CHROOT)"))
     }
 

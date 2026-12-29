@@ -1814,3 +1814,30 @@ from PRoot — the label mix is gone for post-683 files) and PRoot wrote
 `jail-test2.txt`. Test files removed from /workspace and /root afterwards. The ksu-era
 symlinks `rikkahub/.claude/skills` / `rikkahub/web-ui/AGENTS.md` are still reported modified
 by `git status` in PRoot (created before the transition; recreate in-chroot to fix).
+
+**KernelSU profile trimmed to 7 caps — SETPCAP and FOWNER dropped (next build 687).** The
+AIStack template on the phone goes from nine caps to
+`DAC_OVERRIDE, CHOWN, SETUID, SETGID, SYS_CHROOT, SYS_ADMIN, MKNOD` (re-apply the template
+to `dev.aistack`; the profile is device-side, not in the repo). What changed in source:
+- *SETPCAP*: only the helper's `PR_CAPBSET_DROP` loop used it. `chroot-drop` now treats
+  `EPERM` there as best effort (after `setresuid` the kernel clears
+  permitted/effective/ambient and `no_new_privs` is set, so the bounding set cannot gain
+  anything on execve).
+- *FOWNER*: the seed's `cp -a` keeps the app's 10408 ownership, so the directory chmods
+  used to run before `chown -R 0:0`; the seed now chowns `$ROOT` first and chmods after
+  (root without FOWNER can chmod only what it owns). The wrapper's `chmod 1777 "$TMPDIR"`
+  (the app's dir) is now `chown 0:0 "$TMPDIR" && chmod 1777 "$TMPDIR"`. The self-check's
+  `chmod others file (FOWNER)` probe is removed; its other probes (DAC_OVERRIDE, Global
+  namespace, SYS_ADMIN bind + tmpfs, MKNOD, CHOWN, SYS_CHROOT) stay.
+- Marker `.seeded.v4` → `.seeded.v5` (one re-seed applies the reordered seed).
+- What the remaining caps still back: SYS_ADMIN (mounts/umount), SYS_CHROOT (helper,
+  kill/reap chroot), MKNOD (`/dev` nodes), CHOWN (seed/session chowns), SETUID/SETGID
+  (helper drop), DAC_OVERRIDE (reading the app-owned PRoot rootfs, `$TMPDIR`/binds under
+  app-owned dirs). SETUID/SETGID failures would surface as `chroot-run: drop helper:
+  setgroups/setresgid/setresuid: Operation not permitted`.
+- Device check: change the template to the 7 caps and re-apply it to dev.aistack, then a
+  chroot call from a fresh app process: expect `chroot-bootstrap: seeded …` (v5 re-seed)
+  and the normal `id` = uid 10408; no `chroot-check: … failed` line. Then a background
+  command + kill and the terminal tab as before. If a removed cap is still needed the
+  log names it (`chroot-check: chmod others file` no longer exists; look for `chown
+  (CHOWN)`, or a helper failure).

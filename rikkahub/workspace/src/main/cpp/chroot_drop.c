@@ -100,11 +100,16 @@ int main(int argc, char **argv) {
     if (chroot(root) != 0) return fail("chroot");
     if (chdir("/") != 0) return fail("chdir");
 
-    // Bounding set first (needs CAP_SETPCAP); capabilities above the kernel's last cap
-    // report EINVAL.
+    // Bounding set first (needs CAP_SETPCAP). Best effort: the profile no longer grants
+    // CAP_SETPCAP, and with setresuid below clearing permitted/effective/ambient and
+    // no_new_privs set the bounding set cannot gain anything on execve. Capabilities above
+    // the kernel's last cap report EINVAL.
     for (int cap = 0; cap <= 63; cap++) {
-        if (prctl(PR_CAPBSET_DROP, cap, 0, 0, 0) != 0 && errno != EINVAL) return fail("PR_CAPBSET_DROP");
+        if (prctl(PR_CAPBSET_DROP, cap, 0, 0, 0) != 0 && errno != EINVAL && errno != EPERM) {
+            return fail("PR_CAPBSET_DROP");
+        }
     }
+
     if (prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) != 0 && errno != EINVAL) {
         return fail("PR_CAP_AMBIENT");
     }
