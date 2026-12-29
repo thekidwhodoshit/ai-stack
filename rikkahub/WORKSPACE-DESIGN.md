@@ -1750,3 +1750,29 @@ request and the new script assertions, and the APK assert passed. Device check n
 the untrusted_app transition section above): first chroot call should log
 `chroot-bootstrap: seeded …` (the `.seeded.v3` marker re-seeds once) and the jail should
 show `cat /.attr/current` = the app's context.
+
+**681 device run: the seed finished, the wrapper died on `/dev/urandom`; relabel speeds up
+(683).** From the Diagnostics (tag `WorkspaceChroot`) of the first 681 chroot call:
+07:36:43 `chroot: root available (/system/bin/su)` → 07:45:03 `chroot-bootstrap: seeded …`
+→ 07:45:04 `chroot: wrapper rejected the call (chcon: '…/root/dev/urandom' to
+u:object_r:urandom_device:s0: Invalid argument chroot-run: chcon urandom failed); falling
+back to PRoot` — the command ran on PRoot (`WORKSPACE_MODE=proot`, uid 0). `su -c ls -lZ`
+afterwards: the tree is `system_file`, `usr/bin/dash` `system_file`, `/root` and
+`/root/root` (empty) `app_data_file`, `/data/local/linux/ws/<root>/.seeded.v3` present,
+`chroot-drop` 8288 bytes / `chroot-run.sh` 20117 bytes (681 texts). So the relabel and the
+marker bump work; three fixes for 683:
+- *Node labels from the phone, not from AOSP names.* `su -c 'ls -lZ /dev/null /dev/zero
+  /dev/full /dev/random /dev/urandom /dev/tty'`: `null_device`, `zero_device`,
+  `random_device`, `random_device` (urandom — this policy has no `urandom_device`, chcon to
+  it is EINVAL), `device` (full), `owntty_device` (tty). The wrapper now chcons urandom
+  `random_device`, full `device` (best effort), tty `owntty_device` (best effort).
+- *Seed relabel in one process.* `find … -exec chcon … {} +` on toybox forks one chcon per
+  file — 16k files took ~500 s (the 07:36:43 → 07:45:03 gap; the PRoot rootfs walk itself
+  is 16,082 entries). The seed now runs `chcon -Rh u:object_r:system_file:s0 "$ROOT"` and
+  `chcon -Rh u:object_r:app_data_file:s0 "$ROOT/root"` (toybox chcon `-R` recurses
+  in-process, `-h` uses lsetfilecon and never follows symlinks). The marker bumps to
+  `.seeded.v4` so the new seed (with the fast chcon pass) runs once
+  even where 681 already seeded the tree.
+- Note for the next check: if the seed step is still slow, the log line between `root
+  available` and `seeded` tells whether it was the seed or something else (the fingerprint
+  walk was measured at 1.3 s under PRoot).

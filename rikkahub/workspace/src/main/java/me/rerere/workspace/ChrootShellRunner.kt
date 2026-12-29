@@ -1168,14 +1168,16 @@ class ChrootShellRunner(
             mknod "§CHROOT_ROOT/dev/tty" c 5 0 2>/dev/null && chmod 666 "§CHROOT_ROOT/dev/tty" || echo "chroot-run: mknod tty failed" >&2
             mkdir -p "§CHROOT_ROOT/dev/shm" && chmod 1777 "§CHROOT_ROOT/dev/shm" || die "dev shm failed"
             # The tmpfs nodes are tmpfs-typed by default; untrusted_app has no tmpfs:chr_file
-            # access but rw to the device types domain.te grants every domain. tty becomes
-            # owntty_device (the pty the shell is attached to), /dev/shm app_data_file so the
-            # jail can still create files there.
+            # access but rw to the device types domain.te grants every domain. The labels are
+            # the phone's own /dev labels (ls -Z /dev): urandom is random_device (this policy
+            # has no urandom_device - chcon to it returns EINVAL), full is the generic device
+            # type, tty is owntty_device (the pty the shell is attached to). /dev/shm becomes
+            # app_data_file so the jail can still create files there.
             chcon u:object_r:null_device:s0 "§CHROOT_ROOT/dev/null" || die "chcon null failed"
             chcon u:object_r:zero_device:s0 "§CHROOT_ROOT/dev/zero" || die "chcon zero failed"
-            chcon u:object_r:full_device:s0 "§CHROOT_ROOT/dev/full" 2>/dev/null
+            chcon u:object_r:device:s0 "§CHROOT_ROOT/dev/full" 2>/dev/null
             chcon u:object_r:random_device:s0 "§CHROOT_ROOT/dev/random" || die "chcon random failed"
-            chcon u:object_r:urandom_device:s0 "§CHROOT_ROOT/dev/urandom" || die "chcon urandom failed"
+            chcon u:object_r:random_device:s0 "§CHROOT_ROOT/dev/urandom" || die "chcon urandom failed"
             chcon u:object_r:owntty_device:s0 "§CHROOT_ROOT/dev/tty" 2>/dev/null
             chcon u:object_r:app_data_file:s0 "§CHROOT_ROOT/dev/shm" || die "chcon shm failed"
 
@@ -1296,7 +1298,7 @@ class ChrootShellRunner(
               ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
-            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v3
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v4
             # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
             # "Root configuration the app cannot see"): each one tried in a scratch dir, one line
             # per failure naming the capability, so a broken profile is a one-line diagnosis
@@ -1391,14 +1393,14 @@ class ChrootShellRunner(
             # system_file:file { execute read open getattr map }; app.te x_file_perms adds
             # execute_no_trans) and never write it (neverallow appdomain system_file_type).
             # The jail home stays the agent's: app_data_file, 10408-owned.
-            find "§ROOT" -type d -exec chcon u:object_r:system_file:s0 {} + || { echo "chroot-bootstrap: chcon dirs failed" >&2; exit 1; }
-            find "§ROOT" -type f -exec chcon u:object_r:system_file:s0 {} + || { echo "chroot-bootstrap: chcon files failed" >&2; exit 1; }
-            find "§ROOT" -type l -exec chcon -h u:object_r:system_file:s0 {} + || { echo "chroot-bootstrap: chcon symlinks failed" >&2; exit 1; }
+            # chcon -R -h is one process over the whole tree (toybox find -exec chcon ... {} +
+            # forks one chcon per file: 16k files took ~500 s on the first 681 call) and -h
+            # never follows symlinks.
+            chcon -Rh u:object_r:system_file:s0 "§ROOT" || { echo "chroot-bootstrap: chcon tree failed" >&2; exit 1; }
             if [ -d "§ROOT/root" ]; then
-              find "§ROOT/root" -type d -exec chcon u:object_r:app_data_file:s0 {} + || { echo "chroot-bootstrap: chcon home dirs failed" >&2; exit 1; }
-              find "§ROOT/root" -type f -exec chcon u:object_r:app_data_file:s0 {} + || { echo "chroot-bootstrap: chcon home files failed" >&2; exit 1; }
-              find "§ROOT/root" -type l -exec chcon -h u:object_r:app_data_file:s0 {} + || { echo "chroot-bootstrap: chcon home symlinks failed" >&2; exit 1; }
+              chcon -Rh u:object_r:app_data_file:s0 "§ROOT/root" || { echo "chroot-bootstrap: chcon home failed" >&2; exit 1; }
             fi
+
             chmod 700 /data/local/linux
             echo ok > "§MARKER" || exit 1
 

@@ -385,10 +385,11 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mkdir -p \"\$ROOT/workspace\" \"\$ROOT/tmp\" \"\$ROOT/var/tmp\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains(".seeded.v3"))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("find \"\$ROOT\" -type f -exec chcon u:object_r:system_file:s0 {} +"))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("find \"\$ROOT\" -type l -exec chcon -h u:object_r:system_file:s0 {} +"))
-        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("find \"\$ROOT/root\" -type f -exec chcon u:object_r:app_data_file:s0 {} +"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains(".seeded.v4"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chcon -Rh u:object_r:system_file:s0 \"\$ROOT\""))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chcon -Rh u:object_r:app_data_file:s0 \"\$ROOT/root\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chcon u:object_r:random_device:s0 \"\$CHROOT_ROOT/dev/urandom\""))
+
 
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-check: FAILED:"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mount namespace (Global)"))
