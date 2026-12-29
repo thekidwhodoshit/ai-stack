@@ -1968,3 +1968,9 @@ blocklist and rlimits added (next build).** From the Gemini review, defense-in-d
   check is a chroot call (`id`, `rg --version`, a write) plus trying a blocked syscall —
   e.g. `python3` is not in this rootfs, use `unshare -m true` (expect EPERM) or `mount`
   (EPERM) inside the jail.
+
+**695 build (run 52512871275, commit `be5411d`, green): assemble 6m 39s, tests 1m 55s,
+warnings (none), release `aistack/695` published.** The NDK compiled the seccomp/rlimits
+helper for every ABI (the application register in the log is clean). Device check next:
+chroot call (`id`, `rg --version`, a write) plus `unshare -m true` and `mount` inside the
+jail expecting EPERM.
