@@ -1742,3 +1742,11 @@ alone breaks the jail.
   Diagnostics: no `wrapper rejected the call (chroot-run: drop helper: …)` and no
   `attr bind failed`. If the seed's chcon is denied the log names the failing chcon line
   (`chroot-bootstrap: chcon … failed`) and the workspace falls back to PRoot.
+
+**681 build (run 52415605431, commit `511a010`, green): assemble 7m 28s, tests 1m 47s,
+warnings (none), release `aistack/681` published.** The NDK compiled the changed helper
+(`<context|->` argument), `:workspace:testDebugUnitTest` ran and passed with the 8-field
+request and the new script assertions, and the APK assert passed. Device check next (see
+the untrusted_app transition section above): first chroot call should log
+`chroot-bootstrap: seeded …` (the `.seeded.v3` marker re-seeds once) and the jail should
+show `cat /.attr/current` = the app's context.
