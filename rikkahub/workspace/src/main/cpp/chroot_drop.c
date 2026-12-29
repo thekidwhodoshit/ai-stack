@@ -15,12 +15,17 @@
 // hardening queue item 2): the same drop to the jailed uid, then the helper itself walks
 // /proc and signals the pid tree - no seeded-tree /bin/sh runs in the ksu domain.
 //
+// And it gives one wrapper call its own mount namespace (--mountns <program>, hardening queue
+// item 3): unshare(CLONE_NEWNS) and make every mount private, then exec the wrapper again in
+// it - the wrapper's binds live in that namespace only and vanish with the call.
+//
 // Errors print with the wrapper's "chroot-run:" prefix and exit 125, so the app treats a
 // failed helper like any wrapper rejection (PRoot fallback, logged in WorkspaceChroot).
 //
 // Usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]
 //        chroot-drop <root> <uid> <gid> - --kill <pid> [pid...]
 //        chroot-drop <root> <uid> <gid> - --reap
+//        chroot-drop --mountns /data/local/linux/<program> [args...]
 
 #include <dirent.h>
 #include <errno.h>
@@ -36,6 +41,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/capability.h>
+#include <sys/mount.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
@@ -51,6 +57,11 @@
 #endif
 #ifndef PR_CAP_AMBIENT_CLEAR_ALL
 #define PR_CAP_AMBIENT_CLEAR_ALL 4
+#endif
+// CLONE_NEWNS comes from <sched.h> only with _GNU_SOURCE; the --mountns mode calls unshare
+// through syscall(2) (the NDK headers do not declare unshare() without it either).
+#ifndef CLONE_NEWNS
+#define CLONE_NEWNS 0x00020000
 #endif
 
 #define HELPER_EXIT 125
@@ -476,9 +487,34 @@ static int run_reap(void) {
 }
 
 int main(int argc, char **argv) {
+    // --mountns <program>: one wrapper call in its own private mount namespace (hardening
+    // queue item 3). The wrapper is started by su in the global mount namespace (the
+    // KernelSU profile) so the app data and the bind sources are visible. This unshares a
+    // copy of that mount tree, makes every mount in it private (nothing the call mounts can
+    // propagate back to the global namespace) and execs the program in it - same pid, same
+    // fds, still root with the profile caps; no seccomp and no drop, the wrapper drops when
+    // it runs the jail. The namespace ends with the last process of the call, so a wrapper
+    // killed mid-call leaves no mounts behind. AISTACK_MOUNTNS=1 marks the second pass (the
+    // wrapper re-execs itself through here once).
+    if (argc >= 2 && strcmp(argv[1], "--mountns") == 0) {
+        if (argc < 3 || strncmp(argv[2], "/data/local/linux/", 18) != 0 || strstr(argv[2], "..") != NULL) {
+            fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop --mountns /data/local/linux/<program> [args...]\n");
+            return HELPER_EXIT;
+        }
+        if (syscall(__NR_unshare, CLONE_NEWNS) != 0) return fail("unshare");
+        if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) != 0) return fail("mount make-rprivate");
+        static char *const ns_env[] = {
+            "PATH=/system/bin",
+            "AISTACK_MOUNTNS=1",
+            NULL,
+        };
+        execve(argv[2], &argv[2], ns_env);
+        return fail("execve");
+    }
     if (argc < 6) {
         fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]\n"
-                        "      or: chroot-drop <root> <uid> <gid> - --kill <pid> [pid...] | --reap\n");
+                        "      or: chroot-drop <root> <uid> <gid> - --kill <pid> [pid...] | --reap\n"
+                        "      or: chroot-drop --mountns /data/local/linux/<program> [args...]\n");
         return HELPER_EXIT;
     }
     const char *root = argv[1];

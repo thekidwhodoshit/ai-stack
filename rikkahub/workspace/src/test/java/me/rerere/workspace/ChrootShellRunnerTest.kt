@@ -327,6 +327,12 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$ROOT\" 10408 10408 \"-\" --kill \$CMD"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$ROOT\" 10408 10408 \"-\" --reap"))
         assertFalse(ChrootShellRunner.WRAPPER_SCRIPT.contains("/act.sh"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec /data/local/linux/chroot-drop --mountns \"\$0\" \"\$@\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("[ -z \"\$AISTACK_MOUNTNS\" ]"))
+        assertTrue(
+            ChrootShellRunner.WRAPPER_SCRIPT.indexOf("--mountns") <
+                ChrootShellRunner.WRAPPER_SCRIPT.indexOf("mount --bind")
+        )
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("drop helper missing"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("context rejected"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mount --bind \"/proc/\$\$/attr\" \"\$CHROOT_ROOT/.attr\""))

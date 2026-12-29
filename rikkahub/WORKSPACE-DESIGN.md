@@ -2152,3 +2152,46 @@ fails (exit 1, `Is a directory`) and every bootstrap attempt is a FAILED outcome
   bootstrap failure — `su -c /data/local/linux/chroot-run.sh` returns 126 raw (`can't
   execute: Is a directory`) with no PRoot fallback, and the memo stays; the calls only
   re-enter the bootstrap after a restart (or another path that drops the memo).
+**Hardening queue item 3 — one private mount namespace per wrapper call (next build).** The
+wrapper ran in the global mount namespace (the KernelSU profile's "Mount namespace: Global"
+is what makes the app data and the bind sources visible), so every bind it made (`/workspace`,
+`/tmp`, the extra mounts, the tmpfs `/dev`, the `/.attr` bind, the session roots) existed in
+the global namespace until the EXIT trap ran or the stale-session sweep removed them — a
+wrapper killed mid-call (SIGKILL, process death) left them behind, and any process could
+see them.
+- `chroot-drop --mountns /data/local/linux/<program> [args...]`: new helper mode. Validates
+  the path prefix, `syscall(__NR_unshare, CLONE_NEWNS)` (the NDK headers declare `unshare`
+  and `CLONE_NEWNS` only with _GNU_SOURCE, so the syscall is called directly and the
+  constant is defined in the file), then `mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL)`
+  so nothing mounted under it propagates back to the global namespace, then
+  `execve(argv[2], &argv[2], {"PATH=/system/bin", "AISTACK_MOUNTNS=1"})`. No seccomp, no
+  drop, no chroot: the process stays uid 0 with the profile caps (a uid-0 exec keeps
+  permitted/effective = bounding set = the 7 caps) and the wrapper execs the helper again
+  for the real call. Errors print `chroot-run: drop helper: unshare: …` /
+  `mount make-rprivate: …` and exit 125 → the app's wrapper-rejection path → PRoot fallback.
+- The wrapper's first action (after PATH / die / dec, before the tty handling):
+  `[ -x /data/local/linux/chroot-drop ] || die "drop helper missing"`, then, unless
+  `AISTACK_MOUNTNS` is set, `exec /data/local/linux/chroot-drop --mountns "$0" "$@"`. Same
+  pid, same fds: the request line on stdin, the tty (term mode) and the pid the `.attr` bind
+  uses (`/proc/$$/attr`) are unchanged; `exec` replaces the script so the exit status is
+  still the call's. The marker comes from the helper's fixed env, not the caller.
+- Consequences: the wrapper's mounts are private to the call and vanish when the last
+  process of the call tree exits — a killed wrapper leaves no mounts. The new namespace is a
+  copy of the global tree, so the app data binds work; `/proc` is the same procfs (the
+  native kill/reap modes walk it in their own namespace). The stale-session sweep and
+  `purge_session` now read the call's own `/proc/mounts` — no leftover mounts from dead
+  calls, a dead session's dir is plain files by then. Upgrade caveat: a stale
+  global-namespace mount left by a pre-703 crash is no longer visible to the sweep; `su -M
+  -c 'grep /data/local/linux /proc/mounts'` should show nothing, umount any old leftovers by
+  hand.
+- Tests: the wrapper-literal assertions check the re-exec line, `[ -z "$AISTACK_MOUNTNS" ]`
+  and that `--mountns` comes before the first `mount --bind`; the wrapper passes `sh -n` and
+  `bash -n`; a tcc host syntax check of the helper is clean (only the long-standing
+  `setresgid`/`setresuid` warnings of that check).
+- Source-verified only: the NDK compiles the helper in the next build. Device check: a
+  foreground chroot call still comes up `WORKSPACE_MODE=chroot`, uid 10408 (a PRoot fallback
+  with `wrapper rejected the call (… drop helper: unshare: …)` would mean the ksu domain or
+  the profile caps refuse unshare(CLONE_NEWNS) and the item needs reworking); a background
+  sleep + kill works; from Termux `su -M -c 'grep /data/local/linux /proc/mounts'` shows
+  nothing while a chroot call or a background session is running (the mounts are private to
+  the call); the terminal tab works; reap still works.

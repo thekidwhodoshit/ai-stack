@@ -828,7 +828,10 @@ class ChrootShellRunner(
          * workspace files dir at `<rootfs>/workspace` (and the workspace temp dir at `/tmp`,
          * the extra bind mounts, a tmpfs `/dev` with mknod'ed nodes, `/dev/tty` and `/dev/shm`)
          * and runs the command in the jail as 10408:10408 through the drop-priv helper (the
-         * helper chroots, drops and execs; the seeded rootfs never runs as root).
+         * helper chroots, drops and execs; the seeded rootfs never runs as root). Every
+         * invocation first re-execs itself through the helper's `--mountns` mode (its own
+         * private mount namespace; hardening queue item 3), so the binds exist only in that
+         * call's namespace and vanish with its last process.
          *
          * MODE=exec on the shared rootfs (foreground calls): the wrapper unmounts everything in
          * its EXIT trap and exits with the command's status. MODE=exec with a SESSION (background
@@ -851,6 +854,8 @@ class ChrootShellRunner(
             # under sessions/<id>).
             # On a tty (the terminal) the wrapper silences the echo, prints the handshake marker
             # and only then reads the line, so typing cannot be read as the request.
+            # Every invocation re-execs itself through the helper's --mountns mode first (a
+            # private mount namespace per call, hardening queue item 3).
             PATH=/system/bin
             TAB=§(printf '\t')
             NL='
@@ -858,6 +863,17 @@ class ChrootShellRunner(
 
             die() { echo "chroot-run: §*" >&2; exit 125; }
             dec() { [ "§1" = "-" ] && return 0; printf '%s' "§1" | base64 -d; }
+
+            # One call, one private mount namespace (hardening queue item 3): the drop helper
+            # unshares a copy of the global mount tree, makes every mount in it private and
+            # execs this script again in it (same pid, same fds) - every mount made below is
+            # private to this call and vanishes when its last process exits, so a wrapper
+            # killed mid-call leaves nothing in the global namespace. AISTACK_MOUNTNS=1 comes
+            # from the helper's fixed env and marks the second pass.
+            [ -x /data/local/linux/chroot-drop ] || die "drop helper missing"
+            if [ -z "§AISTACK_MOUNTNS" ]; then
+              exec /data/local/linux/chroot-drop --mountns "§0" "§@"
+            fi
 
             command -v base64 >/dev/null 2>&1 || die "base64 missing"
 
