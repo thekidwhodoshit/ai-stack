@@ -2101,3 +2101,33 @@ terminal tab once, and a reap at app start after a force-stop with a jailed slee
   8 GiB, NOFILE 4096); the untrusted_app_27 fallback stays declined; hardening queue items
   3+ (private mount namespace, session lock outside the jail, /.attr detach, the
   defense-in-depth list) and the bootstrap back-off (unit-tested only) remain as noted.
+**700 probe, second pass — the seccomp blocklist and the rlimits, exercised from the jail
+(2026-12-29, app shell tool).** Nothing here needed a toolchain: the rootfs's perl 5.40 has
+`syscall(NR, args...)`, and bash's `ulimit` reads the limits with getrlimit directly
+(`prlimit` cannot: it reads `/proc/<pid>/limits` and the jail has no `/proc`).
+- *seccomp*: a raw-syscall sweep with the arm64 numbers (from linux-libc-dev's
+  `asm-generic/unistd.h`) returned `-1 EPERM` for every entry of the 695 blocklist —
+  io_uring_setup/enter/register (425/426/427), bpf 280, userfaultfd 282, perf_event_open
+  241, ptrace 117, process_vm_readv/writev 270/271, kcmp 272, keyctl 219, add_key 217,
+  request_key 218, personality 92, unshare 97, setns 268, open_tree 428, move_mount 429,
+  fsopen 430, fsconfig 431, fsmount 432, fspick 433, name_to_handle_at 264,
+  open_by_handle_at 265, setuid 146, setreuid 145, setresuid 147, setgid 144, setregid
+  143, setresgid 149, setgroups 159, capset 91, syslog 116, chroot 51, mount 40, umount2
+  39, pivot_root 41, init_module 105, finit_module 273, delete_module 106, kexec_load
+  104, kexec_file_load 294, reboot 142, swapon 224, swapoff 225, and socket() with
+  AF_ALG 38, AF_VSOCK 40, AF_PACKET 17. Control: `socket(AF_INET, SOCK_STREAM, 0)` → fd 3.
+  Some of those would be EPERM anyway (mount, chroot, reboot, syslog, capset, setgroups,
+  kill a foreign pid); the clean proofs of the *filter* are the calls that succeed or fail
+  with something other than EPERM for an unprivileged uid: unshare(0) (no-op), personality
+  (query), setuid/setresuid/setgid/setresgid(10408) (no-op), ptrace(PTRACE_TRACEME),
+  process_vm_readv on self (EINVAL), name_to_handle_at, socket(AF_ALG) — all EPERM here.
+  (Android's zygote seccomp may also block some of the list; the filter's own effect is
+  established by the clean proofs and by the filter living in the helper.)
+- *rlimits* (`ulimit -a` in the jail): core 0, memlock 0, file size 8388608 (1 KiB blocks =
+  8 GiB), open files 4096, max user processes 23763, cpu unlimited — exactly the 695
+  values. `ulimit -n 8192` → `cannot modify limit: Operation not permitted` (hard = 4096).
+- *NOFILE exercised:* a bash `exec {fd}</dev/null` loop fails at fd #4087 (4086 opened
+  + the shell's own) with EMFILE.
+- *FSIZE exercised:* `dd if=/dev/zero of=/tmp/fsize_probe.bin bs=1M count=9000` wrote
+  exactly 8589934592 bytes and died with `File size limit exceeded` (SIGXFSZ); the file was
+  removed (df back to 86G used of 223G).
