@@ -2228,3 +2228,43 @@ background session is running.
   10408 and `/tmp/rikkahub` is gone (temp dir cleanup at app start).
 - (Unrelated: another workspace's `ws/c28ef11b-…/sessions/` had a live `bg-b7e7ecda`
   session during the check.)
+**Hardening queue item 4 — the session lock stays outside the jail; `/.attr` detached after
+the transition (next build).**
+- *Session lock keeper.* The session's lock fd (9) was inherited by the jailed shell (`exec …
+  9>&9`), so the shell — or anything it ran — could release its own session's lock
+  (`flock(9, LOCK_UN)`) and make a live session look dead to the sweep, which would then
+  purge the dir under it. Now the wrapper forks: the child closes fd 9 (`exec 9>&-`), binds
+  its own `/proc/<pid>/attr`, execs the helper and so is the jailed shell — its pid (the
+  app's pid file, the kill tree), the pty for `term` and the exit status are the child's;
+  the parent stays outside the jail as the keeper, holds fd 9 (the flock is on that open
+  file description, so the child closing its copy does not release it), waits for the child
+  (`wait $!`), exits with its status and its EXIT trap purges the session dir. The pid in
+  `sessions/<id>/pid` is the keeper's now (it was only for debugging). The lock is released
+  only when the keeper exits, i.e. after the jailed shell has exited or the keeper dies.
+- *Child's own `/proc/<pid>/attr`.* `$$` stays the keeper's pid in a subshell, so the
+  session child takes its pid from mksh's `$BASHPID` (pid of the shell or subshell; checked
+  in mksh R59: sub=3457 vs main=3456); on a shell without it, the shell's own `read` of
+  `/proc/self/stat`; an empty value is `die "attr pid failed"`. The foreground path is
+  unchanged (its child `sh` already binds `/proc/$$/attr` itself; the wrapper-level bind
+  that only served the session/term path is gone).
+- *`/.attr` detach.* In the helper, when a context is given, a guard is forked right after
+  the chroot, before the drop (still root with the profile caps): it blocks on a pipe; the
+  parent writes one byte after the `/.attr/current` write succeeds, the guard
+  `umount2("/.attr", MNT_DETACH)` in the call's mount namespace (the wrapper's
+  `$CHROOT_ROOT/.attr` bind), reports on a second pipe and exits; the parent waits for the
+  report and for the guard before seccomp/rlimits/execve. If the fork or the pipes fail, or
+  the umount is refused, nothing changes — the bind stays for the wrapper's cleanup as
+  before. If the parent dies first, the guard's read returns EOF and it exits doing nothing.
+- Tests: wrapper-literal assertions updated (the `/proc/$SELF/attr` mount, `/proc/$$/attr`
+  in `$R`, the `$BASHPID`/`STATLINE` fallback, `exec 9>&-`, `wait $!`, `exec 9>&-` before
+  the attr mount, no `9>&9` on the exec lines); the wrapper passes `sh -n` and `bash -n`; a
+  tcc host syntax check of the helper is clean (only the usual `setresgid`/`setresuid`
+  warnings of that check).
+- Source-verified only: the NDK compiles the helper in the next dispatched build. Device
+  check: a foreground call still comes up `WORKSPACE_MODE=chroot` uid 10408; the terminal
+  tab and a background command still work (keeper + child) and `id` in the terminal is
+  10408; kill still ends a background command with 143 and the session dir is purged when
+  it ends; reap after a force-stop still works; inside the jail `ls -la /.attr` is now an
+  empty directory and `cat /.attr/current` says No such file or directory (the bind was
+  detached after the transition) instead of EACCES; and inside the terminal
+  `ls /proc/self/fd` shows no fd 9 (or `: <&9` fails).

@@ -27,9 +27,9 @@ import kotlin.concurrent.withLock
  * a foreground call — the wrapper's mounts there are global and would be torn down by the
  * next call — so it gets a private session root: a directory of symlinks into the shared
  * rootfs (`/shared`) plus its own `/workspace`, `/tmp` (the workspace temp dir, so the app
- * can read background logs), `/root` and `/dev` mounts. The session processes `exec` the
- * jail, so the process pid is the jailed shell's; `execute` keeps the shared rootfs behind
- * [execLock].
+ * can read background logs), `/root` and `/dev` mounts. The wrapper forks a child that
+ * becomes the jail (its pid is the jailed shell's; a keeper parent stays outside the jail
+ * with the session lock); `execute` keeps the shared rootfs behind [execLock].
  *
  * Everything falls back to [fallback] when root is not available, when the bootstrap fails,
  * or when the wrapper rejects a request it can answer synchronously (foreground calls always;
@@ -837,11 +837,14 @@ class ChrootShellRunner(
          * its EXIT trap and exits with the command's status. MODE=exec with a SESSION (background
          * commands) and MODE=term (the terminal) get a private session root
          * `sessions/<id>/root` whose top-level entries are symlinks into the shared rootfs
-         * (`/shared`) and whose mount points are real dirs; the wrapper writes the session's
-         * liveness pid (`sessions/<id>/pid`, this process, which execs the jail) and then
-         * `exec`s, so the process pid is the jailed shell's and the exit code is the command's.
-         * Session mounts are removed by the stale-session sweep at the start of a later call
-         * once the pid is gone.
+         * (`/shared`) and whose mount points are real dirs. The wrapper forks: the child closes
+         * the lock fd, binds its own /proc/<pid>/attr as /.attr, execs the helper and so is the
+         * jailed shell (its pid, the pty for term, the exit status of the command); the parent
+         * stays outside the jail as the keeper, holds the session lock (fd 9) until the child
+         * has exited (hardening queue item 4 - the jailed shell has no lock fd to `flock(9,
+         * LOCK_UN)` its own session dead), writes its pid to `sessions/<id>/pid` and its EXIT
+         * trap purges the session dir. Session mounts are also removed by the stale-session
+         * sweep at the start of a later call once the lock is free.
          */
         internal val WRAPPER_SCRIPT: String = """
             #!/system/bin/sh
@@ -1080,20 +1083,25 @@ class ChrootShellRunner(
                 fi
                 purge_session "§SDIR" || die "stale session not removable"
               fi
-              # a failure between here and the exec unmounts and removes the session again;
-              # a successful exec replaces this shell, so the trap does not run then
+              # a failure before the fork unmounts and removes the session again; after the
+              # fork this keeper's trap runs once the jailed child has exited (the wait
+              # below), or when the keeper itself dies
               trap 'purge_session "§SDIR"' EXIT
               NEW="§SESSIONS/.new-§§-§SESSION"
               rm -rf "§NEW" 2>/dev/null
               mkdir -p "§NEW/root" || die "session dir failed"
               chown 0:0 "§NEW" 2>/dev/null
               chmod 700 "§NEW" 2>/dev/null
-              # pid for debugging; the lock below is what tells a live session from a dead one
+              # pid for debugging (this keeper's pid; the jailed shell writes its own pid
+              # into the workspace temp dir); the lock below tells a live session from a
+              # dead one
               printf '%s\n' "§§" > "§NEW/pid" || die "session pid failed"
               # /system/bin/sh is mksh: it marks fds above 2 opened by `exec n>` close-on-exec
-              # for every child command, so `flock -n 9` alone gets EBADF and the exec'd jail
-              # shell would lose the lock. A dup-self redirection (`9>&9`) clears close-on-exec
-              # for that one command, so fd 9 is passed to flock and again to the final exec.
+              # for every child command, so `flock -n 9` alone gets EBADF. A dup-self
+              # redirection (`9>&9`) clears close-on-exec for that one command, so fd 9 is
+              # passed to flock. The fd stays with this keeper process - the jailed child is
+              # forked with `exec 9>&-`, so the shell in the jail has no lock fd and cannot
+              # flock(9, LOCK_UN) its own session dead (hardening queue item 4).
               exec 9>"§NEW/lock" || die "session lock failed"
               if [ "§HAVE_FLOCK" = 1 ]; then
                 flock -n 9 9>&9 || die "session lock busy"
@@ -1227,27 +1235,6 @@ class ChrootShellRunner(
             EOF
             fi
 
-            if [ -n "§CTX" ]; then
-              # untrusted_app transition: /.attr is this task's own /proc/<pid>/attr (the
-              # wrapper execs the helper, so the pid stays the same); the helper writes the
-              # context to /.attr/current before it execs the jail program.
-              mkdir -p "§CHROOT_ROOT/.attr" || die "attr dir failed"
-              umount "§CHROOT_ROOT/.attr" 2>/dev/null
-              mount --bind "/proc/§§/attr" "§CHROOT_ROOT/.attr" || die "attr bind failed"
-            fi
-
-            if [ "§MODE" = term ]; then
-              # interactive terminal: the wrapper execs the drop helper (it chroots and drops to
-              # 10408), then the jail shell; exec keeps the pid. No EXIT trap - the stale-session
-              # sweep removes the mounts once the shell is gone.
-              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" \
-                /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-                TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
-                /bin/sh -c 'cd /workspace || exit 1
-            if [ -x /bin/bash ]; then export SHELL=/bin/bash; exec /bin/bash -i; fi
-            export SHELL=/bin/sh; exec /bin/sh -i' 9>&9
-            fi
-
             SCRIPT="export HOME=/root
             export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
             export LANG=C.UTF-8
@@ -1261,17 +1248,56 @@ class ChrootShellRunner(
             §CMD"
 
             if [ -n "§SESSION" ]; then
-              # background command: the wrapper replaces itself with the jail, so the process
-              # pid becomes the jailed shell's (the app kills the tree under it) and the process
-              # exit code is the command's. The pid FILE is written by the jailed shell itself
-              # (uid 10408, into its own /tmp = the workspace temp dir): root must never write
-              # into the agent-writable temp dir, a planted symlink there would turn that into
-              # a root write at a chosen path. $$ below is the exec chain's pid, i.e. the jailed
-              # shell's, because exec preserves the pid.
-              SCRIPT="mkdir -p /tmp/rikkahub/chroot 2>/dev/null
+              # A session (the terminal tab or a background command) runs as a forked child;
+              # this process is the keeper: it stays outside the jail, holds the session lock
+              # (fd 9) until the child has exited, then exits with the child's status and its
+              # EXIT trap purges the session dir (hardening queue item 4: the jailed shell has
+              # no lock fd, so it cannot flock(9, LOCK_UN) its own session dead). The child
+              # closes fd 9, binds its own /proc/<pid>/attr as /.attr for the untrusted_app
+              # transition, and execs the helper - the pid, the pty (term) and the exit
+              # status the app sees are the child's.
+              (
+                exec 9>&-
+                if [ -n "§CTX" ]; then
+                  # untrusted_app transition: /.attr is this task's own /proc/<pid>/attr; the
+                  # helper writes the context to /.attr/current before it execs the jail
+                  # program (the same task). The pid is this subshell's: mksh's $BASHPID ($$
+                  # stays the keeper's pid in a subshell); on a shell without it, the shell's
+                  # own `read` of /proc/self/stat.
+                  SELF="§BASHPID"
+                  if [ -z "§SELF" ]; then
+                    read -r STATLINE < /proc/self/stat || die "attr pid failed"
+                    SELF=§{STATLINE%% *}
+                  fi
+                  [ -n "§SELF" ] || die "attr pid failed"
+                  mkdir -p "§CHROOT_ROOT/.attr" || die "attr dir failed"
+                  umount "§CHROOT_ROOT/.attr" 2>/dev/null
+                  mount --bind "/proc/§SELF/attr" "§CHROOT_ROOT/.attr" || die "attr bind failed"
+                fi
+                if [ "§MODE" = term ]; then
+                  # interactive terminal: the helper chroots and drops to 10408, then the
+                  # jail shell; exec keeps the pid.
+                  exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" \
+                    /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+                    TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
+                    /bin/sh -c 'cd /workspace || exit 1
+            if [ -x /bin/bash ]; then export SHELL=/bin/bash; exec /bin/bash -i; fi
+            export SHELL=/bin/sh; exec /bin/sh -i'
+                fi
+                # background command: the child becomes the jail, so its pid is the jailed
+                # shell's (the app kills the tree under it) and its exit code is the command's.
+                # The pid FILE is written by the jailed shell itself (uid 10408, into its own
+                # /tmp = the workspace temp dir): root must never write into the
+                # agent-writable temp dir, a planted symlink there would turn the root
+                # redirection into a root write at a chosen path. $$ below is the exec
+                # chain's pid, i.e. the jailed shell's, because exec preserves the pid.
+                SCRIPT="mkdir -p /tmp/rikkahub/chroot 2>/dev/null
             printf '%s\n' \"\$\$\" > \"/tmp/rikkahub/chroot/§SESSION.pid\" 2>/dev/null
             §SCRIPT"
-              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" /bin/sh -c "§SCRIPT" < /dev/null 9>&9
+                exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" /bin/sh -c "§SCRIPT" < /dev/null
+              ) &
+              wait §!
+              exit §?
             fi
 
             # Foreground call on the shared rootfs: a child sh (new pid) binds its own

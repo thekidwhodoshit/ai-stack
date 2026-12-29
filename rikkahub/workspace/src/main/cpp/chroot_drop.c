@@ -19,6 +19,12 @@
 // item 3): unshare(CLONE_NEWNS) and make every mount private, then exec the wrapper again in
 // it - the wrapper's binds live in that namespace only and vanish with the call.
 //
+// After the untrusted_app transition write it detaches the /.attr bind (hardening queue item
+// 4): a guard forked before the privilege drop (still root with the profile caps) umounts
+// /.attr in the call's mount namespace as soon as the parent reports the write, so the jail
+// never sees /proc/<pid>/attr mounted. Best effort - a refused umount leaves the bind for the
+// wrapper's own cleanup, as before.
+//
 // Errors print with the wrapper's "chroot-run:" prefix and exit 125, so the app treats a
 // failed helper like any wrapper rejection (PRoot fallback, logged in WorkspaceChroot).
 //
@@ -46,6 +52,7 @@
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -577,6 +584,55 @@ int main(int argc, char **argv) {
         if (chdir("/") != 0) return fail("chdir");
     }
 
+    // The attr guard (hardening queue item 4): forked while still root with the profile caps,
+    // it waits for the parent's /.attr/current write to land, then detaches the wrapper's
+    // /.attr bind in this mount namespace (umount2) so the jail never sees /proc/<pid>/attr
+    // mounted (untrusted_app gets EACCES on /.attr anyway). Best effort: if the fork or the
+    // umount fails, the bind stays for the wrapper's own cleanup as before. The guard exits
+    // at once; if the parent dies first its pipe end closes and the guard exits doing
+    // nothing.
+    pid_t attr_guard = -1;
+    int attr_send = -1;
+    int attr_done = -1;
+    if (strcmp(ctx, "-") != 0) {
+        int send_pipe[2] = { -1, -1 };
+        int done_pipe[2] = { -1, -1 };
+        if (pipe(send_pipe) == 0 && pipe(done_pipe) == 0) {
+            pid_t pid = fork();
+            if (pid == 0) {
+                close(send_pipe[1]);
+                close(done_pipe[0]);
+                char ch = 0;
+                if (read(send_pipe[0], &ch, 1) == 1) {
+                    (void) umount2("/.attr", MNT_DETACH);
+                }
+                (void) write(done_pipe[1], "x", 1);
+                _exit(0);
+            }
+            if (pid > 0) {
+                close(send_pipe[0]);
+                close(done_pipe[1]);
+                attr_guard = pid;
+                attr_send = send_pipe[1];
+                attr_done = done_pipe[0];
+            } else {
+                close(send_pipe[0]);
+                close(send_pipe[1]);
+                close(done_pipe[0]);
+                close(done_pipe[1]);
+            }
+        } else {
+            if (send_pipe[0] >= 0) {
+                close(send_pipe[0]);
+                close(send_pipe[1]);
+            }
+            if (done_pipe[0] >= 0) {
+                close(done_pipe[0]);
+                close(done_pipe[1]);
+            }
+        }
+    }
+
     // Ambient caps cleared; the bounding-set drop of the 683 helper is gone: the profile no
     // longer grants CAP_SETPCAP, and after setresuid the kernel clears
     // permitted/effective/ambient while no_new_privs blocks any gain on execve anyway.
@@ -612,6 +668,19 @@ int main(int argc, char **argv) {
             return fail("write /.attr/current");
         }
         if (close(fd) != 0) return fail("close /.attr/current");
+        // Detach /.attr now that the task is in the app's context: the guard umounts the
+        // wrapper's bind in this namespace and reports back; the jail then finds no /.attr
+        // at all. Best effort - a refused umount leaves the bind to the wrapper's cleanup.
+        if (attr_guard > 0) {
+            char ch = 'x';
+            (void) write(attr_send, &ch, 1);
+            close(attr_send);
+            (void) read(attr_done, &ch, 1);
+            close(attr_done);
+            int status = 0;
+            while (waitpid(attr_guard, &status, 0) < 0 && errno == EINTR) {
+            }
+        }
     }
 
     // After the transition (the write needs none of the blocked syscalls): seccomp and
