@@ -1261,7 +1261,7 @@ class ChrootShellRunner(
                 if [ -n "§CTX" ]; then
                   # untrusted_app transition: /.attr is this task's own /proc/<pid>/attr; the
                   # helper writes the context to /.attr/current before it execs the jail
-                  # program (the same task). The pid is this subshell's: mksh's $BASHPID ($$
+                  # program (the same task). The pid is this subshell's: mksh's §BASHPID (§§
                   # stays the keeper's pid in a subshell); on a shell without it, the shell's
                   # own `read` of /proc/self/stat.
                   SELF="§BASHPID"
