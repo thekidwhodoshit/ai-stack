@@ -2131,3 +2131,24 @@ terminal tab once, and a reap at app start after a force-stop with a jailed slee
 - *FSIZE exercised:* `dd if=/dev/zero of=/tmp/fsize_probe.bin bs=1M count=9000` wrote
   exactly 8589934592 bytes and died with `File size limit exceeded` (SIGXFSZ); the file was
   removed (df back to 86G used of 223G).
+**700 probe, third pass — the bootstrap back-off triggered on device (2026-12-29).** The
+lever: the wrapper path replaced by a directory (from Termux, `su -M -c 'mv
+/data/local/linux/chroot-run.sh /data/local/linux/chroot-run.sh.bak && mkdir
+/data/local/linux/chroot-run.sh'`), so the bootstrap's `cat > /data/local/linux/chroot-run.sh`
+fails (exit 1, `Is a directory`) and every bootstrap attempt is a FAILED outcome.
+- After a force-stop + reopen (the bootstrap memo is per process), four shell calls from the
+  app: calls 1-3 each logged `chroot: wrapper install failed (exit=1: /system/bin/sh: can't
+  create /data/local/linux/chroot-run.sh: Is a directory)` and returned on PRoot
+  (`WORKSPACE_MODE=proot`, uid 0, `/proc` readable); the third logged `chroot: bootstrap
+  failed 3 times in a row for a3d9b47b-a23c-47f6-81f5-84d6d47a662d; backing off for 10
+  minutes` (logcat, tag WorkspaceChroot, 21:37:43.403); call 4 inside the window logged
+  nothing — no bootstrap, no `su` — and returned on PRoot. Two other workspace roots
+  (`3b6f0afb-…`, `c28ef11b-…`) that hit the broken wrapper in the same window showed the same
+  3-then-back-off pattern.
+- Restore (`rmdir` + `mv` back) and a force-stop + reopen: `WORKSPACE_MODE=chroot`, uid
+  10408, `/proc` unreadable (the jail) — the counts and back-off live in memory only.
+- Observation (not a defect in this test): while the per-process bootstrap memo is true (a
+  process that already bootstrapped successfully), a wrapper that fails at exec is not a
+  bootstrap failure — `su -c /data/local/linux/chroot-run.sh` returns 126 raw (`can't
+  execute: Is a directory`) with no PRoot fallback, and the memo stays; the calls only
+  re-enter the bootstrap after a restart (or another path that drops the memo).
