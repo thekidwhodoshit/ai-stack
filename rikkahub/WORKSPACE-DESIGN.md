@@ -2047,3 +2047,15 @@ two paths from the same `su` is the fallback if the rm is refused), then run the
 `ln -s` in the jail or PRoot - the new links take the app's label and read from both
 sides. Corrects the "(created before the transition; recreate in-chroot to fix)" note in
 the 683 check.
+**ksu-era symlinks fixed from the jail by the directory swap (2026-12-29).** The unlink of
+the two old links stays EACCES from the jail (see the note above), but the *directory* that
+holds a link is app-labelled and can be renamed: `mv .claude /workspace/ksu-trash-claude`
+(rename within the /workspace bind, not to /tmp — that crosses mounts and GNU mv falls into
+its copy fallback, which then fails on the unreadable link), `mkdir .claude`, `ln -s
+../.agents/skills .claude/skills`; then the same for `web-ui` (rename to
+`/workspace/ksu-trash-web-ui`, `mkdir web-ui`, move every entry back except `AGENTS.md`,
+`ln -s CLAUDE.md web-ui/AGENTS.md`). The fresh links show `lrwxrwxrwx+`, `readlink` and
+open-through work, and `git status` in the jail is clean with the same tracked blobs
+(120000 `2b7a412` / `681311e`). The two old links sit outside the repo at
+`/workspace/ksu-trash-claude` and `/workspace/ksu-trash-web-ui` — still un-unlinkable
+from the jail, removable from root (Termux `su`) or left.
