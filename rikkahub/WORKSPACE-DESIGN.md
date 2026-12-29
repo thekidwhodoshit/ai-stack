@@ -1974,3 +1974,15 @@ warnings (none), release `aistack/695` published.** The NDK compiled the seccomp
 helper for every ABI (the application register in the log is clean). Device check next:
 chroot call (`id`, `rg --version`, a write) plus `unshare -m true` and `mount` inside the
 jail expecting EPERM.
+
+**Decision 2026-12-29 (operator): the workspace-exec limitation stays, documented.** Another
+agent's workspace hit it on 693: scripts/hooks in `/workspace` fail with 126 since the
+jail moved to `untrusted_app` (683) — `app_data_file` has `execute` but no
+`execute_no_trans` under targetSdk 37, so direct `execve` of workspace files (scripts with
+a shebang included; git hooks, which git execve's) is EACCES. PRoot always behaved this
+way (it is untrusted_app too); the ksu-domain jail (pre-683) was the exception. Workaround
+kept: run scripts through the interpreter (`sh hook.sh`), `--no-verify`, and keep anything
+that must be exec'd in the rootfs (`system_file`). The alternative — dyntransitioning the
+jail to the legacy `untrusted_app_27` domain (which has `app_data_file:file
+execute_no_trans`) — was offered and declined: it loosens the domain back to Android-8
+rules. Not revisited.
