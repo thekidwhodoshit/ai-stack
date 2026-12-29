@@ -2034,3 +2034,16 @@ seeded-tree code ran outside the untrusted_app jail. The helper does the walk it
   check after install, under the 7-cap profile: a background command whose `kill` ends with
   exit 143 (the 683 check), the terminal tab opened once, and a `reap` at app start after a
   force-stop with a jailed sleep running (no `chroot-run: drop helper:` lines in the log).
+**The ksu-era symlinks cannot be unlinked from the jail either (2026-12-29, tried from the
+assistant's shell in the chroot).** The suggested in-chroot recreate fails at the rm step:
+with `WORKSPACE_MODE=chroot` (uid 10408, untrusted_app with the app's MCS categories),
+`rm rikkahub/.claude/skills` and `rm rikkahub/web-ui/AGENTS.md` return `Permission denied`
+and `mv` the same; the old links are pre-683 ksu-domain files (`?` in `ls -lZ`). Fresh
+links in the same directories work: `ln -s ../.agents/skills .claude/skills-new` shows
+`lrwxrwxrwx+` and `readlink` reads it (`../.agents/skills`). So the unlink has to come
+from the ksu domain: from Termux, `su -c 'rm /data/user/0/dev.aistack/files/workspaces/<root>/files/ai-stack/rikkahub/.claude/skills /data/user/0/dev.aistack/files/workspaces/<root>/files/ai-stack/rikkahub/web-ui/AGENTS.md'`
+(the `<root>` is the workspace dir that holds `ai-stack/rikkahub`; `restorecon -R` on the
+two paths from the same `su` is the fallback if the rm is refused), then run the two
+`ln -s` in the jail or PRoot - the new links take the app's label and read from both
+sides. Corrects the "(created before the transition; recreate in-chroot to fix)" note in
+the 683 check.
