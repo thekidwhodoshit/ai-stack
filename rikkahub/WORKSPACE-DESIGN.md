@@ -2077,3 +2077,27 @@ chroot_drop compile lines are not in it; the green assemble is the compile check
 warnings). Device check next with 700 under the 7-cap profile: chroot `id`/`rg`/write, a
 background command + kill (expect exit 143, no `chroot-run: drop helper:` line), the
 terminal tab once, and a reap at app start after a force-stop with a jailed sleep running.
+**700 device probe (after install) — the native kill/reap works, the 7-cap gaps close.**
+- *From the app's own shell tool in the jail (foreground call):* `WORKSPACE_MODE=chroot`,
+  uid 10408; `rg --version` (ripgrep 15.1.0), `git --version` (2.53.0), `getent hosts
+  example.com` (IPv6 answer) fine; writes in `/tmp` and `/workspace` landed (probe files
+  removed); `unshare -m true` and `setarch aarch64 true` both EPERM — the seccomp filter
+  is live in 700.
+- *Background command + kill, 7-cap profile:* started `echo bg-start; sleep 600` as a
+  background task (`bg-start` in the task log, pid 26825 in
+  `/tmp/rikkahub/chroot/bg-88248bc7.pid`), then killed it: exit code 143 (TERM), and
+  `kill -0 26825` from the jail says `No such process`. This is the native `--kill` mode
+  on device (no seeded-tree `/bin/sh`, no `.kill.$$` dir) — the first background+kill run
+  under the 7-cap profile (683 ran it at 9 caps).
+- *Terminal tab:* opened once, `id` → `uid=10408(workspace) gid=10408(workspace)
+  groups=10408(workspace)` (operator paste).
+- *Reap:* a jailed background `sleep 900` was running (task 417aee7c) when the app was
+  force-stopped; on reopen the app logged `chroot: reaped 2 orphaned jail process(es)`
+  (operator paste, tag WorkspaceChroot) — the native `--reap` mode. After the restart
+  `/tmp/rikkahub` is gone (the temp dir cleanup at app start) and the background task
+  registry reports the old task unknown ("Background commands do not survive app
+  restarts").
+- Still not individually exercised: the other blocked syscalls and the rlimits (FSIZE
+  8 GiB, NOFILE 4096); the untrusted_app_27 fallback stays declined; hardening queue items
+  3+ (private mount namespace, session lock outside the jail, /.attr detach, the
+  defense-in-depth list) and the bootstrap back-off (unit-tested only) remain as noted.
