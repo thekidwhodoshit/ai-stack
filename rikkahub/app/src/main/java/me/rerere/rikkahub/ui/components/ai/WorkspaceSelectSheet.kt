@@ -175,6 +175,13 @@ private fun WorkspaceSelectRow(
         leadingContent = {
             Icon(HugeIcons.Codesandbox, contentDescription = null)
         },
+        headlineContent = {
+            Text(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         supportingContent = status?.let {
             {
                 Text(

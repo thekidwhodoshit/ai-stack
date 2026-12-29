@@ -408,6 +408,7 @@ internal fun createSubAgentDispatchTool(
                             // 子代理内部的网络重试：父代理看不到，等下一次 MessageUpdated 带着
                             // 续写的内容更新 partial
                             is AgentEvent.Retrying -> Unit
+                            AgentEvent.ReviewingApprovals -> Unit
                             is AgentEvent.Finished -> {
                                 final = event.message
                                 reason = event.reason
