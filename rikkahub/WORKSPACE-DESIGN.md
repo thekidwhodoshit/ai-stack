@@ -2195,3 +2195,14 @@ see them.
   sleep + kill works; from Termux `su -M -c 'grep /data/local/linux /proc/mounts'` shows
   nothing while a chroot call or a background session is running (the mounts are private to
   the call); the terminal tab works; reap still works.
+**707 build (run 52549255960, commit `c404b85`, green): assemble 10m 24s, tests 2m 29s,
+warnings (none), release `aistack/707` published** (APK + source tarball); dispatch tag
+deleted. `:workspace:compileDebugUnitTestKotlin` fresh and `:workspace:testDebugUnitTest`
+passed with the `--mountns` wrapper assertions. The published log is the 400-line tail, so
+the NDK's chroot_drop compile lines are not in it; the green assemble is the compile check.
+Device check next: install 707, a foreground chroot call must still come up
+`WORKSPACE_MODE=chroot` uid 10408 (a PRoot fallback with
+`wrapper rejected the call (… drop helper: unshare: …)` would mean unshare(CLONE_NEWNS) is
+refused in the ksu domain); then background + kill, terminal tab, reap, and from Termux
+`su -M -c 'grep /data/local/linux /proc/mounts'` shows nothing while a chroot call or a
+background session is running.
