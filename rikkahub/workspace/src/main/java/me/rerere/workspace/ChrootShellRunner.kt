@@ -1301,7 +1301,7 @@ class ChrootShellRunner(
               ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
-            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v5
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v6
 
             # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
             # "Root configuration the app cannot see"): each one tried in a scratch dir, one line
@@ -1364,6 +1364,14 @@ class ChrootShellRunner(
             rm -rf "§ROOT" && mkdir -p "§ROOT" || exit 1
             cp -a "§SRC/." "§ROOT/" || { echo "chroot-bootstrap: copy failed" >&2; exit 1; }
             SRC_DATA=§(printf '%s' "§SRC" | sed 's#^/data/user/0/#/data/data/#')
+            # The seed source is agent-writable (the PRoot rootfs), so no root-side step below
+            # may follow a symlink: a planted link at a fixed path could redirect a chown,
+            # chmod or append outside the tree (root's chown of /root to 10408 hitting
+            # /data/local/linux/chroot-run.sh, say). Fixed paths that are symlinks are
+            # unlinked; the chowns use -h; cp -a's setuid/setgid bits are stripped.
+            for p in root etc/passwd etc/group etc/resolv.conf tmp var/tmp; do
+              if [ -L "§ROOT/§p" ]; then rm -f "§ROOT/§p" || exit 1; fi
+            done
             cd "§ROOT" || exit 1
             find . -type l | while IFS= read -r l; do
               t=§(readlink "§l")
@@ -1377,23 +1385,28 @@ class ChrootShellRunner(
                 cp -p "§SRC/§r" "§l"
               fi
             done
-            mkdir -p "§ROOT/workspace" "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
-            # chown BEFORE the chmods: cp -a kept the app's 10408 ownership, and the profile
-            # keeps no CAP_FOWNER (root can chmod only what it owns).
-            chown -R 0:0 "§ROOT" || exit 1
+            mkdir -p "§ROOT/workspace" "§ROOT/tmp" "§ROOT/var/tmp" "§ROOT/root" || exit 1
+            # chown -hR never dereferences symlinks (a link planted in the agent-writable
+            # source would otherwise chown its target). chown BEFORE the chmods: cp -a kept
+            # the app's 10408 ownership and the profile keeps no CAP_FOWNER.
+            chown -hR 0:0 "§ROOT" || exit 1
             find "§ROOT" -type d -exec chmod 755 {} + || exit 1
             chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
+            # Strip setuid/setgid bits cp -a may have carried over from the agent-writable
+            # rootfs (NNP already blocks them; this is the second lock). -perm /6000 matches
+            # only those files, so the -exec fork cost is paid on a handful of paths at most.
+            find "§ROOT" -type f -perm /6000 -exec chmod ug-s {} + || exit 1
             # The system tree stays root-owned so the agent cannot plant setuid files or swap
             # what the jail executes; the home dir stays the agent's like PRoot's /root.
-            if [ -d "§ROOT/root" ]; then chown -R 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
+            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chown -hR 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
             # uid 10408 needs a passwd/group entry (id, ssh) and a readable resolv.conf (DNS).
-            if [ -f "§ROOT/etc/passwd" ] && ! grep -q '^workspace:' "§ROOT/etc/passwd"; then
+            if [ -f "§ROOT/etc/passwd" ] && [ ! -L "§ROOT/etc/passwd" ] && ! grep -q '^workspace:' "§ROOT/etc/passwd"; then
               echo 'workspace:x:10408:10408::/root:/bin/bash' >> "§ROOT/etc/passwd" || exit 1
             fi
-            if [ -f "§ROOT/etc/group" ] && ! grep -q '^workspace:' "§ROOT/etc/group"; then
+            if [ -f "§ROOT/etc/group" ] && [ ! -L "§ROOT/etc/group" ] && ! grep -q '^workspace:' "§ROOT/etc/group"; then
               echo 'workspace:x:10408:' >> "§ROOT/etc/group" || exit 1
             fi
-            chmod 644 "§ROOT/etc/resolv.conf" 2>/dev/null
+            if [ -f "§ROOT/etc/resolv.conf" ] && [ ! -L "§ROOT/etc/resolv.conf" ]; then chmod 644 "§ROOT/etc/resolv.conf" 2>/dev/null; fi
             # Relabel for the untrusted_app jail (WORKSPACE-DESIGN.md, "untrusted_app
             # transition"): the seeded tree becomes system_file - untrusted_app can open,
             # read, map and execute system_file (domain.te allow { appdomain coredomain }

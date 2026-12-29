@@ -1841,3 +1841,38 @@ to `dev.aistack`; the profile is device-side, not in the repo). What changed in 
   command + kill and the terminal tab as before. If a removed cap is still needed the
   log names it (`chroot-check: chmod others file` no longer exists; look for `chown
   (CHOWN)`, or a helper failure).
+
+**688 — seed no-follow (symlink hardening after the Gemini review).** The seed runs
+root-side on a tree copied from the agent-writable PRoot rootfs; before this, every
+`chown`/`chmod`/`>>` in the seed followed symlinks, so a planted link at a fixed path could
+redirect a root write outside the tree — e.g. a `root` symlink in the PRoot rootfs pointing
+at `/data/local/linux/chroot-run.sh` got the wrapper chowned to 10408 on the next seed, and
+the app could then rewrite the root-run wrapper (root in ksu on the next `su -c`). Fix:
+- `for p in root etc/passwd etc/group etc/resolv.conf tmp var/tmp`: a symlink at any of
+  those fixed paths is unlinked before the seed touches them (`$ROOT/root` is created by
+  the `mkdir -p` line so the home dir still exists).
+- `chown -hR 0:0 "$ROOT"` and `chown -hR 10408:10408 "$ROOT/root"` (toybox `-h` =
+  lchown); the `/root` chown/chmod is guarded with `[ ! -L ]` too.
+- the passwd/group appends and the resolv.conf chmod are guarded with `[ ! -L ]`.
+- setuid/setgid bits cp -a carried over are stripped:
+  `find "$ROOT" -type f -perm /6000 -exec chmod ug-s {} +` (NNP already blocks them; second
+  lock; toybox find's `-perm /MODE` matches only those files, so no per-file chown storm).
+- marker `.seeded.v5` → `.seeded.v6` (one re-seed).
+Defense-in-depth queue kept from the review (each its own build, order after 688):
+1. `chroot-drop`: delete the dead `PR_CAPBSET_DROP` loop (no CAP_SETPCAP now → EPERM every
+   call); seccomp blocklist before execve (NNP set → no caps needed): io_uring*, bpf,
+   userfaultfd, perf_event_open, ptrace, process_vm_readv/writev, kcmp, keyctl/add_key/
+   request_key, personality, unshare, setns, mount, umount2, pivot_root, fsopen/fsconfig/
+   fsmount/move_mount/open_tree, init_module/finit_module/delete_module, kexec*,
+   reboot, swapon/swapoff, open_by_handle_at/name_to_handle_at, chroot, setuid family,
+   capset, socket(AF_ALG/AF_PACKET/AF_VSOCK); rlimits (CORE 0, FSIZE, NOFILE).
+2. native kill/reap in `chroot-drop` (today `"$HELPER" "$K" 10408 10408 "-" /bin/sh
+   /act.sh` runs the seeded tree's dash+libc in the permissive ksu domain).
+3. private mount namespace: `unshare(CLONE_NEWNS)` + `mount(NULL, "/", NULL, MS_REC |
+   MS_PRIVATE, NULL)` in the helper before exec'ing the wrapper, so mounts are per-call and
+   vanish at exit (the Global ns is still needed to start, to see app data).
+4. session lock held outside the jail (fd 9 reaches the jailed shell, which can
+   `flock(9, LOCK_UN)`); `/.attr` detach after the dyntransition write if the kernel allows
+   it (untrusted_app already gets EACCES on `/.attr`).
+5. keep the "unnecessary" defense in depth on the list too (operator: likes it): noexec/
+   nosuid/ro mount flags, stricter path validation, etc. — to be picked up after the above.
