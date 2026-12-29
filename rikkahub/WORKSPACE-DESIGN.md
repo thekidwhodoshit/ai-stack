@@ -2059,3 +2059,12 @@ open-through work, and `git status` in the jail is clean with the same tracked b
 (120000 `2b7a412` / `681311e`). The two old links sit outside the repo at
 `/workspace/ksu-trash-claude` and `/workspace/ksu-trash-web-ui` — still un-unlinkable
 from the jail, removable from root (Termux `su`) or left.
+**Trash removed, and `su -M` is what sees the app data (2026-12-29, from Termux).** A plain
+`su` from Termux inherits a masked mount namespace whose `/data/user/0` lists only
+`com.google.android.gms` and `com.termux`, so the earlier find/`ls` matched nothing;
+`su -M` (KernelSU mount master) shows the real `/data/user/0`. The aistack workspace files
+dir is `/data/user/0/dev.aistack/files/workspaces/a3d9b47b-a23c-47f6-81f5-84d6d47a662d/files`
+(the same a3d9b47b root as the 683 notes); `su -M -c 'rm -rf .../files/ksu-trash-claude
+.../files/ksu-trash-web-ui'` removed both trash dirs. `/workspace` is back to four entries
+(`ai-stack probe.txt rikkahub-agent-pure searchmob-upstream`); the fresh
+`.claude/skills` / `web-ui/AGENTS.md` still read (`lrwxrwxrwx+`) and `git status` is clean.
