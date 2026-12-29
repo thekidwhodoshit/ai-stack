@@ -1986,3 +1986,13 @@ that must be exec'd in the rootfs (`system_file`). The alternative — dyntransi
 jail to the legacy `untrusted_app_27` domain (which has `app_data_file:file
 execute_no_trans`) — was offered and declined: it loosens the domain back to Android-8
 rules. Not revisited.
+
+**695 device probe (from the app's own shell tool, after install): the seccomp filter is
+live.** `WORKSPACE_MODE=chroot`, uid 10408; `rg --version` (ripgrep 15.1.0), `git --version`
+(2.53.0) and `getent hosts example.com` (DNS over sockets) all work; writes in `/tmp` land;
+`setarch aarch64 true` → `failed to set personality to aarch64: Operation not permitted`
+(personality is an unprivileged syscall when not blocked, so the EPERM is the seccomp
+filter — the phone is on 695) and `unshare -m true` → `Operation not permitted`; `mount`
+only complains about the missing mtab (`/proc` is not mounted in the jail, as designed);
+a `chmod +x` script in `/tmp` still exits 126 (`Permission denied`) — the accepted
+app_data_file exec limit, unchanged.
