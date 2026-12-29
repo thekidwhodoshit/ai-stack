@@ -1780,3 +1780,25 @@ marker bump work; three fixes for 683:
 **683 build (run 52423105730, commit `ad027e3`, green): assemble 10m, tests 2m 45s,
 warnings (none), release `aistack/683` published.** `:workspace:testDebugUnitTest` ran and
 passed with the phone-label / `chcon -Rh` changes, APK assert passed. Device check next.
+
+**683 device check (aistack workspace) — the untrusted_app transition is live.**
+- Diagnostics: 08:36:05 `chroot: root available (/system/bin/su)` → 08:36:34
+  `chroot-bootstrap: seeded …` (29 s for the `.seeded.v4` seed including `chcon -Rh` on
+  both trees; 681's `find -exec chcon` seed took ~500 s) → 08:36:35 `chroot: workspace l2s
+  repair a3d9b47b-…: fixed=18 removed=36 unresolved=0`. No warning lines.
+- In the jail: `WORKSPACE_MODE=chroot`, `id` = `uid=10408(workspace) gid=10408(workspace)
+  groups=10408(workspace)`, `ls /` lists the tree, `rg --version` → `ripgrep 15.1.0`,
+  writes in `/root/trans-test.txt` and `/workspace/trans-test.txt` both landed.
+- Domain proof: `su -c 'ls -lZ /data/local/linux/ws/a3d9b47b-…/root/root/trans-test.txt'`
+  → `-rw-r--r-- u0_a408 u0_a408 u:object_r:app_data_file:s0:c152,c257,c512,c768` — the
+  app's MCS categories on a file the jail created: the creator ran as
+  `untrusted_app:s0:c152,c257,c512,c768`, not ksu.
+- `cat /.attr/current` inside the jail (and `ls /.attr`) is `Permission denied`: untrusted_app
+  cannot open proc attr files (`ls -Z` inside the jail prints `?` for the same reason), so
+  the in-jail readback from the plan is not available; the file-label check replaces it.
+- Background session: `bg mode=chroot uid=10408` logged, pid file `bg-ffd2a4e7.pid` in
+  `/tmp/rikkahub/chroot/`, `workspace_shell_kill` ended it with exit code 143 — MODE=kill
+  from the ksu-domain kill helper reaches untrusted_app processes.
+- Still to check: the terminal tab (uid and a written file's label) and the PRoot cross-read
+  (runner off: read the jail-created `/workspace/trans-test.txt`; the old label-mix failure
+  on `rikkahub/.claude/skills` / `rikkahub/web-ui/AGENTS.md` is pre-683 files and stays).
