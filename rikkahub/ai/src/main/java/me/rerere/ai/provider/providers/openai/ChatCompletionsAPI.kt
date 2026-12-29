@@ -59,6 +59,7 @@ import me.rerere.ai.util.logResponseContent
 import me.rerere.ai.util.mergeCustomBody
 import me.rerere.ai.util.mergeCustomHeaders
 import me.rerere.ai.util.sseFailure
+import me.rerere.ai.util.stringSafe
 import me.rerere.ai.util.toHttpException
 import me.rerere.ai.util.toJsonRequestBody
 import me.rerere.common.http.await
