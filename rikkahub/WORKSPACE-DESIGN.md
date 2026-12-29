@@ -1876,3 +1876,12 @@ Defense-in-depth queue kept from the review (each its own build, order after 688
    it (untrusted_app already gets EACCES on `/.attr`).
 5. keep the "unnecessary" defense in depth on the list too (operator: likes it): noexec/
    nosuid/ro mount flags, stricter path validation, etc. — to be picked up after the above.
+
+**687 and 688 builds green.** 688 (run 52437922341, commit `bbf6521`): assemble 7m 51s,
+tests 1m 54s, warnings (none), release `aistack/688` published; `:workspace:compileDebugUnitTestKotlin`
+ran fresh with the new assertions. 687 (the 7-cap source changes) also published
+(`aistack/687`). Device check next: install 688 (carries both), edit the AIStack KernelSU
+template to `DAC_OVERRIDE, CHOWN, SETUID, SETGID, SYS_CHROOT, SYS_ADMIN, MKNOD` and
+re-apply it to dev.aistack; the first chroot call should log `chroot-bootstrap: seeded …`
+(the `.seeded.v6` re-seed) and run as uid 10408 with no `chroot-check: … failed` line;
+then background + kill and the terminal tab.
