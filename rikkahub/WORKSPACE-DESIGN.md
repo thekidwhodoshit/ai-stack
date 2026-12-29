@@ -1929,3 +1929,13 @@ not counted (they are cheap and clear when the cause is fixed). Unit tests: thre
 bootstraps → the fourth `execute` makes no `su` call and still returns the PRoot result,
 with the warn once; and a success between failures resets the count. Source-verified only
 — the next dispatched build is the check.
+
+**692 red in tests on the new reset-count test; 693 green with the test fix.** 692
+(`ea5ef84`, run 52447657520): assemble 7m 29s, `:workspace:testDebugUnitTest` failed once
+— `a successful bootstrap resets the failure count` (ComparisonFailure at
+ChrootShellRunnerTest.kt:536): after a successful bootstrap the per-process memo keeps the
+bootstrap from re-running, so the post-reset failing execute went straight to the wrapper
+("ok") instead of the seed — the test's premise, not the code. 693 (`e082e57`, run
+52508637336): assemble 6m 51s, tests 1m 43s, warnings (none), release `aistack/693`
+published; the test drops the memo with `rootfsChanged` before each post-reset failing
+attempt and asserts both reach the seed.
