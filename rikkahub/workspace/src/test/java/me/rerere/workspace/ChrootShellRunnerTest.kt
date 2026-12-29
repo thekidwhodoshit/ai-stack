@@ -530,12 +530,19 @@ class ChrootShellRunnerTest {
         mode.writeText("ok")
         assertEquals("ok\n", runner.execute(ctx).stdout)
 
-        // One failure after the reset still attempts the seed (the count did not carry over).
+        // Drop the bootstrap memo the way a PRoot call does, then fail twice in a row: both
+        // must reach the seed (the count started over at the success; carried over, the
+        // second would be the third in a row and back off without a su call).
         mode.writeText("fail")
         val seedsBefore = seedCalls.readLines().size
+        runner.rootfsChanged(ctx.linuxDir)
         assertEquals("fallback", runner.execute(ctx).stdout)
         assertEquals(seedsBefore + 1, seedCalls.readLines().size)
+        runner.rootfsChanged(ctx.linuxDir)
+        assertEquals("fallback", runner.execute(ctx).stdout)
+        assertEquals(seedsBefore + 2, seedCalls.readLines().size)
     }
+
 
     private fun fakeSu(body: String): File {
 
