@@ -1898,3 +1898,9 @@ passes (system_file tree, then app_data_file home) run while root still owns the
 `chown -hR 10408:10408 "$ROOT/root"` is the last step before the marker. Marker
 `.seeded.v6` → `.seeded.v7` (one re-seed); a unit test asserts the chcon precedes the
 chown. Source-verified only — the next dispatched build is the check.
+
+**690 build (run 52443222747, commit `c0193fa`, green): assemble 8m 2s, tests 1m 56s,
+warnings (none), release `aistack/690` published.** `:workspace:testDebugUnitTest` ran and
+passed with the chcon-before-chown ordering assertion. Device check next with the 7-cap
+profile: install 690, first chroot call re-seeds (`.seeded.v7`) and must come up uid 10408
+with no `chroot-check: … failed` and no chmod/chcon EPERM in the seed.
