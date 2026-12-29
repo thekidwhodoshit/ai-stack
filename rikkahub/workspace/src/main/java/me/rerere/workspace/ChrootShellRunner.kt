@@ -1301,7 +1301,8 @@ class ChrootShellRunner(
               ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
-            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v6
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v7
+
 
             # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
             # "Root configuration the app cannot see"): each one tried in a scratch dir, one line
@@ -1398,7 +1399,11 @@ class ChrootShellRunner(
             find "§ROOT" -type f -perm /6000 -exec chmod ug-s {} + || exit 1
             # The system tree stays root-owned so the agent cannot plant setuid files or swap
             # what the jail executes; the home dir stays the agent's like PRoot's /root.
-            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chown -hR 10408:10408 "§ROOT/root"; chmod 700 "§ROOT/root"; fi
+            # chmod 700 and the chcon below happen while root still owns the home: chmod and
+            # the security.selinux xattr on a file root does not own are EPERM without
+            # CAP_FOWNER (the 688 device run: chmod/chcon on the 10408-owned /root subtree
+            # failed). The chown to 10408 is the last step, after the relabel.
+            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chmod 700 "§ROOT/root"; fi
             # uid 10408 needs a passwd/group entry (id, ssh) and a readable resolv.conf (DNS).
             if [ -f "§ROOT/etc/passwd" ] && [ ! -L "§ROOT/etc/passwd" ] && ! grep -q '^workspace:' "§ROOT/etc/passwd"; then
               echo 'workspace:x:10408:10408::/root:/bin/bash' >> "§ROOT/etc/passwd" || exit 1
@@ -1417,9 +1422,11 @@ class ChrootShellRunner(
             # forks one chcon per file: 16k files took ~500 s on the first 681 call) and -h
             # never follows symlinks.
             chcon -Rh u:object_r:system_file:s0 "§ROOT" || { echo "chroot-bootstrap: chcon tree failed" >&2; exit 1; }
-            if [ -d "§ROOT/root" ]; then
+            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then
               chcon -Rh u:object_r:app_data_file:s0 "§ROOT/root" || { echo "chroot-bootstrap: chcon home failed" >&2; exit 1; }
             fi
+            # Hand the jail home to the agent last, after the chmod and the relabel.
+            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chown -hR 10408:10408 "§ROOT/root" || exit 1; fi
 
             chmod 700 /data/local/linux
             echo ok > "§MARKER" || exit 1

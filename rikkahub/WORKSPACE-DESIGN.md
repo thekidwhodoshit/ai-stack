@@ -1885,3 +1885,16 @@ template to `DAC_OVERRIDE, CHOWN, SETUID, SETGID, SYS_CHROOT, SYS_ADMIN, MKNOD` 
 re-apply it to dev.aistack; the first chroot call should log `chroot-bootstrap: seeded …`
 (the `.seeded.v6` re-seed) and run as uid 10408 with no `chroot-check: … failed` line;
 then background + kill and the terminal tab.
+
+**688 device run: the 7-cap profile broke the seed at chmod/chcon on the 10408-owned
+/home; reorder (next build 690).** With the template at the 7 caps the seed failed:
+`chmod: chmod '…/root/root' to 0700: Operation not permitted` and `chcon: '…/root/root'
+to u:object_r:system_file:s0: Operation not permitted` (also .bashrc, .profile) — chmod
+and the `security.selinux` xattr on a file root does not own are EPERM without
+CAP_FOWNER. The 688 seed chowned `/root` to 10408 before the chmod 700 and the
+`chcon -Rh system_file "$ROOT"` (which walks into `/root`), so the seed exited 1 and
+the call fell back to PRoot (fail-closed as designed). Fix: chmod 700 and both chcon
+passes (system_file tree, then app_data_file home) run while root still owns the tree;
+`chown -hR 10408:10408 "$ROOT/root"` is the last step before the marker. Marker
+`.seeded.v6` → `.seeded.v7` (one re-seed); a unit test asserts the chcon precedes the
+chown. Source-verified only — the next dispatched build is the check.
