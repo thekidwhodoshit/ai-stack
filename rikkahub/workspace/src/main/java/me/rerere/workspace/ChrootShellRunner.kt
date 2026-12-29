@@ -45,6 +45,15 @@ import kotlin.concurrent.withLock
  * chroots into the jail, drops supplementary groups, gid/uid, the capability bounding set
  * and every capability, sets no_new_privs and execs the jail program. `setpriv` in the
  * rootfs is not used any more.
+ *
+ * untrusted_app transition (WORKSPACE-DESIGN.md): every request carries the app's own
+ * SELinux context as an 8th field; the wrapper binds `/proc/<pid>/attr` into the jail root
+ * as `/.attr` and passes the context to the helper, which writes it to `/.attr/current`
+ * (a fresh open by the task that execs the shell) before the exec. The seeded tree is
+ * relabeled for that domain at seed time: system tree `system_file`, jail `/root`
+ * `app_data_file`; sessions relabel their root and `/dev` nodes. An empty context (the app
+ * could not read `/proc/self/attr/current`) or a failed transition keeps the jail on ksu
+ * and the call fails into the PRoot fallback.
  */
 class ChrootShellRunner(
     private val fallback: WorkspaceShellRunner,
@@ -78,6 +87,17 @@ class ChrootShellRunner(
     // the rootfs's single /workspace mount point, so two concurrent calls would race that
     // mount. Background commands and the terminal use their own session roots instead.
     private val execLock = ReentrantLock()
+
+    // The app's own SELinux context (e.g. u:r:untrusted_app:s0:c152,c257,c512,c768), read
+    // once per process; empty when /proc/self/attr/current cannot be read (the jail then
+    // stays in the ksu domain, as before the transition).
+    private val appContext: String by lazy {
+        val raw = runCatching { File(PROC_SELF_ATTR_CURRENT).readText().trim() }.getOrNull().orEmpty()
+        if (raw.isEmpty()) {
+            logWarn("chroot: app context unavailable ($PROC_SELF_ATTR_CURRENT)")
+        }
+        raw
+    }
 
     /**
      * Probes once per process whether the app can use `su`: the first existing candidate is
@@ -212,6 +232,7 @@ class ChrootShellRunner(
                 bindMounts = context.bindMounts,
                 mode = MODE_EXEC,
                 session = session,
+                context = appContext,
             )
             // No redirectInput here: the wrapper reads the request line from stdin (the jail's
             // own stdin is /dev/null, set by the wrapper's `exec chroot ... < /dev/null`).
@@ -270,6 +291,7 @@ class ChrootShellRunner(
             bindMounts = context.bindMounts,
             mode = MODE_TERM,
             session = session,
+            context = appContext,
         )
         // The process is `su` running the fixed wrapper on a pty: the wrapper silences the
         // echo, prints the handshake marker and only then reads the request line, which the
@@ -554,6 +576,7 @@ class ChrootShellRunner(
             command = context.command,
             stdin = context.stdin,
             bindMounts = context.bindMounts,
+            context = appContext,
         )
 
     private fun workspaceRootOf(linuxDir: File, filesDir: File): String =
@@ -568,6 +591,9 @@ class ChrootShellRunner(
 
         /** Where the helper is installed beside the wrapper and where the wrapper runs it from. */
         internal const val DROP_HELPER_PATH = "/data/local/linux/chroot-drop"
+
+        /** The app's own SELinux context: the 8th request field (empty = stay in ksu). */
+        internal const val PROC_SELF_ATTR_CURRENT = "/proc/self/attr/current"
         val DEFAULT_SU_PATHS = listOf("/system/bin/su", "/data/adb/ksu/bin/su")
         private const val PROBE_TIMEOUT_MS = 2_000L
         private const val BOOTSTRAP_TIMEOUT_MS = 120_000L
@@ -616,8 +642,9 @@ class ChrootShellRunner(
         )
 
         /**
-         * The fixed wrapper's request line: seven space-separated base64 fields
-         * `FILES CWD CMD STDIN MOUNTS MODE SESSION` ("-" = empty), decoded by the wrapper.
+         * The fixed wrapper's request line: eight space-separated base64 fields
+         * `FILES CWD CMD STDIN MOUNTS MODE SESSION CONTEXT` ("-" = empty), decoded by the
+         * wrapper; CONTEXT is the app's own SELinux context (the untrusted_app transition).
          * Base64 keeps every field free of spaces and newlines, and the sync decoding keeps
          * whitespace-only byte payloads intact. The line ends with "\n" (the wrapper's `read`
          * sees a complete line; EOF without a newline makes `read` return nonzero on some
@@ -632,6 +659,7 @@ class ChrootShellRunner(
             bindMounts: List<WorkspaceBindMount>,
             mode: String = MODE_EXEC,
             session: String = "",
+            context: String = "",
         ): String {
             val encoder = Base64.getEncoder()
             fun text(value: String): String =
@@ -646,6 +674,7 @@ class ChrootShellRunner(
                 text(mounts),
                 text(mode),
                 text(session),
+                text(context),
             ).joinToString(" ") + "\n"
         }
 
@@ -759,8 +788,9 @@ class ChrootShellRunner(
         internal val WRAPPER_SCRIPT: String = """
             #!/system/bin/sh
             # AIStack chroot runner — installed root-owned (0700) by the app; lives outside the jail.
-            # The request arrives on stdin as ONE line of 7 space-separated base64 fields:
-            #   FILES CWD CMD STDIN MOUNTS MODE SESSION   ("-" = empty)
+            # The request arrives on stdin as ONE line of 8 space-separated base64 fields:
+            #   FILES CWD CMD STDIN MOUNTS MODE SESSION CONTEXT   ("-" = empty)
+            # CONTEXT is the app's own SELinux context (untrusted_app transition) or "-".
             # MODE is "exec" (empty = exec), "term", "forget" or "kill"; SESSION is "-" (the
             # shared per-workspace rootfs; exec only) or a session id (a private session root
             # under sessions/<id>).
@@ -783,9 +813,9 @@ class ChrootShellRunner(
               printf '\033]0;chroot-ready\007'
             fi
 
-            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64 MODE_B64 SESSION_B64
+            IFS=' ' read -r FILES_B64 CWD_B64 CMD_B64 STDIN_B64 MOUNTS_B64 MODE_B64 SESSION_B64 CONTEXT_B64
             [ "§TTY" = 1 ] && stty echo 2>/dev/null
-            if [ -z "§FILES_B64" ] || [ -z "§CWD_B64" ] || [ -z "§CMD_B64" ] || [ -z "§STDIN_B64" ] || [ -z "§MOUNTS_B64" ] || [ -z "§MODE_B64" ] || [ -z "§SESSION_B64" ]; then
+            if [ -z "§FILES_B64" ] || [ -z "§CWD_B64" ] || [ -z "§CMD_B64" ] || [ -z "§STDIN_B64" ] || [ -z "§MOUNTS_B64" ] || [ -z "§MODE_B64" ] || [ -z "§SESSION_B64" ] || [ -z "§CONTEXT_B64" ]; then
               die "incomplete request"
             fi
 
@@ -795,6 +825,18 @@ class ChrootShellRunner(
             MOUNTS=§(dec "§MOUNTS_B64") || die "bad mounts field"
             MODE=§(dec "§MODE_B64"); [ -n "§MODE" ] || MODE=exec
             SESSION=§(dec "§SESSION_B64")
+            CTX=§(dec "§CONTEXT_B64") || die "bad context field"
+            case "§CTX" in
+              '') ;;
+              u:r:untrusted_app:s0|u:r:untrusted_app:s0:c*|u:r:untrusted_app_*:s0|u:r:untrusted_app_*:s0:c*) ;;
+              *) die "context rejected" ;;
+            esac
+            case "§CTX" in
+              *[!A-Za-z0-9_:,-]*) die "context rejected" ;;
+            esac
+            [ "§{#CTX}" -le 80 ] || die "context rejected"
+            CTXARG="-"
+            [ -n "§CTX" ] && CTXARG="§CTX"
 
             case "§MODE" in
               exec|term|forget|kill|reap) ;;
@@ -1004,7 +1046,7 @@ class ChrootShellRunner(
               fi
               # The drop helper clears the environment (this minimal root has no /etc); the
               # script sets its own PATH and needs no environment.
-              "§HELPER" "§K" 10408 10408 /bin/sh /act.sh §ARGS
+              "§HELPER" "§K" 10408 10408 "-" /bin/sh /act.sh §ARGS
               rc=§?
               exit §rc
             fi
@@ -1048,13 +1090,17 @@ class ChrootShellRunner(
               SROOT="§SDIR/root"
               CHROOT_ROOT="§SROOT"
               mkdir -p "§SROOT" "§SROOT/shared" "§SROOT/workspace" "§SROOT/dev" "§SROOT/tmp" "§SROOT/root" || die "session root failed"
+              # The session root is the jail's / : untrusted_app must be able to search and
+              # read it (system_file: r_dir_perms for every domain), and the symlinks created
+              # below inherit its type.
+              chcon u:object_r:system_file:s0 "§SROOT" || die "session relabel failed"
               mount --bind "§ROOT" "§SROOT/shared" || die "session shared bind failed"
               # the shared rootfs is the system tree via /shared; the mount points are real dirs
               for e in "§ROOT"/* "§ROOT"/.[!.]* "§ROOT"/..?*; do
                 [ -e "§e" ] || [ -L "§e" ] || continue
                 n=§{e##*/}
                 case "§n" in
-                  shared|workspace|dev|tmp|root) continue ;;
+                  shared|workspace|dev|tmp|root|.attr) continue ;;
                 esac
                 ln -s "shared/§n" "§SROOT/§n" || die "session link failed"
               done
@@ -1067,6 +1113,8 @@ class ChrootShellRunner(
             §EXTRA_MOUNTS
             EOF
                 fi
+                umount "§ROOT/.attr" 2>/dev/null
+                rmdir "§ROOT/.attr" 2>/dev/null
                 umount "§ROOT/workspace" 2>/dev/null
                 umount "§ROOT/tmp" 2>/dev/null
                 umount "§ROOT/dev" 2>/dev/null
@@ -1119,6 +1167,17 @@ class ChrootShellRunner(
             # to take the terminal over, and ssh/less/git prompts open it.
             mknod "§CHROOT_ROOT/dev/tty" c 5 0 2>/dev/null && chmod 666 "§CHROOT_ROOT/dev/tty" || echo "chroot-run: mknod tty failed" >&2
             mkdir -p "§CHROOT_ROOT/dev/shm" && chmod 1777 "§CHROOT_ROOT/dev/shm" || die "dev shm failed"
+            # The tmpfs nodes are tmpfs-typed by default; untrusted_app has no tmpfs:chr_file
+            # access but rw to the device types domain.te grants every domain. tty becomes
+            # owntty_device (the pty the shell is attached to), /dev/shm app_data_file so the
+            # jail can still create files there.
+            chcon u:object_r:null_device:s0 "§CHROOT_ROOT/dev/null" || die "chcon null failed"
+            chcon u:object_r:zero_device:s0 "§CHROOT_ROOT/dev/zero" || die "chcon zero failed"
+            chcon u:object_r:full_device:s0 "§CHROOT_ROOT/dev/full" 2>/dev/null
+            chcon u:object_r:random_device:s0 "§CHROOT_ROOT/dev/random" || die "chcon random failed"
+            chcon u:object_r:urandom_device:s0 "§CHROOT_ROOT/dev/urandom" || die "chcon urandom failed"
+            chcon u:object_r:owntty_device:s0 "§CHROOT_ROOT/dev/tty" 2>/dev/null
+            chcon u:object_r:app_data_file:s0 "§CHROOT_ROOT/dev/shm" || die "chcon shm failed"
 
             if [ -n "§MOUNTS" ]; then
               while IFS="§TAB" read -r m_src m_tgt; do
@@ -1154,11 +1213,20 @@ class ChrootShellRunner(
             EOF
             fi
 
+            if [ -n "§CTX" ]; then
+              # untrusted_app transition: /.attr is this task's own /proc/<pid>/attr (the
+              # wrapper execs the helper, so the pid stays the same); the helper writes the
+              # context to /.attr/current before it execs the jail program.
+              mkdir -p "§CHROOT_ROOT/.attr" || die "attr dir failed"
+              umount "§CHROOT_ROOT/.attr" 2>/dev/null
+              mount --bind "/proc/§§/attr" "§CHROOT_ROOT/.attr" || die "attr bind failed"
+            fi
+
             if [ "§MODE" = term ]; then
               # interactive terminal: the wrapper execs the drop helper (it chroots and drops to
               # 10408), then the jail shell; exec keeps the pid. No EXIT trap - the stale-session
               # sweep removes the mounts once the shell is gone.
-              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 \
+              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" \
                 /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
                 TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
                 /bin/sh -c 'cd /workspace || exit 1
@@ -1189,14 +1257,21 @@ class ChrootShellRunner(
               SCRIPT="mkdir -p /tmp/rikkahub/chroot 2>/dev/null
             printf '%s\n' \"\$\$\" > \"/tmp/rikkahub/chroot/§SESSION.pid\" 2>/dev/null
             §SCRIPT"
-              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 /bin/sh -c "§SCRIPT" < /dev/null 9>&9
+              exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" /bin/sh -c "§SCRIPT" < /dev/null 9>&9
             fi
 
-            if [ -n "§IN" ]; then
-              "§HELPER" "§CHROOT_ROOT" 10408 10408 /bin/sh -c "§SCRIPT" < "§IN"
-            else
-              "§HELPER" "§CHROOT_ROOT" 10408 10408 /bin/sh -c "§SCRIPT" < /dev/null
+            # Foreground call on the shared rootfs: a child sh (new pid) binds its own
+            # /proc/<pid>/attr into the root when a context is requested, then becomes the
+            # helper and the jail shell - the task that writes /.attr/current is the task that
+            # execs the program. The parent keeps the EXIT trap and the exit status.
+            FIN=§{IN:-/dev/null}
+            /system/bin/sh -c 'R="§1"; X="§2"; shift 2
+            if [ "§X" != "-" ]; then
+              mkdir -p "§R/.attr" || { echo "chroot-run: attr dir failed" >&2; exit 125; }
+              umount "§R/.attr" 2>/dev/null
+              mount --bind "/proc/§§/attr" "§R/.attr" || { echo "chroot-run: attr bind failed" >&2; exit 125; }
             fi
+            exec "§@"' sh "§CHROOT_ROOT" "§CTXARG" "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" /bin/sh -c "§SCRIPT" < "§FIN"
             exit §?
         """.trimIndent().replace('§', '$')
 
@@ -1221,7 +1296,7 @@ class ChrootShellRunner(
               ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
-            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v3
             # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
             # "Root configuration the app cannot see"): each one tried in a scratch dir, one line
             # per failure naming the capability, so a broken profile is a one-line diagnosis
@@ -1310,8 +1385,23 @@ class ChrootShellRunner(
               echo 'workspace:x:10408:' >> "§ROOT/etc/group" || exit 1
             fi
             chmod 644 "§ROOT/etc/resolv.conf" 2>/dev/null
+            # Relabel for the untrusted_app jail (WORKSPACE-DESIGN.md, "untrusted_app
+            # transition"): the seeded tree becomes system_file - untrusted_app can open,
+            # read, map and execute system_file (domain.te allow { appdomain coredomain }
+            # system_file:file { execute read open getattr map }; app.te x_file_perms adds
+            # execute_no_trans) and never write it (neverallow appdomain system_file_type).
+            # The jail home stays the agent's: app_data_file, 10408-owned.
+            find "§ROOT" -type d -exec chcon u:object_r:system_file:s0 {} + || { echo "chroot-bootstrap: chcon dirs failed" >&2; exit 1; }
+            find "§ROOT" -type f -exec chcon u:object_r:system_file:s0 {} + || { echo "chroot-bootstrap: chcon files failed" >&2; exit 1; }
+            find "§ROOT" -type l -exec chcon -h u:object_r:system_file:s0 {} + || { echo "chroot-bootstrap: chcon symlinks failed" >&2; exit 1; }
+            if [ -d "§ROOT/root" ]; then
+              find "§ROOT/root" -type d -exec chcon u:object_r:app_data_file:s0 {} + || { echo "chroot-bootstrap: chcon home dirs failed" >&2; exit 1; }
+              find "§ROOT/root" -type f -exec chcon u:object_r:app_data_file:s0 {} + || { echo "chroot-bootstrap: chcon home files failed" >&2; exit 1; }
+              find "§ROOT/root" -type l -exec chcon -h u:object_r:app_data_file:s0 {} + || { echo "chroot-bootstrap: chcon home symlinks failed" >&2; exit 1; }
+            fi
             chmod 700 /data/local/linux
             echo ok > "§MARKER" || exit 1
+
             echo "chroot-bootstrap: seeded §ROOT from §SRC"
         """.trimIndent().replace('§', '$')
     }

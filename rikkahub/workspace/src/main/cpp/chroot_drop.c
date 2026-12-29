@@ -4,16 +4,19 @@
 // packages it beside the other native libs), installed root-owned 0700 beside the wrapper
 // (/data/local/linux/chroot-drop) and executed by the wrapper as root. It is the only
 // executable the wrapper runs as root: it chroots into the jail root, drops supplementary
-// groups, gid/uid, the capability bounding set and every capability, sets no_new_privs and
-// execs the jail program with a minimal environment. Nothing from the seeded rootfs ever
-// runs as root, and the rootfs needs no setpriv.
+// groups, gid/uid, the capability bounding set and every capability, sets no_new_privs,
+// optionally transitions the process into the app's SELinux context (the "untrusted_app
+// transition", WORKSPACE-DESIGN.md) by writing it to the bound attr file /.attr/current,
+// and execs the jail program with a minimal environment. Nothing from the seeded rootfs
+// ever runs as root, and the rootfs needs no setpriv.
 //
 // Errors print with the wrapper's "chroot-run:" prefix and exit 125, so the app treats a
 // failed helper like any wrapper rejection (PRoot fallback, logged in WorkspaceChroot).
 //
-// Usage: chroot-drop <root> <uid> <gid> <program> [args...]
+// Usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]
 
 #include <errno.h>
+#include <fcntl.h>
 #include <grp.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -52,9 +55,25 @@ static int parse_id(const char *text, long *out) {
     return 0;
 }
 
+// The wrapper has already validated the context; check the shape again here: an app-domain
+// context u:r:untrusted_app[_NN]:s0[:cNN,cNN,...] and nothing that could confuse anything
+// downstream (the string is only written to /.attr/current).
+static int valid_context(const char *ctx) {
+    if (strncmp(ctx, "u:r:untrusted_app", 17) != 0) return 0;
+    size_t n = strlen(ctx);
+    if (n == 0 || n > 80) return 0;
+    for (size_t i = 0; i < n; i++) {
+        char c = ctx[i];
+        int ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                 c == '_' || c == ':' || c == ',';
+        if (!ok) return 0;
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
-    if (argc < 5) {
-        fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop <root> <uid> <gid> <program> [args...]\n");
+    if (argc < 6) {
+        fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]\n");
         return HELPER_EXIT;
     }
     const char *root = argv[1];
@@ -68,8 +87,13 @@ int main(int argc, char **argv) {
         fprintf(stderr, "chroot-run: drop helper: bad uid/gid\n");
         return HELPER_EXIT;
     }
-    if (argv[4][0] != '/') {
-        fprintf(stderr, "chroot-run: drop helper: program must be an absolute path: %s\n", argv[4]);
+    const char *ctx = argv[4];
+    if (strcmp(ctx, "-") != 0 && !valid_context(ctx)) {
+        fprintf(stderr, "chroot-run: drop helper: context rejected: %s\n", ctx);
+        return HELPER_EXIT;
+    }
+    if (argv[5][0] != '/') {
+        fprintf(stderr, "chroot-run: drop helper: program must be an absolute path: %s\n", argv[5]);
         return HELPER_EXIT;
     }
 
@@ -99,10 +123,26 @@ int main(int argc, char **argv) {
 
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) return fail("PR_SET_NO_NEW_PRIVS");
 
+    // The untrusted_app transition: /.attr is the wrapper's bind of /proc/<this pid>/attr,
+    // and this process is the one that execs the jail program (same pid, same task), so a
+    // fresh open and write here transitions the task itself. The kernel refuses the write
+    // when the opener's mm is not the writer's, which is why the write is here and not in
+    // the wrapper. A failed write is fatal: the program never runs in the ksu domain.
+    if (strcmp(ctx, "-") != 0) {
+        int fd = open("/.attr/current", O_WRONLY | O_CLOEXEC);
+        if (fd < 0) return fail("open /.attr/current");
+        size_t len = strlen(ctx);
+        if (write(fd, ctx, len) != (ssize_t) len) {
+            close(fd);
+            return fail("write /.attr/current");
+        }
+        if (close(fd) != 0) return fail("close /.attr/current");
+    }
+
     static char *const env[] = {
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         NULL,
     };
-    execve(argv[4], &argv[4], env);
+    execve(argv[5], &argv[5], env);
     return fail("execve");
 }

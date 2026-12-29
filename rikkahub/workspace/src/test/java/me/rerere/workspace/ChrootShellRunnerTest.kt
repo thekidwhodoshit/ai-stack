@@ -191,7 +191,7 @@ class ChrootShellRunnerTest {
     }
 
     @Test
-    fun `request line carries seven base64 fields`() {
+    fun `request line carries eight base64 fields`() {
         val skills = File(tmp.root, "skills").apply { mkdirs() }
         val line = ChrootShellRunner.buildRequestLine(
             filesDir = "/data/user/0/dev.aistack/files/workspaces/ws/files",
@@ -199,10 +199,11 @@ class ChrootShellRunnerTest {
             command = "echo hi && ls 'a b'",
             stdin = "payload\n".toByteArray(),
             bindMounts = listOf(WorkspaceBindMount(source = skills, target = "/skills")),
+            context = "u:r:untrusted_app:s0:c152,c257,c512,c768",
         )
 
         val fields = line.trimEnd('\n').split(' ')
-        assertEquals(7, fields.size)
+        assertEquals(8, fields.size)
         assertTrue(line.endsWith("\n"))
         fun decode(field: String): String =
             if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
@@ -213,6 +214,7 @@ class ChrootShellRunnerTest {
         assertEquals("${skills.absolutePath}\t/skills", decode(fields[4]))
         assertEquals(ChrootShellRunner.MODE_EXEC, decode(fields[5]))
         assertEquals("", decode(fields[6]))
+        assertEquals("u:r:untrusted_app:s0:c152,c257,c512,c768", decode(fields[7]))
     }
 
     @Test
@@ -226,11 +228,12 @@ class ChrootShellRunnerTest {
         )
 
         val fields = line.trimEnd('\n').split(' ')
-        assertEquals(7, fields.size)
+        assertEquals(8, fields.size)
         assertEquals("-", fields[1])
         assertEquals("-", fields[3])
         assertEquals("-", fields[4])
         assertEquals("-", fields[6])
+        assertEquals("-", fields[7])
     }
 
     @Test
@@ -246,7 +249,7 @@ class ChrootShellRunnerTest {
         )
 
         val fields = line.trimEnd('\n').split(' ')
-        assertEquals(7, fields.size)
+        assertEquals(8, fields.size)
         assertEquals("term", String(Base64.getDecoder().decode(fields[5]), Charsets.UTF_8))
         assertEquals("term-1a2b3c4d", String(Base64.getDecoder().decode(fields[6]), Charsets.UTF_8))
         assertEquals("-", fields[2])
@@ -268,7 +271,7 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.runKillRequest(su.absolutePath, files, listOf(12, 34)))
 
         val fields = capture.readText().trimEnd('\n').split(' ')
-        assertEquals(7, fields.size)
+        assertEquals(8, fields.size)
         fun decode(field: String): String =
             if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
         assertEquals(files.absolutePath, decode(fields[0]))
@@ -289,7 +292,7 @@ class ChrootShellRunnerTest {
         assertEquals(3, ChrootShellRunner.runReapRequest(su.absolutePath, files))
 
         val fields = capture.readText().trimEnd('\n').split(' ')
-        assertEquals(7, fields.size)
+        assertEquals(8, fields.size)
         fun decode(field: String): String =
             if (field == "-") "" else String(Base64.getDecoder().decode(field), Charsets.UTF_8)
         assertEquals("", decode(fields[2]))
@@ -319,16 +322,21 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.startsWith("#!/system/bin/sh\n"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-run:"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("HELPER=" + ChrootShellRunner.DROP_HELPER_PATH))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /bin/sh -c"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /bin/sh -c \"\$SCRIPT\" < \"\$IN\""))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$K\" 10408 10408 /bin/sh /act.sh \$ARGS"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 \"\$CTXARG\" /bin/sh -c"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$@\"' sh \"\$CHROOT_ROOT\" \"\$CTXARG\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("\"\$HELPER\" \"\$K\" 10408 10408 \"-\" /bin/sh /act.sh \$ARGS"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("drop helper missing"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("context rejected"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mount --bind \"/proc/\$\$/attr\" \"\$CHROOT_ROOT/.attr\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chcon u:object_r:null_device:s0"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chcon u:object_r:app_data_file:s0 \"\$CHROOT_ROOT/dev/shm\""))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chcon u:object_r:system_file:s0 \"\$SROOT\""))
         assertFalse(ChrootShellRunner.WRAPPER_SCRIPT.contains("setpriv"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("incomplete request"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("mknod \"\$CHROOT_ROOT/dev/null\" c 1 3"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/.in."))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("MODE_B64 SESSION_B64"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("MODE_B64 SESSION_B64 CONTEXT_B64"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stty -echo"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("chroot-ready"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("export WORKSPACE_MODE=chroot"))
@@ -369,14 +377,19 @@ class ChrootShellRunnerTest {
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("echo \"reap: \$TREE\""))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/data/local/linux/ws/*"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("stdin not supported in a session"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 \\"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 \"\$CTXARG\" \\"))
         assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("/usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"))
-        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 /bin/sh -c \"\$SCRIPT\" < /dev/null 9>&9"))
+        assertTrue(ChrootShellRunner.WRAPPER_SCRIPT.contains("exec \"\$HELPER\" \"\$CHROOT_ROOT\" 10408 10408 \"\$CTXARG\" /bin/sh -c \"\$SCRIPT\" < /dev/null 9>&9"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("/data/local/linux/ws/"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("workspace:x:10408:10408::/root:/bin/bash"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chmod 644 \"\$ROOT/etc/resolv.conf\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mkdir -p \"\$ROOT/workspace\" \"\$ROOT/tmp\" \"\$ROOT/var/tmp\""))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-bootstrap: seeded"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains(".seeded.v3"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("find \"\$ROOT\" -type f -exec chcon u:object_r:system_file:s0 {} +"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("find \"\$ROOT\" -type l -exec chcon -h u:object_r:system_file:s0 {} +"))
+        assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("find \"\$ROOT/root\" -type f -exec chcon u:object_r:app_data_file:s0 {} +"))
+
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("chroot-check: FAILED:"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("mount namespace (Global)"))
         assertTrue(ChrootShellRunner.BOOTSTRAP_SCRIPT.contains("bind mount (SYS_ADMIN)"))

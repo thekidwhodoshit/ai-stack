@@ -1677,3 +1677,68 @@ Installed on the phone.
   `/` has the same mtime, 23:38:34.579913710) and ran in chroot: `id` = uid 10408,
   `/usr/bin/setpriv` absent, only `/usr/bin/setpriv.bak` (68024 bytes). The rootfs needs no
   setpriv.
+
+**untrusted_app transition built in source 2026-12-29 (next build 681).** The ksu jail
+runs the shell in the app's own SELinux context; the relabel, the request field and the
+`/.attr` bind from the 2026-12-23 plan (steps 2 and 3) land together, because either half
+alone breaks the jail.
+- *Relabel (seed and sessions).* `BOOTSTRAP_SCRIPT`: after the chown, the seeded tree is
+  relabeled `system_file` (`find -type d / -type f` with `chcon u:object_r:system_file:s0`,
+  `find -type l` with `chcon -h`), the jail home `$ROOT/root` to `app_data_file`
+  (10408-owned). The marker moves `.seeded` → `.seeded.v3`, so an existing install re-seeds
+  once on the first chroot call after the upgrade (the PRoot rootfs fingerprint is
+  unchanged; the missing marker is what forces the seed). Sessions: the session root
+  `$SROOT` is chcon'd `system_file` before the symlinks are created (they inherit it; the
+  `.attr` name is skipped by the link loop), the shared bind shows the rootfs labels, and
+  the tmpfs `/dev` nodes are relabeled after mknod: `null_device`, `zero_device`,
+  `full_device`, `random_device`, `urandom_device`, `owntty_device` (tty), and `/dev/shm`
+  `app_data_file`. A failed chcon on a required node or on the seed tree fails the seed
+  (bootstrap FAILED → PRoot fallback); `full` and `tty` chcon are best-effort.
+- *Why `system_file`.* Checked in AOSP main sepolicy: `private/domain.te` has
+  `allow { appdomain coredomain } system_file:file { execute read open getattr map };`,
+  `allow domain { system_file … }:dir r_dir_perms;` and `allow domain system_file:lnk_file
+  { getattr read };`; `private/app.te` adds `allow appdomain system_file:file x_file_perms;`
+  (which brings `execute_no_trans`) and `allow appdomain system_file:lnk_file { getattr open
+  read };`. Writes are neverallowed (`neverallow appdomain system_file_type:dir_file_class_set
+  { create write … }`). So a `system_file` tree is readable, executable and not writable by
+  untrusted_app. `domain.te` grants every domain rw to `null_device`, `zero_device`,
+  `random_device` and `owntty_device` (full is not granted — `/dev/full` stays denied).
+  KernelSU's `ksu` domain is permissive with `mlstrustedsubject` and allow-all
+  (KernelSU `kernel/selinux/rules.c`), so the chcon calls and the categorized transition
+  are not blocked by policy (to be confirmed on the device).
+- *Request line*: 8 fields, `FILES CWD CMD STDIN MOUNTS MODE SESSION CONTEXT`. CONTEXT is
+  the app's own `/proc/self/attr/current` read once per process (`ChrootShellRunner.appContext`;
+  empty + `chroot: app context unavailable (…)` when unreadable). The wrapper validates it
+  (`u:r:untrusted_app[_*]:s0[:c…]`, charset `[A-Za-z0-9_:,]`, ≤ 80 chars) and dies
+  `context rejected` otherwise; empty means no transition (ksu, as before). kill/reap/forget
+  send no context.
+- *Transition (helper).* `chroot-drop <root> <uid> <gid> <context|-> <program> [args…]`:
+  after chroot, the cap drop and `no_new_privs`, when a context is given it opens
+  `/.attr/current` fresh, writes the context (the kernel's opener-mm check needs the task
+  itself to open and write) and fails closed on any error (exit 125, `chroot-run: drop
+  helper: …`) before `execve`, so the jail program never runs in the ksu domain. The helper
+  validates the context prefix/charset again.
+- *`/.attr` bind.* When a context is requested the wrapper binds `/proc/<pid>/attr` to
+  `$CHROOT_ROOT/.attr`: for term and background the wrapper itself (it execs the helper, so
+  the pid is the same across both execs); for foreground calls a child `/system/bin/sh`
+  (new pid) binds its own attr dir, then execs the helper and the shell — the parent keeps
+  the EXIT trap (which now also umounts and rmdirs `$ROOT/.attr`) and the exit status.
+  Sessions' `.attr` bind is removed by `purge_session` like the other session mounts.
+- *kill/reap* stays in the ksu domain (context `-`): ksu is permissive + mlstrustedsubject,
+  so reading `/proc/<pid>/stat|root` and signalling untrusted_app:s0:c… processes is
+  expected to work; the app's `destroyForcibly` remains the fallback.
+- *Known limit (from the plan).* Binaries inside the workspace (`app_data_file`) no longer
+  execve under untrusted_app (`execute_no_trans` is not granted on app_data_file);
+  scripts through an interpreter still run, `.git/hooks` do not.
+- Verified in source only: extracted wrapper/bootstrap pass `sh -n` and `bash -n`; the unit
+  tests' 73 script literals were checked against the extracted scripts; the build compiles
+  the helper and runs the tests.
+- Device check: install 681, runner on. The PRoot rootfs fingerprint is unchanged, so no `chroot: reseed …`; the missing
+  `.seeded.v3` marker makes the seed re-copy and relabel (`chroot-bootstrap: seeded …`); the
+  jail then
+  runs `id` = uid 10408, `cat /.attr/current` = `u:r:untrusted_app:s0:c…` (the app's context),
+  `echo $WORKSPACE_MODE` = chroot, `ls /` and `rg --version` work (read + exec), and writing
+  in `/root` and `/workspace` works. Terminal tab: same. Background command + kill: ends.
+  Diagnostics: no `wrapper rejected the call (chroot-run: drop helper: …)` and no
+  `attr bind failed`. If the seed's chcon is denied the log names the failing chcon line
+  (`chroot-bootstrap: chcon … failed`) and the workspace falls back to PRoot.
