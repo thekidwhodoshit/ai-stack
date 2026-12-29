@@ -460,7 +460,85 @@ class ChrootShellRunnerTest {
         assertTrue(hints.any { it.contains("drop helper missing") })
     }
 
+    @Test
+    fun `three failed bootstraps in a row start a ten minute back-off`() {
+        val calls = File(tmp.root, "calls.log")
+        val su = fakeSu(
+            """
+            printf '%s\n' "${'$'}2" >> '${calls.absolutePath}'
+            case "${'$'}2" in
+              "id -u") echo 0 ;;
+              "sh -s") echo "chroot-bootstrap: nope" >&2; exit 1 ;;
+              *) exit 0 ;;
+            esac
+            """.trimIndent()
+        )
+        val native = tmp.newFolder("native")
+        File(native, ChrootShellRunner.DROP_HELPER_LIB).writeBytes(byteArrayOf(1, 2, 3))
+        val hints = mutableListOf<String>()
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = listOf(su.absolutePath),
+            nativeLibraryDir = native,
+            logWarn = { hints += it },
+        )
+        val ctx = context(useChroot = true)
+
+        repeat(3) { assertEquals("fallback", runner.execute(ctx).stdout) }
+        val afterThree = calls.readLines().size
+        assertTrue(afterThree > 1)
+        assertTrue(hints.any { it.contains("3 times in a row") })
+        assertEquals(3, fallback.executeCalls)
+
+        // The fourth call is skipped: no su call, still the PRoot fallback.
+        assertEquals("fallback", runner.execute(ctx).stdout)
+        assertEquals(afterThree, calls.readLines().size)
+        assertEquals(4, fallback.executeCalls)
+    }
+
+    @Test
+    fun `a successful bootstrap resets the failure count`() {
+        val mode = File(tmp.root, "mode")
+        val seedCalls = File(tmp.root, "seeds.log")
+        val su = fakeSu(
+            """
+            case "${'$'}2" in
+              "id -u") echo 0 ;;
+              "sh -s")
+                printf 'x\n' >> '${seedCalls.absolutePath}'
+                if [ "${'$'}(cat '${mode.absolutePath}' 2>/dev/null)" = fail ]; then exit 1; fi
+                echo "chroot-bootstrap: rootfs present" ;;
+              "/data/local/linux/chroot-run.sh") cat > /dev/null; echo ok ;;
+              *) cat > /dev/null ;;
+            esac
+            """.trimIndent()
+        )
+        val native = tmp.newFolder("native")
+        File(native, ChrootShellRunner.DROP_HELPER_LIB).writeBytes(byteArrayOf(1, 2, 3))
+        val fallback = RecordingRunner()
+        val runner = ChrootShellRunner(
+            fallback = fallback,
+            suCandidates = listOf(su.absolutePath),
+            nativeLibraryDir = native,
+        )
+        val ctx = context(useChroot = true)
+
+        mode.writeText("fail")
+        assertEquals("fallback", runner.execute(ctx).stdout)
+        assertEquals("fallback", runner.execute(ctx).stdout)
+        mode.writeText("ok")
+        assertEquals("ok\n", runner.execute(ctx).stdout)
+
+        // One failure after the reset still attempts the seed (the count did not carry over).
+        mode.writeText("fail")
+        val seedsBefore = seedCalls.readLines().size
+        assertEquals("fallback", runner.execute(ctx).stdout)
+        assertEquals(seedsBefore + 1, seedCalls.readLines().size)
+    }
+
     private fun fakeSu(body: String): File {
+
         val su = tmp.newFile("su")
         su.writeText("#!/bin/sh\n$body\n")
         su.setExecutable(true)

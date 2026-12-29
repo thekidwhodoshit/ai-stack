@@ -88,6 +88,23 @@ class ChrootShellRunner(
     // mount. Background commands and the terminal use their own session roots instead.
     private val execLock = ReentrantLock()
 
+    // Bootstrap failures in a row per workspace (the linuxDir path) and the back-off
+    // deadline (System.currentTimeMillis() until which the bootstrap is skipped). In-memory
+    // only: an app restart retries at once. Three failures in a row back off for ten
+    // minutes so a broken seed or wrapper is not re-run on every call.
+    private val bootstrapFailures = ConcurrentHashMap<String, Int>()
+    private val bootstrapBackoffUntil = ConcurrentHashMap<String, Long>()
+
+    /** True while this workspace's bootstrap is backing off after repeated failures. */
+    private fun inBootstrapBackoff(linuxDir: File): Boolean {
+        val key = linuxDir.absolutePath
+        val until = bootstrapBackoffUntil[key] ?: return false
+        if (System.currentTimeMillis() < until) return true
+        bootstrapBackoffUntil.remove(key)
+        bootstrapFailures.remove(key)
+        return false
+    }
+
     // The app's own SELinux context (e.g. u:r:untrusted_app:s0:c152,c257,c512,c768), read
     // once per process; empty when /proc/self/attr/current cannot be read (the jail then
     // stays in the ksu domain, as before the transition).
@@ -125,10 +142,14 @@ class ChrootShellRunner(
             is Availability.Ready -> probed
             is Availability.Unavailable -> return executeFailed(context, "root unavailable (${probed.reason})")
         }
+        if (inBootstrapBackoff(context.linuxDir)) {
+            return executeFailed(context, "rootfs bootstrap backing off")
+        }
         execLock.withLock {
             if (!ensureBootstrapped(ready.su, context.linuxDir)) {
                 return executeFailed(context, "rootfs bootstrap failed")
             }
+            bootstrapFailures.remove(context.linuxDir.absolutePath)
             repairWorkspaceOnce(context.filesDir, context.root)
             val result = try {
                 ProcessBuilder(ready.su, "-c", WRAPPER_PATH)
@@ -211,9 +232,13 @@ class ChrootShellRunner(
             is Availability.Ready -> probed
             is Availability.Unavailable -> return backgroundFailed(context, id, "root unavailable (${probed.reason})")
         }
+        if (inBootstrapBackoff(context.linuxDir)) {
+            return backgroundFailed(context, id, "rootfs bootstrap backing off")
+        }
         if (!ensureBootstrapped(ready.su, context.linuxDir)) {
             return backgroundFailed(context, id, "rootfs bootstrap failed")
         }
+        bootstrapFailures.remove(context.linuxDir.absolutePath)
         repairWorkspaceOnce(context.filesDir, context.root)
         val session = "$BACKGROUND_SESSION_PREFIX$id"
         return try {
@@ -278,9 +303,13 @@ class ChrootShellRunner(
             is Availability.Ready -> probed
             is Availability.Unavailable -> return terminalFailed(context, "root unavailable (${probed.reason})")
         }
+        if (inBootstrapBackoff(context.linuxDir)) {
+            return terminalFailed(context, "rootfs bootstrap backing off")
+        }
         if (!ensureBootstrapped(ready.su, context.linuxDir)) {
             return terminalFailed(context, "rootfs bootstrap failed")
         }
+        bootstrapFailures.remove(context.linuxDir.absolutePath)
         repairWorkspaceOnce(context.filesDir, workspaceRootOf(context.linuxDir, context.filesDir))
         val session = TERMINAL_SESSION_PREFIX + UUID.randomUUID().toString().substring(0, 8)
         val line = buildRequestLine(
@@ -409,6 +438,23 @@ class ChrootShellRunner(
     }
 
     /**
+     * Counts a bootstrap failure for [key] (the linuxDir path); the third failure in a row
+     * starts the back-off, after which [inBootstrapBackoff] skips the bootstrap until it
+     * expires (then a fresh attempt is allowed, with the count starting over).
+     */
+    private fun recordBootstrapFailure(key: String) {
+        val failures = (bootstrapFailures[key] ?: 0) + 1
+        if (failures < BOOTSTRAP_FAILURE_LIMIT) {
+            bootstrapFailures[key] = failures
+            return
+        }
+        bootstrapFailures.remove(key)
+        bootstrapBackoffUntil[key] = System.currentTimeMillis() + BOOTSTRAP_BACKOFF_MS
+        val root = File(key).parentFile?.name ?: key
+        logWarn("chroot: bootstrap failed $failures times in a row for $root; backing off for 10 minutes")
+    }
+
+    /**
      * Installs the fixed wrapper (its text is the stdin of a constant command) and seeds this
      * workspace's chroot rootfs from its PRoot rootfs when it is not there yet. Runs once per
      * process per workspace; a failure keeps the PRoot fallback for that workspace for the rest
@@ -422,6 +468,7 @@ class ChrootShellRunner(
             return when (bootstrap(su, linuxDir)) {
                 BootstrapOutcome.READY -> {
                     bootstrapStates[key] = true
+                    bootstrapFailures.remove(key)
                     true
                 }
                 // A live session defers the re-seed: keep the current rootfs and retry on the
@@ -429,6 +476,7 @@ class ChrootShellRunner(
                 BootstrapOutcome.DEFERRED -> true
                 BootstrapOutcome.FAILED -> {
                     bootstrapStates[key] = false
+                    recordBootstrapFailure(key)
                     false
                 }
             }
@@ -597,6 +645,13 @@ class ChrootShellRunner(
         val DEFAULT_SU_PATHS = listOf("/system/bin/su", "/data/adb/ksu/bin/su")
         private const val PROBE_TIMEOUT_MS = 2_000L
         private const val BOOTSTRAP_TIMEOUT_MS = 120_000L
+
+        /** Consecutive bootstrap failures per workspace before the back-off starts. */
+        internal const val BOOTSTRAP_FAILURE_LIMIT = 3
+
+        /** How long a workspace's bootstrap is skipped after that many failures in a row. */
+        internal const val BOOTSTRAP_BACKOFF_MS = 10 * 60 * 1000L
+
         private const val SESSION_START_TIMEOUT_MS = 5_000L
         private const val REAP_TIMEOUT_MS = 1_000L
         private const val FORGET_TIMEOUT_MS = 30_000L

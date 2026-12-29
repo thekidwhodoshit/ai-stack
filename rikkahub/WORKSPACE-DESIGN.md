@@ -1904,3 +1904,28 @@ warnings (none), release `aistack/690` published.** `:workspace:testDebugUnitTes
 passed with the chcon-before-chown ordering assertion. Device check next with the 7-cap
 profile: install 690, first chroot call re-seeds (`.seeded.v7`) and must come up uid 10408
 with no `chroot-check: … failed` and no chmod/chcon EPERM in the seed.
+
+**690 device check with the 7-cap profile (`DAC_OVERRIDE, CHOWN, SETUID, SETGID,
+SYS_CHROOT, SYS_ADMIN, MKNOD`) — PASSED.** The reordered seed (690) ran cleanly: the
+first call came up `WORKSPACE_MODE=chroot`, uid 10408, `ls /` and `rg --version` work,
+writes in `/root` and `/workspace` land, `/.attr` is EACCES (transition active); no
+`chroot-check: … failed`, no chmod/chcon EPERM. 688's failure was the chown-before-chmod
+order, fixed in 690.
+
+**692 — bootstrap back-off (operator: 3 failures in a row → 10 minutes).** The bootstrap
+(seeding and wrapper/helper loading) could be re-attempted on every call — every PRoot
+fallback drops the per-process bootstrap memo (`forgetBootstrapState`), so a broken seed
+re-ran on each call (the 688 device run: one failed seed per call). `ChrootShellRunner`
+now keeps per-workspace (linuxDir path) consecutive-failure count and a back-off deadline,
+in memory only (an app restart retries at once): three failed bootstraps in a row (Any
+outcome FAILED from `bootstrap()`) log `chroot: bootstrap failed 3 times in a row for
+<root>; backing off for 10 minutes` once and skip the bootstrap for ten minutes
+(`BOOTSTRAP_FAILURE_LIMIT = 3`, `BOOTSTRAP_BACKOFF_MS = 10 min`). While backed off,
+`execute`, `startBackground` and `terminalLaunch` do not run `su`/the seed and fall back
+to PRoot (or return the reason with the fallback off). A successful bootstrap (`READY`, or
+a chroot call that gets past the bootstrap) resets the count; after the deadline the next
+call tries again with a fresh count. Wrapper rejections after a successful bootstrap are
+not counted (they are cheap and clear when the cause is fixed). Unit tests: three failing
+bootstraps → the fourth `execute` makes no `su` call and still returns the PRoot result,
+with the warn once; and a success between failures resets the count. Source-verified only
+— the next dispatched build is the check.
