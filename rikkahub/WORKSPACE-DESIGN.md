@@ -2068,3 +2068,12 @@ dir is `/data/user/0/dev.aistack/files/workspaces/a3d9b47b-a23c-47f6-81f5-84d6d4
 .../files/ksu-trash-web-ui'` removed both trash dirs. `/workspace` is back to four entries
 (`ai-stack probe.txt rikkahub-agent-pure searchmob-upstream`); the fresh
 `.claude/skills` / `web-ui/AGENTS.md` still read (`lrwxrwxrwx+`) and `git status` is clean.
+**700 build (run 52531710125, commit `20b7a1a`, green): assemble 7m 37s, tests 1m 51s,
+warnings (none), release `aistack/700` published** (APK `aistack-3.4.1-700.apk` +
+`aistack-3.4.1-700-source.tar.gz`); dispatch tag deleted. `:workspace:compileDebugUnitTestKotlin`
+and `:workspace:testDebugUnitTest` ran and passed with the new `--kill` / `--reap` wrapper
+assertions. The published log is the 400-line tail of the Gradle output, so the NDK's
+chroot_drop compile lines are not in it; the green assemble is the compile check (no
+warnings). Device check next with 700 under the 7-cap profile: chroot `id`/`rg`/write, a
+background command + kill (expect exit 143, no `chroot-run: drop helper:` line), the
+terminal tab once, and a reap at app start after a force-stop with a jailed sleep running.
