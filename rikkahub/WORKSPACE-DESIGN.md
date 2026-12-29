@@ -1802,3 +1802,15 @@ passed with the phone-label / `chcon -Rh` changes, APK assert passed. Device che
 - Still to check: the terminal tab (uid and a written file's label) and the PRoot cross-read
   (runner off: read the jail-created `/workspace/trans-test.txt`; the old label-mix failure
   on `rikkahub/.claude/skills` / `rikkahub/web-ui/AGENTS.md` is pre-683 files and stays).
+
+**683 device check — remaining items, passed.** Terminal tab: `id` = uid 10408 and
+`echo x > /root/term-test.txt` inside the tab; `su -c 'ls -lZ
+/data/local/linux/ws/a3d9b47b-…/root/root/term-test.txt'` from Termux (the su command must
+run from Termux, not from inside the jail where it just asks for a password) →
+`u:object_r:app_data_file:s0:c152,c257,c512,c768`. Cross-mode, runner off (PRoot, app
+domain): `cat /workspace/trans-test.txt` printed `ws-write` (the jail-created file reads
+from PRoot — the label mix is gone for post-683 files) and PRoot wrote
+`/workspace/proot-test.txt`; runner back on: the jail read it (`proot-write`) and wrote
+`jail-test2.txt`. Test files removed from /workspace and /root afterwards. The ksu-era
+symlinks `rikkahub/.claude/skills` / `rikkahub/web-ui/AGENTS.md` are still reported modified
+by `git status` in PRoot (created before the transition; recreate in-chroot to fix).
