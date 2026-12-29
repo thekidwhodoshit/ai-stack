@@ -1776,3 +1776,7 @@ marker bump work; three fixes for 683:
 - Note for the next check: if the seed step is still slow, the log line between `root
   available` and `seeded` tells whether it was the seed or something else (the fingerprint
   walk was measured at 1.3 s under PRoot).
+
+**683 build (run 52423105730, commit `ad027e3`, green): assemble 10m, tests 2m 45s,
+warnings (none), release `aistack/683` published.** `:workspace:testDebugUnitTest` ran and
+passed with the phone-label / `chcon -Rh` changes, APK assert passed. Device check next.
