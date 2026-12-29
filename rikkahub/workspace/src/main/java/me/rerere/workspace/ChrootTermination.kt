@@ -13,9 +13,9 @@ private const val EXIT_WAIT_MS = 2_000L
  * 进程 (KernelSU 只给其他域 `ksu:process sigchld`), root 包装脚本也没有 CAP_KILL (uid 0 对 uid
  * 10408) 且 hidepid=2 让 root 看不到 uid 10408 的 /proc; app 也读不了 ksu 域进程的
  * `/proc/<pid>/stat`。所以 app 只把会话的根 pid 交给 [ChrootShellRunner.runKillRequest]
- * (包装脚本的 MODE=kill 请求): 包装脚本在一个私有 chroot (`/data/local/linux/.kill.$$`,
- * 绑 rootfs 的 bin/lib/usr 加 /proc) 里用 drop helper 降到 10408 后跑 act.sh — 发送者与目标同 uid
- * 同域, 能读 `/proc/<pid>/stat` 自己把 PPid 树从给定的 pid 展开, 然后 TERM、短暂等待、KILL。
+ * (包装脚本的 MODE=kill 请求): drop helper 自己的原生 `--kill` 模式降到 uid 10408 (ksu 域,
+ * context `-`) — 发送者与目标同 uid 同域, 能读 `/proc/<pid>/stat` 自己把 PPid 树从给定的
+ * pid 展开, 然后 TERM、半秒、KILL; 不再在 ksu 域里跑种子 rootfs 的 /bin/sh。
  * 子孙进程从 `/proc/<pid>/stat` 的 PPid 走: jail 没有 pid namespace, 自己 setsid 或双 fork
  * 成守护进程的命令会脱离这棵树 (逃不掉的部分记在 WORKSPACE-DESIGN.md)。
  */

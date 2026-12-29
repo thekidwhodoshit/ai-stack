@@ -11,17 +11,25 @@
 // rlimits, and execs the jail program with a minimal environment. Nothing from the seeded
 // rootfs ever runs as root, and the rootfs needs no setpriv.
 //
+// It also carries the wrapper's MODE=kill / MODE=reap signal modes natively (--kill / --reap,
+// hardening queue item 2): the same drop to the jailed uid, then the helper itself walks
+// /proc and signals the pid tree - no seeded-tree /bin/sh runs in the ksu domain.
+//
 // Errors print with the wrapper's "chroot-run:" prefix and exit 125, so the app treats a
 // failed helper like any wrapper rejection (PRoot fallback, logged in WorkspaceChroot).
 //
 // Usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]
+//        chroot-drop <root> <uid> <gid> - --kill <pid> [pid...]
+//        chroot-drop <root> <uid> <gid> - --reap
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
+#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -32,6 +40,7 @@
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/syscall.h>
+#include <time.h>
 #include <unistd.h>
 
 #ifndef PR_SET_NO_NEW_PRIVS
@@ -306,9 +315,170 @@ static void apply_rlimits(void) {
     (void) setrlimit(RLIMIT_NOFILE, &rl);
 }
 
+// Native --kill / --reap (hardening queue item 2). The wrapper's MODE=kill / MODE=reap used
+// to exec /bin/sh /act.sh out of the seeded rootfs - a dash and libc copied from the
+// workspace's PRoot rootfs, running in the ksu domain (context -). The helper does the same
+// work itself now: as the dropped uid it can read /proc/<pid>/stat and /proc/<pid>/root of
+// the jailed processes (same uid), expands the PPid tree (--kill <pid>...) or picks every
+// process rooted under WS_ROOT_PREFIX (--reap), then sends TERM, waits half a second and
+// sends KILL. No seeded-tree binary runs in the ksu domain. No chroot either: the only
+// paths opened here are under /proc (the wrapper runs us in the host namespace). Best effort
+// like the script was - a pid that vanished or refuses the signal is skipped; exit is 0.
+
+#define WS_ROOT_PREFIX "/data/local/linux/ws/"
+#define MAX_TREE 4096
+#define MAX_PID 4194304
+
+static pid_t tree[MAX_TREE];
+static int tree_len;
+
+static int tree_has(pid_t pid) {
+    for (int i = 0; i < tree_len; i++) {
+        if (tree[i] == pid) return 1;
+    }
+    return 0;
+}
+
+static void tree_add(pid_t pid) {
+    if (tree_len < MAX_TREE && !tree_has(pid)) tree[tree_len++] = pid;
+}
+
+static int parse_pid(const char *text, pid_t *out) {
+    char *end = NULL;
+    errno = 0;
+    long value = strtol(text, &end, 10);
+    if (errno != 0 || end == text || *end != '\0' || value < 1 || value > MAX_PID) return -1;
+    *out = (pid_t) value;
+    return 0;
+}
+
+static int numeric_name(const char *name) {
+    if (*name == '\0') return 0;
+    for (const char *p = name; *p; p++) {
+        if (*p < '0' || *p > '9') return 0;
+    }
+    return 1;
+}
+
+// /proc/<pid>/stat is "pid (comm) state ppid ..." and comm may hold spaces or parens, so the
+// fields are read from after the last ')'.
+static int read_ppid(pid_t pid, pid_t *out) {
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/%d/stat", (int) pid);
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    char buf[1024];
+    ssize_t n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) return -1;
+    buf[n] = '\0';
+    char *rp = strrchr(buf, ')');
+    if (rp == NULL) return -1;
+    char state = 0;
+    long ppid = 0;
+    if (sscanf(rp + 1, " %c %ld", &state, &ppid) != 2) return -1;
+    if (ppid < 0 || ppid > MAX_PID) return -1;
+    *out = (pid_t) ppid;
+    return 0;
+}
+
+// The roots themselves plus every process that is (transitively) a child of one of them.
+static int build_tree(const pid_t *roots, int nroots) {
+    tree_len = 0;
+    for (int i = 0; i < nroots; i++) tree_add(roots[i]);
+    DIR *proc = opendir("/proc");
+    if (proc == NULL) return -1;
+    for (;;) {
+        int changed = 0;
+        rewinddir(proc);
+        struct dirent *de;
+        while ((de = readdir(proc)) != NULL) {
+            if (!numeric_name(de->d_name)) continue;
+            pid_t pid = 0;
+            if (parse_pid(de->d_name, &pid) != 0 || tree_has(pid)) continue;
+            pid_t ppid = 0;
+            if (read_ppid(pid, &ppid) != 0 || !tree_has(ppid)) continue;
+            tree_add(pid);
+            changed = 1;
+        }
+        if (!changed || tree_len >= MAX_TREE) break;
+    }
+    closedir(proc);
+    return 0;
+}
+
+// Every process whose /proc/<pid>/root resolves under the jail's workspace rootfs tree
+// (/data/local/linux/ws/<root>/ - the shared root and the session roots).
+static int build_reap_tree(void) {
+    tree_len = 0;
+    DIR *proc = opendir("/proc");
+    if (proc == NULL) return -1;
+    const size_t prefix_len = strlen(WS_ROOT_PREFIX);
+    struct dirent *de;
+    while ((de = readdir(proc)) != NULL) {
+        if (!numeric_name(de->d_name)) continue;
+        char path[64];
+        snprintf(path, sizeof(path), "/proc/%s/root", de->d_name);
+        char link[256];
+        ssize_t n = readlink(path, link, sizeof(link) - 1);
+        if (n <= 0) continue;
+        link[n] = '\0';
+        if (strncmp(link, WS_ROOT_PREFIX, prefix_len) != 0) continue;
+        pid_t pid = 0;
+        if (parse_pid(de->d_name, &pid) != 0) continue;
+        tree_add(pid);
+    }
+    closedir(proc);
+    return 0;
+}
+
+static int pid_order(const void *a, const void *b) {
+    pid_t x = *(const pid_t *) a;
+    pid_t y = *(const pid_t *) b;
+    return (x > y) - (x < y);
+}
+
+static void signal_tree(int sig) {
+    for (int i = 0; i < tree_len; i++) {
+        (void) kill(tree[i], sig);
+    }
+}
+
+static void pause_between_signals(void) {
+    struct timespec ts;
+    ts.tv_sec = 0;
+    ts.tv_nsec = 500L * 1000 * 1000;
+    (void) nanosleep(&ts, NULL);
+}
+
+static int run_kill(pid_t *roots, int nroots) {
+    if (build_tree(roots, nroots) != 0) return fail("open /proc");
+    signal_tree(SIGTERM);
+    pause_between_signals();
+    signal_tree(SIGKILL);
+    return 0;
+}
+
+static int run_reap(void) {
+    if (build_reap_tree() != 0) return fail("open /proc");
+    if (tree_len == 0) {
+        printf("reap: none\n");
+        return 0;
+    }
+    qsort(tree, (size_t) tree_len, sizeof(tree[0]), pid_order);
+    printf("reap:");
+    for (int i = 0; i < tree_len; i++) printf(" %d", (int) tree[i]);
+    printf("\n");
+    signal_tree(SIGTERM);
+    pause_between_signals();
+    signal_tree(SIGKILL);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 6) {
-        fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]\n");
+        fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]\n"
+                        "      or: chroot-drop <root> <uid> <gid> - --kill <pid> [pid...] | --reap\n");
         return HELPER_EXIT;
     }
     const char *root = argv[1];
@@ -327,13 +497,49 @@ int main(int argc, char **argv) {
         fprintf(stderr, "chroot-run: drop helper: context rejected: %s\n", ctx);
         return HELPER_EXIT;
     }
-    if (argv[5][0] != '/') {
+
+    // --kill / --reap are the helper's own signal modes: no program to exec, no chroot, and
+    // no context (the caller is root in the ksu domain; the drop below is what matters).
+    static pid_t roots[MAX_TREE];
+    int nroots = 0;
+    int native = 0;
+    if (strcmp(argv[5], "--kill") == 0) {
+        native = 1;
+    } else if (strcmp(argv[5], "--reap") == 0) {
+        native = 2;
+    }
+    if (native != 0) {
+        if (strcmp(ctx, "-") != 0) {
+            fprintf(stderr, "chroot-run: drop helper: %s takes no context\n", argv[5]);
+            return HELPER_EXIT;
+        }
+        if (native == 1) {
+            if (argc < 7) {
+                fprintf(stderr, "chroot-run: drop helper: --kill needs a pid list\n");
+                return HELPER_EXIT;
+            }
+            for (int i = 6; i < argc; i++) {
+                pid_t pid = 0;
+                if (parse_pid(argv[i], &pid) != 0 || nroots >= MAX_TREE) {
+                    fprintf(stderr, "chroot-run: drop helper: bad pid list\n");
+                    return HELPER_EXIT;
+                }
+                roots[nroots++] = pid;
+            }
+        } else if (argc != 6) {
+            fprintf(stderr, "chroot-run: drop helper: --reap takes no arguments\n");
+            return HELPER_EXIT;
+        }
+    } else if (argv[5][0] != '/') {
         fprintf(stderr, "chroot-run: drop helper: program must be an absolute path: %s\n", argv[5]);
         return HELPER_EXIT;
     }
 
-    if (chroot(root) != 0) return fail("chroot");
-    if (chdir("/") != 0) return fail("chdir");
+    // The signal modes keep the host /proc (that is what they read); the exec mode chroots.
+    if (native == 0) {
+        if (chroot(root) != 0) return fail("chroot");
+        if (chdir("/") != 0) return fail("chdir");
+    }
 
     // Ambient caps cleared; the bounding-set drop of the 683 helper is gone: the profile no
     // longer grants CAP_SETPCAP, and after setresuid the kernel clears
@@ -373,9 +579,11 @@ int main(int argc, char **argv) {
     }
 
     // After the transition (the write needs none of the blocked syscalls): seccomp and
-    // rlimits, then the program.
+    // rlimits, then the program - or, for --kill / --reap, the native signal walk.
     if (install_seccomp() != 0) return HELPER_EXIT;
     apply_rlimits();
+    if (native == 1) return run_kill(roots, nroots);
+    if (native == 2) return run_reap();
 
     static char *const env[] = {
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",

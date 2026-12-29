@@ -734,14 +734,14 @@ class ChrootShellRunner(
         }
 
         /**
-         * Runs a `MODE=kill` request for [filesDir]'s workspace: the wrapper enters a private
-         * root (binds of the workspace rootfs's bin/lib/usr plus /proc) through the drop helper
-         * as 10408 and signals [pids] (TERM, a short pause, KILL).
+         * Runs a `MODE=kill` request for [filesDir]'s workspace: the drop helper's native
+         * `--kill` mode drops to 10408 in the ksu domain and signals [pids] and their
+         * descendants (TERM, a short pause, KILL).
          * The app cannot signal `u:r:ksu:s0` processes (KernelSU allows other domains only
          * `sigchld`) and the root wrapper has no CAP_KILL for uid 10408 (hidepid also hides the
          * tree from it), so this is the one path that reaches a jailed tree - the sender is a
-         * uid-10408 ksu-domain shell, the same uid and domain as the targets. Returns true when
-         * the wrapper exited 0.
+         * uid-10408 ksu-domain helper process, the same uid and domain as the targets. Returns
+         * true when the wrapper exited 0.
          */
         internal fun runKillRequest(
             su: String,
@@ -772,8 +772,8 @@ class ChrootShellRunner(
         }
 
         /**
-         * Runs a `MODE=reap` request for [filesDir]'s workspace: the wrapper's helper (uid 10408
-         * in the ksu domain, /proc bound inside its private root) lists every process whose
+         * Runs a `MODE=reap` request for [filesDir]'s workspace: the drop helper's native
+         * `--reap` mode (uid 10408 in the ksu domain) lists every process whose
          * `/proc/<pid>/root` is under `/data/local/linux/ws/`, then TERM / pause / KILL. The app
          * cannot read `/proc/<pid>/root` of ksu-domain tasks, so the scan runs in the helper.
          * Returns the number of pids the helper reported (0 when it found none) or null when the
@@ -1027,86 +1027,24 @@ class ChrootShellRunner(
             # allows other domains only sigchld) and it cannot read their /proc/<pid>/stat or
             # /proc/<pid>/root, so kill passes only the session's root pid and reap passes
             # nothing. This wrapper cannot see uid-10408 /proc (hidepid) and has no CAP_KILL for
-            # uid 10408. So it builds a private chroot under /data/local/linux/.kill.$$ (binds of
-            # the workspace rootfs's bin/lib/usr plus /proc) and enters it through the drop
-            # helper (chroot, then uid 10408), running a small script: as uid 10408 in the ksu
-            # domain it can read /proc/<pid>/stat
-            # and /proc/<pid>/root of the jailed processes, expands the PPid tree (kill) or
-            # picks every process rooted under /data/local/linux/ws/ (reap), then TERM, a short
-            # pause, KILL. There is no /dev in this private root - the scripts must not redirect
-            # to /dev/null (a failed redirection would skip the command).
+            # uid 10408. So the drop helper runs its own native --kill / --reap mode (context
+            # -): it drops to uid 10408 in the ksu domain, reads /proc/<pid>/stat and
+            # /proc/<pid>/root of the jailed processes itself, expands the PPid tree (kill) or
+            # picks every process rooted under /data/local/linux/ws/ (reap), then TERM, half a
+            # second, KILL. No seeded-tree /bin/sh runs in the ksu domain and no private root
+            # is built: the helper needs only /proc (hardening queue item 2).
             if [ "§MODE" = kill ] || [ "§MODE" = reap ]; then
               [ -n "§SESSION" ] && die "kill takes no session"
               if [ "§MODE" = kill ]; then
                 [ -n "§CMD" ] || die "kill takes a pid list"
                 [ "§{#CMD}" -le 4000 ] || die "pid list too long"
                 printf '%s\n' "§CMD" | grep -Eq '^[0-9]+( [0-9]+)*$' || die "bad pid list"
+                "§HELPER" "§ROOT" 10408 10408 "-" --kill §CMD
               else
                 [ -n "§CMD" ] && die "reap takes no command"
+                "§HELPER" "§ROOT" 10408 10408 "-" --reap
               fi
-              K="/data/local/linux/.kill.§§"
-              rm -rf "§K"
-              mkdir -p "§K/bin" "§K/lib" "§K/usr" "§K/proc" || die "kill root failed"
-              trap 'umount "§K/proc" 2>/dev/null; umount "§K/usr" 2>/dev/null; umount "§K/lib" 2>/dev/null; umount "§K/bin" 2>/dev/null; rm -rf "§K" 2>/dev/null' EXIT
-              mount --bind "§ROOT/bin" "§K/bin" || die "kill root bind failed (bin)"
-              mount --bind "§ROOT/lib" "§K/lib" || die "kill root bind failed (lib)"
-              mount --bind "§ROOT/usr" "§K/usr" || die "kill root bind failed (usr)"
-              mount --bind /proc "§K/proc" || die "kill root bind failed (proc)"
-              if [ "§MODE" = kill ]; then
-                cat > "§K/act.sh" <<'KILLEOF'
-            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-            TREE="§*"
-            CHANGED=1
-            while [ "§CHANGED" = 1 ]; do
-              CHANGED=0
-              for f in /proc/[0-9]*/stat; do
-                [ -r "§f" ] || continue
-                read -r line < "§f" || continue
-                rest=§{line##*) }
-                set -- §rest
-                [ -n "§2" ] || continue
-                ppid=§2
-                pid=§{f#/proc/}
-                pid=§{pid%/stat}
-                case " §TREE " in *" §pid "*) continue ;; esac
-                case " §TREE " in *" §ppid "*) TREE="§TREE §pid"; CHANGED=1 ;; esac
-              done
-            done
-            kill -TERM §TREE
-            sleep 0.5
-            kill -KILL §TREE
-            exit 0
-            KILLEOF
-                ARGS="§CMD"
-              else
-                cat > "§K/act.sh" <<'REAPEOF'
-            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-            TREE=""
-            for f in /proc/[0-9]*/root; do
-              root=§(readlink "§f") || continue
-              case "§root" in
-                /data/local/linux/ws/*) ;;
-                *) continue ;;
-              esac
-              pid=§{f#/proc/}
-              pid=§{pid%/root}
-              TREE="§TREE §pid"
-            done
-            TREE=§{TREE# }
-            [ -n "§TREE" ] || { echo "reap: none"; exit 0; }
-            echo "reap: §TREE"
-            kill -TERM §TREE
-            sleep 0.5
-            kill -KILL §TREE
-            exit 0
-            REAPEOF
-                ARGS=""
-              fi
-              # The drop helper clears the environment (this minimal root has no /etc); the
-              # script sets its own PATH and needs no environment.
-              "§HELPER" "§K" 10408 10408 "-" /bin/sh /act.sh §ARGS
-              rc=§?
-              exit §rc
+              exit §?
             fi
 
             IN=""

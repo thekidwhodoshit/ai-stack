@@ -11,10 +11,10 @@ import java.io.File
  * pinning its mounts and dir until reboot. The app (uid 10408) sees same-uid `/proc` entries
  * (hidepid=2 hides only other uids) but it cannot read `/proc/<pid>/root` or `/proc/<pid>/stat`
  * of the ksu-domain jail processes (SELinux; on device a force-stop left the orphan alive and
- * the app-side scan found nothing). So both the scan and the signal run inside the wrapper's
- * `MODE=reap` helper ([ChrootShellRunner.runReapRequest]): as uid 10408 in the ksu domain with
- * `/proc` bound it lists every process whose `/proc/<pid>/root` is under
- * `/data/local/linux/ws/`, then TERM / pause / KILL.
+ * the app-side scan found nothing). So both the scan and the signal run in the wrapper's
+ * `MODE=reap` request ([ChrootShellRunner.runReapRequest]), handled by the drop helper's
+ * native `--reap` mode: as uid 10408 in the ksu domain it lists every process whose
+ * `/proc/<pid>/root` is under `/data/local/linux/ws/`, then TERM / pause / KILL.
  *
  * Blocking; call once at app start on an IO thread. Returns how many processes were reported
  * killed (0 when the helper found none or no seeded rootfs was available to run it).

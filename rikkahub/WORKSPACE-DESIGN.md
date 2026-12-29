@@ -1996,3 +1996,41 @@ filter — the phone is on 695) and `unshare -m true` → `Operation not permitt
 only complains about the missing mtab (`/proc` is not mounted in the jail, as designed);
 a `chmod +x` script in `/tmp` still exits 126 (`Permission denied`) — the accepted
 app_data_file exec limit, unchanged.
+**Hardening queue item 2 — native `--kill` / `--reap` in `chroot-drop` (next build).** The
+wrapper's `MODE=kill` / `MODE=reap` used to build a private root under
+`/data/local/linux/.kill.$$` (binds of the workspace rootfs's bin/lib/usr plus `/proc`),
+enter it through the drop helper and run `/bin/sh /act.sh` — a dash and libc copied from
+the workspace's PRoot rootfs, in the permissive ksu domain. That was the last path where
+seeded-tree code ran outside the untrusted_app jail. The helper does the walk itself now:
+- Two native modes on the helper CLI: `chroot-drop <root> <uid> <gid> - --kill <pid>...` and
+  `chroot-drop <root> <uid> <gid> - --reap` (context must be `-`; uid/gid are the usual
+  10408; `--kill` needs at least one pid, `--reap` takes none). Same drop as exec mode
+  (`setgroups`/`setresgid`/`setresuid`, capset zero, NNP), then the same seccomp blocklist
+  and rlimits, then the walk in C: `/proc/<pid>/stat` (ppid read after the last `)`, so a
+  comm with spaces or parens is fine), the PPid tree expanded to a fixed point for `--kill`
+  (the given pids plus every transitive child, MAX_TREE 4096, MAX_PID 4194304), and for
+  `--reap` `readlink` of `/proc/<pid>/root` with every process whose root starts with
+  `/data/local/linux/ws/` picked. `kill(SIGTERM)`, `nanosleep` 0.5 s, `kill(SIGKILL)`,
+  best effort (a vanished or unsignallable pid is skipped), exit 0. `--reap` prints
+  `reap: <pids>` sorted (or `reap: none`) exactly as the script did; `--kill` prints
+  nothing. A malformed call or an unopenable `/proc` is 125 with the usual
+  `chroot-run: drop helper:` line.
+- No chroot for the signal modes: the helper reads the host `/proc` (the only paths it
+  opens); the wrapper passes `$ROOT` for the prefix check and the existing rootfs guard
+  only. Every syscall the walk needs (open/read/close/readlink/getdents64/kill/nanosleep)
+  is allowed by the seccomp blocklist from item 1.
+- The wrapper's kill/reap block no longer creates `.kill.$$`, binds anything or writes
+  `act.sh`; it keeps its pid-list validation (`kill takes no session`, `kill takes a pid
+  list`, `pid list too long`, `bad pid list`, `reap takes no command`) and then calls the
+  helper (`"$HELPER" "$ROOT" 10408 10408 "-" --kill $CMD` / `... --reap`) and exits with
+  its status. `runKillRequest` / `runReapRequest` are unchanged (same request line, same
+  `reap:` report parsing). `ChrootTermination.kt` / `ChrootOrphans.kt` comments updated.
+- Tests: the wrapper-literal assertions now check the `--kill` / `--reap` invocations and
+  that `/act.sh`, `KILLEOF`, `REAPEOF` and `/data/local/linux/.kill.` are gone. The wrapper
+  passes `sh -n` and `bash -n`.
+- Source-verified only: the NDK compiles the helper in the next dispatched build; a tcc
+  syntax check against host headers here was clean (only that check's long-standing
+  implicit `setresgid`/`setresuid` warnings, which the NDK build does not have). Device
+  check after install, under the 7-cap profile: a background command whose `kill` ends with
+  exit 143 (the 683 check), the terminal tab opened once, and a `reap` at app start after a
+  force-stop with a jailed sleep running (no `chroot-run: drop helper:` lines in the log).
