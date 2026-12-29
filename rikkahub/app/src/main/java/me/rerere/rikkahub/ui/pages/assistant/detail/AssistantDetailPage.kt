@@ -44,7 +44,6 @@ import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Brain02
-import me.rerere.hugeicons.stroke.CloudServer
 import me.rerere.rikkahub.ui.SubAgent
 import me.rerere.hugeicons.stroke.Code
 import me.rerere.hugeicons.stroke.McpServer
@@ -164,12 +163,6 @@ fun AssistantDetailPage(id: String) {
                         leadingContent = { CardGroupIcon(HugeIcons.McpServer, containerColor = containerColor, contentColor = contentColor) },
                         supportingContent = { Text(stringResource(R.string.assistant_detail_mcp_desc)) },
                         headlineContent = { Text(stringResource(R.string.assistant_page_tab_mcp)) },
-                    )
-                    item(
-                        onClick = { navController.navigate(Screen.AssistantWorkspace(id)) },
-                        leadingContent = { CardGroupIcon(HugeIcons.CloudServer, containerColor = containerColor, contentColor = contentColor) },
-                        supportingContent = { Text(stringResource(R.string.assistant_workspace_desc)) },
-                        headlineContent = { Text(stringResource(R.string.workspaces_title)) },
                     )
                     item(
                         onClick = { navController.navigate(Screen.AssistantLocalTool(id)) },

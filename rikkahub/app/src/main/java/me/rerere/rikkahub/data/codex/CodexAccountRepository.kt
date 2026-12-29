@@ -164,7 +164,7 @@ class CodexAccountRepository internal constructor(
         val response = withContext(Dispatchers.IO) {
             val body = FormBody.Builder()
                 .add("grant_type", "refresh_token")
-                .add("client_id", ChatGPTAuth.CLIENT_ID)
+                .add("client_id", CODEX_CLIENT_ID)
                 .add("refresh_token", account.refreshToken)
                 .add("scope", REFRESH_SCOPES)
                 .build()
@@ -250,6 +250,9 @@ class CodexAccountRepository internal constructor(
 
     companion object {
         private const val TOKEN_URL = "https://auth.openai.com/oauth/token"
+        // codex CLI 的公开 client id：这个仓库的刷新走 codex 的 /oauth/token，和 RikkaHub 自己的
+        // 注册客户端（ChatGPTRegistration）无关；3.5.0 把 ChatGPTAuth.CLIENT_ID 换成了动态注册
+        private const val CODEX_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
         private const val USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
         private const val REFRESH_SCOPES = "openid profile email"
         private const val REFRESH_MARGIN_MS = 30_000L

@@ -140,7 +140,7 @@ fun ProviderConfigure(
                 provider = provider,
                 onEdit = onEdit,
                 serviceName = "ChatGPT",
-                plan = provider.credential?.plan?.let { "ChatGPT ${ChatGPTAuth.planDisplayName(it)}" },
+                plan = null,
                 disclaimer = stringResource(R.string.setting_provider_page_chatgpt_disclaimer),
             )
 

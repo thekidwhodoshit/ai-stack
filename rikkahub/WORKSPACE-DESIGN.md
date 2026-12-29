@@ -2268,3 +2268,80 @@ the transition (next build).**
   empty directory and `cat /.attr/current` says No such file or directory (the bind was
   detached after the transition) instead of EACCES; and inside the terminal
   `ls /proc/self/fd` shows no fd 9 (or `: <&9` fails).
+**Vendor sync to rikkahub 3.5.0 (2026-12-29) — the 710 build failed at the upstream gate
+(3.5.0 released).** Applied as a tree-level 3-way merge of upstream 3.4.1 → 3.5.0 onto
+`rikkahub/` (no upstream history in this graph): base = upstream 3.4.1, theirs = upstream
+3.5.0 (43 commits, 250 files, +13173/-2140), ours = main. 31 content conflicts + 4
+delete/modify, resolved as below; `UPSTREAM_BASE_TAG` bumped to 3.5.0 in the workflow (the
+deliberate-sync bump), README and the workflow header record the sync, the app build
+gradle fallbacks move to 204 / "3.5.0".
+- *Upstream features that landed:* multi-workspace for the assistant (`workspaceId` +
+  `extraWorkspaceIds`, `Assistant.workspaceIds` extension, `BoundWorkspaces`, tools carry a
+  required `workspace` label parameter), cloud sandbox workspaces (`:workspace` sandbox
+  backend, E2B), MCP client migrated to mcp4k (new MCP UI, icons, MCP skills), ChatGPT
+  login via registration/SIWC (`ChatGPTRegistration`, `chatGPTAccountsFor`,
+  `completeChatGPTLogin`), auto-approval by a fast model (`ToolApprovalReviewer`), long
+  attachments read by tool (`DocumentReader`), memory export/import, AnySearch, provider
+  categories, message quoting/branching, JSON request bodies (`toJsonRequestBody`),
+  `sseFailure`/`toHttpException` error helpers, Room schema 36.
+- *Conflicts resolved:*
+  - `libs.versions.toml`: apache-sshd 2.21.0 + our litert pins; commons-codec kept, old
+    mcp-kotlin-sdk dropped for mcp4k.
+  - `ai/…/ErrorParser.kt`: upstream's new file (statusCode/retryAfter/limitSource,
+    `toHttpException`, `sseFailure`) with our `IllegalStateException` parent and the
+    statusCode-threading `parseErrorDetail(statusCode)`; `HttpException` keeps the
+    combined doc.
+  - `ClaudeProvider` / `ChatCompletionsAPI` / `ResponseAPI`: upstream's
+    `toJsonRequestBody()` / `toHttpException` / `sseFailure` paths with our
+    `keyRoulette.next(…, fallbackApiKey)` arg and `CompatCapture.dump` calls kept.
+  - `ProviderQuota.kt`: Grok/ChatGPT branches from upstream plus our LiteRtLocal.
+  - `Assistant.kt`: `autoApprove` (ours) + `workspaceId`/`extraWorkspaceIds` (upstream).
+    Our `Assistant.workspaceIds: Set<Uuid>` field is gone — it collided with upstream's
+    `Assistant.workspaceIds` extension (a member would shadow it); the main assistant's
+    multi-workspace grant is now upstream's model. `AssistantWorkspacePage` and its route
+    and the two strings are removed (upstream's assistant workspace sheet replaces it);
+    `SubAgentProfile.workspaceIds` stays for sub-agents.
+  - `WorkspaceEntity`/`WorkspaceDAO`/`AppDatabase`: our retrieval (3) and chroot (2)
+    columns and queries + upstream's sandbox_config/sandbox_id; DB `version = 41` with
+    `AutoMigration(40 → 41)` (adds the two nullable sandbox columns; upstream's
+    `AutoMigration(35 → 36)` is NOT taken — our 35→36 is the manual migration);
+    36.json comes from upstream.
+  - `WorkspaceTools.kt`: upstream's multi-workspace tool set; our RAG pre-step wrapper
+    rewritten for it — target resolved per call from the tool's own `WorkspaceTargets`
+    (writable set for write/edit), retrieval gated on the targeted workspace's switch,
+    `WorkspaceRetrieval.retrieve`/`observeToolCall`/`invalidateFile` with the target's id,
+    layout and retrievalDir.
+  - `ChatToolFactory.kt`: `readyWorkspacesOf(assistant, workspaceCwd)` +
+    `createWorkspaceTools(workspaces, …, latestUserMessage = { latestUserText(conversationId) })`;
+    our autoApprove gate kept ahead of upstream's truncation (local workspace → location
+    label); `createWorkspaceToolsIfReady` dropped, `latestUserText` kept.
+  - `SubAgentTools.kt`: `buildWorkspaceTools(profile.workspaceIds, …)` builds the
+    `BoundWorkspace` list (READY workspaces with a layout) and calls upstream's
+    `createWorkspaceTools(workspaces, …)` once — the per-workspace `wsp_*` renaming is
+    gone (upstream's `workspace` parameter + labels do that job).
+  - `ChatService.kt`: `var turn = createContext(settings, conversation, target.history)` +
+    our `keyFailovers`; the AgentEvent when gets upstream's `ReviewingApprovals` arm once
+    beside Retrying/Finished (the merge had duplicated them).
+  - `ProviderAccountManager.kt` / `ProviderConfigure.kt`: upstream's registration-based
+    ChatGPT login with our per-entry account repository — `loginChatGPT(providerId,
+    registration, context)` passes providerId into `completeChatGPTLogin(…, providerId?)`
+    (null = no repository save, so the upstream tests calling `completeChatGPTLogin`
+    directly don't touch the keystore); a granted login is saved with `saveLogin(token)`;
+    `logout` deletes the entry's repository accounts before upstream's clear+revoke;
+    ProviderConfigure keeps our multi-account list UI (CodexAccountRegistry rows + usage
+    windows + `accountLoginItem`), `plan = null` for the ChatGPT header (credential.plan
+    is gone), `ChatGPTAuth.planDisplayName` restored (upstream dropped it; our rows use
+    it). `ProviderAccountManagerTest.kt` = upstream's tests with the 4-arg manager, the
+    `accounts` registry, and our two Grok refresh tests (ChatGPT refresh goes through the
+    repository now).
+  - `WorkspaceRepository.backendOf`: upstream's when{} (ssh/sandbox/local) with our
+    `useChroot`/`fallbackToProot` args on `manager.backend`.
+  - smaller: AppModule imports (ours + DocumentReader), SettingsNormalization import,
+    FilesManager delete (`runCatching{…}.let{}` + `documentReader.forget`), ContextUtil
+    (common Log + MimeTypeMap), SearchService (SearchMobOptions + AnySearchOptions),
+    SettingProviderPage (LiteRtLocal hidden + category filter), SettingMcpDetailPage
+    imports, WorkspaceDetailPage (`openFile`), WorkspaceDetailVM init (ours +
+    upstream's startsOnAccess), WorkspaceFileEditorPage (`toWorkspaceError`, dead strings
+    removed), README.md kept as ours.
+  - keep-deleted: AGENTS.md, README_ZH_CN.md, README_ZH_TW.md, docs/sponsors/api-mart.png.
+- Source-verified only: the next dispatched build is the compile check.

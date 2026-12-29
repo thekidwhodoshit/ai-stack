@@ -39,6 +39,7 @@ import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
+import me.rerere.workspace.WorkspaceShellStatus
 import me.rerere.ai.util.CompatCapture
 import me.rerere.ai.util.HttpException
 import me.rerere.ai.util.KeyRoulette
@@ -515,11 +516,12 @@ private suspend fun buildSubOnlyTools(
         }
 
 /**
- * Rebuilds the workspace tool pool for a definition's workspace set (edit 11) -
- * upstream's createWorkspaceTools per workspace, renamed to wsp_<workspace>_<tool>
- * so several workspaces can be granted side by side without name collisions, and so
- * the model (and the approval prompt) can tell which workspace a call targets.
- * conversationId enables the background-shell tools; tasks are keyed per
+ * Rebuilds the workspace tool pool for a definition's workspace set (edit 11) through
+ * upstream's createWorkspaceTools: the granted workspaces that are READY become the
+ * bound list (a workspace whose shell is not READY contributes nothing, matching
+ * upstream's gate), and with more than one the tools carry upstream's required
+ * `workspace` parameter (the "name#shortid" label), which is also what the approval
+ * prompt shows. conversationId enables the background-shell tools; tasks are keyed per
  * conversation and carry their own workspace id, so several workspaces coexist.
  */
 private suspend fun buildWorkspaceTools(
@@ -528,34 +530,23 @@ private suspend fun buildWorkspaceTools(
 ): List<Tool> {
     if (workspaceIds.isEmpty()) return emptyList()
     val repository = SubAgentSupport.workspaceRepository
-    val usedPrefixes = mutableSetOf<String>()
-    return workspaceIds.flatMap { id ->
-        val workspace = repository.getById(id.toString()) ?: return@flatMap emptyList<Tool>()
-        val token = workspace.name.lowercase()
-            .map { c -> if (c in 'a'..'z' || c in '0'..'9') c else '_' }
-            .joinToString("")
-            .trim('_')
-            .ifEmpty { "ws" }
-        var prefix = WORKSPACE_TOOL_PREFIX + token
-        var n = 2
-        while (!usedPrefixes.add(prefix)) {
-            prefix = "$WORKSPACE_TOOL_PREFIX${token}_$n"
-            n += 1
-        }
-        createWorkspaceTools(
-            workspaceId = id.toString(),
-            workspaceRepository = repository,
-            cwd = null,
-            conversationId = conversationId,
-            backgroundShellManager = SubAgentSupport.backgroundShellManager,
-            latestUserMessage = conversationId?.let { cid ->
-                val provider: suspend () -> String? = { SubAgentSupport.latestUserText(cid) }
-                provider
-            },
-        ).map { tool ->
-            tool.copy(name = "${prefix}_${tool.name.removePrefix("workspace_")}")
-        }
+    val bound = workspaceIds.mapNotNull { id ->
+        val workspace = repository.getById(id.toString()) ?: return@mapNotNull null
+        if (workspace.shellStatus != WorkspaceShellStatus.READY.name) return@mapNotNull null
+        val layout = repository.layout(workspace.id) ?: return@mapNotNull null
+        BoundWorkspace(entity = workspace, layout = layout, cwd = null)
     }
+    if (bound.isEmpty()) return emptyList()
+    return createWorkspaceTools(
+        workspaces = bound,
+        workspaceRepository = repository,
+        conversationId = conversationId,
+        backgroundShellManager = SubAgentSupport.backgroundShellManager,
+        latestUserMessage = conversationId?.let { cid ->
+            val provider: suspend () -> String? = { SubAgentSupport.latestUserText(cid) }
+            provider
+        },
+    )
 }
 
 private class WorkerModel(

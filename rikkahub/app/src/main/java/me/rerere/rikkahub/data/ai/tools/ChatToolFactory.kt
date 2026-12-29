@@ -7,10 +7,13 @@ import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
+import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.mcp.McpManager
+import me.rerere.rikkahub.data.ai.mcp.mcpToolName
 import me.rerere.rikkahub.data.ai.tools.local.LocalTools
 import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.files.DocumentReader
 import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.repository.ConversationRepository
@@ -19,7 +22,6 @@ import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.repository.memoryId
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.service.BackgroundShellManager
-import me.rerere.workspace.WorkspaceShellStatus
 import java.io.File
 import kotlin.uuid.Uuid
 
@@ -47,6 +49,7 @@ class ChatToolFactory(
     private val skillManager: SkillManager,
     private val workspaceRepository: WorkspaceRepository,
     private val backgroundShellManager: BackgroundShellManager,
+    private val documentReader: DocumentReader,
 ) {
     suspend fun createTools(
         settings: Settings,
@@ -54,34 +57,9 @@ class ChatToolFactory(
         model: Model,
         conversationId: Uuid,
         workspaceCwd: String? = null,
+        documents: List<UIMessagePart.Document> = emptyList(),
     ): List<Tool> {
-        // compat (edit 11): multi-workspace - one prefixed tool set per granted
-        // workspace (wsp_<workspace>_<tool>, sanitized + collision-suffixed) so the
-        // model and the approval prompt can tell which workspace a call targets, and
-        // so tool names stay unique across several grants. The legacy single
-        // workspaceId still binds when the set is empty. The dispatch tool strips
-        // wsp_*/workspace_* from the pool and rebuilds per definition, so none of
-        // this is inherited by children.
-        val workspaceIds = assistant.workspaceIds.ifEmpty { listOfNotNull(assistant.workspaceId) }
-        val workspaceTools = run {
-            val usedPrefixes = mutableSetOf<String>()
-            workspaceIds.flatMap { id ->
-                val raw = workspaceRepository.getById(id.toString())?.name.orEmpty()
-                val token = raw.lowercase()
-                    .map { c -> if (c in 'a'..'z' || c in '0'..'9') c else '_' }
-                    .joinToString("")
-                    .trim('_')
-                    .ifEmpty { "ws" }
-                var prefix = "wsp_$token"
-                var n = 2
-                while (!usedPrefixes.add(prefix)) {
-                    prefix = "wsp_${token}_$n"
-                    n += 1
-                }
-                createWorkspaceToolsIfReady(id.toString(), workspaceCwd, conversationId)
-                    .map { tool -> tool.copy(name = "${prefix}_${tool.name.removePrefix("workspace_")}") }
-            }
-        }
+        val workspaces = workspaceRepository.readyWorkspacesOf(assistant, workspaceCwd)
         val tools = buildList {
             if (assistant.enableMemory) {
                 addAll(buildMemoryTools(memoryRepository, assistant.memoryId))
@@ -93,15 +71,27 @@ class ChatToolFactory(
             if (assistant.enableRecentChatsReference) {
                 addAll(createConversationTools(conversationRepository, assistant.id))
             }
-            addAll(workspaceTools)
-            if (assistant.enabledSkills.isNotEmpty()) {
-                addAll(
-                    createSkillTools(
-                        enabledSkills = assistant.enabledSkills,
-                        allSkills = skillManager.listSkills(),
-                    )
-                )
+            // 模型不支持工具时长附件仍然直接附上全文
+            if (ModelAbility.TOOL in model.abilities) {
+                addAll(createDocumentTools(documents) { documentReader.read(it) })
             }
+            addAll(
+                createWorkspaceTools(
+                    workspaces = workspaces,
+                    workspaceRepository = workspaceRepository,
+                    conversationId = conversationId,
+                    backgroundShellManager = backgroundShellManager,
+                    latestUserMessage = { latestUserText(conversationId) },
+                )
+            )
+            addAll(
+                createSkillTools(
+                    enabledSkills = assistant.enabledSkills,
+                    allSkills = if (assistant.enabledSkills.isEmpty()) emptyList() else skillManager.listSkills(),
+                    mcpSkills = mcpManager.getAvailableSkills(assistant),
+                    readMcpSkill = mcpManager::readSkill,
+                )
+            )
 
             val mcpTools = mcpManager.getAllAvailableTools(assistant)
             val invalidNames = mcpTools
@@ -114,7 +104,7 @@ class ChatToolFactory(
             mcpTools.forEach { (serverId, serverName, tool) ->
                 add(
                     Tool(
-                        name = "mcp__${serverName}__${tool.name}",
+                        name = mcpToolName(serverName, tool.name),
                         description = tool.description ?: "",
                         parameters = { tool.inputSchema },
                         needsApproval = { tool.needsApproval },
@@ -152,8 +142,6 @@ class ChatToolFactory(
         }
         // 过长的输出存成文件让模型用 shell 按需读取；没有 shell 时模型读不到文件，只能原样返回。
         // 文件放在本机, 只有本地 Rootfs 挂载了 /tool_outputs, 远程工作区同样读不到
-        val canReadToolOutputs = workspaceTools.isNotEmpty() &&
-            assistant.workspaceId?.let { workspaceRepository.getById(it.toString()) }?.capabilities()?.rootfs == true
         // AIStack: assistant-level auto-approve - every tool in this run skips the approval gate,
         // the same switch the sub-assistants have on their definitions.
         val gatedTools = if (assistant.autoApprove) {
@@ -161,16 +149,18 @@ class ChatToolFactory(
         } else {
             tools
         }
-        return if (canReadToolOutputs) gatedTools.map(::withOutputTruncation) else gatedTools
+        val local = workspaces.find { !it.entity.isRemote() } ?: return gatedTools
+        val location = if (workspaces.size > 1) " in workspace \"${local.label}\"" else ""
+        return gatedTools.map { withOutputTruncation(it, location) }
     }
 
-    private fun withOutputTruncation(tool: Tool): Tool {
+    private fun withOutputTruncation(tool: Tool, location: String): Tool {
         if (tool.name in TOOLS_WITHOUT_OUTPUT_TRUNCATION) return tool
         val execute = tool.execute
-        return tool.copy(execute = { truncateOutput(execute(it)) })
+        return tool.copy(execute = { truncateOutput(execute(it), location) })
     }
 
-    private fun truncateOutput(output: List<UIMessagePart>): List<UIMessagePart> {
+    private fun truncateOutput(output: List<UIMessagePart>, location: String): List<UIMessagePart> {
         val textParts = output.filterIsInstance<UIMessagePart.Text>()
         val totalChars = textParts.sumOf { it.text.length }
         if (totalChars <= MAX_TOOL_OUTPUT_CHARS) return output
@@ -185,7 +175,7 @@ class ChatToolFactory(
             UIMessagePart.Text(
                 buildString {
                     appendLine("[Tool output truncated: $totalChars characters total]")
-                    appendLine("Full output saved to: /tool_outputs/$fileName")
+                    appendLine("Full output saved to: /tool_outputs/$fileName$location")
                     appendLine("Use shell to read: `cat /tool_outputs/$fileName`")
                     appendLine("Use shell to search: `grep \"pattern\" /tool_outputs/$fileName`")
                     appendLine()
@@ -193,30 +183,6 @@ class ChatToolFactory(
                 }
             )
         ) + output.filter { it !is UIMessagePart.Text }
-    }
-
-    private suspend fun createWorkspaceToolsIfReady(
-        workspaceId: String?,
-        cwd: String?,
-        conversationId: Uuid,
-    ): List<Tool> {
-        if (workspaceId.isNullOrBlank()) return emptyList()
-        val workspace = workspaceRepository.getById(workspaceId) ?: return emptyList()
-        if (workspace.shellStatus != WorkspaceShellStatus.READY.name) {
-            Log.d(
-                TAG,
-                "createWorkspaceToolsIfReady: skip workspace tools, workspace=$workspaceId, status=${workspace.shellStatus}"
-            )
-            return emptyList()
-        }
-        return createWorkspaceTools(
-            workspaceId = workspaceId,
-            workspaceRepository = workspaceRepository,
-            cwd = cwd,
-            conversationId = conversationId,
-            backgroundShellManager = backgroundShellManager,
-            latestUserMessage = { latestUserText(conversationId) },
-        )
     }
 
     /** The latest user message's text — the topic half of the workspace retrieval pre-step's query. */

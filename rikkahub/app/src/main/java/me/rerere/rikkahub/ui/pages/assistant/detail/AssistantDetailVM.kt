@@ -20,14 +20,15 @@ import me.rerere.rikkahub.data.datastore.cleanupUnusedTags
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.db.entity.WorkspaceEntity
 import me.rerere.rikkahub.data.files.FilesManager
-import me.rerere.rikkahub.data.skills.SkillManager
-import me.rerere.rikkahub.data.skills.SkillMetadata
 import me.rerere.rikkahub.data.model.Assistant
-import me.rerere.rikkahub.data.model.MemoryFile
 import me.rerere.rikkahub.data.model.Avatar
+import me.rerere.rikkahub.data.model.MemoryFile
 import me.rerere.rikkahub.data.model.Tag
+import me.rerere.rikkahub.data.repository.MemoryImportResult
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.rikkahub.data.skills.SkillManager
+import me.rerere.rikkahub.data.skills.SkillMetadata
 import kotlin.uuid.Uuid
 
 private const val TAG = "AssistantDetailVM"
@@ -59,7 +60,9 @@ class AssistantDetailVM(
         .settingsFlow.map { settings ->
             settings.mcpServers
         }.stateIn(
-            scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList()
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
         )
 
     val assistant: StateFlow<Assistant> = settingsStore
@@ -67,7 +70,9 @@ class AssistantDetailVM(
         .map { settings ->
             settings.assistants.find { it.id == assistantId } ?: Assistant()
         }.stateIn(
-            scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = Assistant()
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = Assistant()
         )
 
     val memories = assistant
@@ -75,7 +80,9 @@ class AssistantDetailVM(
             memoryRepository.getFilesFlow(memoryIdOf(currentAssistant))
         }
         .stateIn(
-            scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList()
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
         )
 
     val memoryConsolidation: StateFlow<MemoryConsolidationStatus> = assistant
@@ -83,7 +90,9 @@ class AssistantDetailVM(
             memoryConsolidationScheduler.statusOf(memoryIdOf(currentAssistant))
         }
         .stateIn(
-            scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = MemoryConsolidationStatus()
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = MemoryConsolidationStatus()
         )
 
     val providers = settingsStore
@@ -91,7 +100,9 @@ class AssistantDetailVM(
         .map { settings ->
             settings.providers
         }.stateIn(
-            scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList()
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
         )
 
     val tags = settingsStore
@@ -99,7 +110,9 @@ class AssistantDetailVM(
         .map { settings ->
             settings.assistantTags
         }.stateIn(
-            scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList()
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
         )
 
     val workspaces: StateFlow<List<WorkspaceEntity>> = workspaceRepository
@@ -133,15 +146,14 @@ class AssistantDetailVM(
         viewModelScope.launch {
             var replaced: Assistant? = null
             settingsStore.update { settings ->
-                settings.copy(
-                    assistants = settings.assistants.map {
-                        if (it.id == assistant.id) {
-                            replaced = it
-                            assistant
-                        } else {
-                            it
-                        }
-                    })
+                settings.copy(assistants = settings.assistants.map {
+                    if (it.id == assistant.id) {
+                        replaced = it
+                        assistant
+                    } else {
+                        it
+                    }
+                })
             }
             replaced?.let { old ->
                 checkAvatarDelete(old = old, new = assistant) // 删除旧头像
@@ -170,6 +182,17 @@ class AssistantDetailVM(
             memoryRepository.deleteFile(memoryIdOf(assistant.value), memory.path)
         }
     }
+
+    // 选文件期间进程可能被回收，回来时 assistant 还是占位对象，要等设置读出来再定位记忆库
+    private suspend fun awaitMemoryId(): String {
+        val assistant = settingsStore.awaitLoaded().assistants.find { it.id == assistantId }
+        return memoryIdOf(checkNotNull(assistant) { "Assistant not found" })
+    }
+
+    suspend fun getMemoriesForExport(): List<MemoryFile> = memoryRepository.getFiles(awaitMemoryId())
+
+    suspend fun importMemories(files: List<MemoryFile>): MemoryImportResult =
+        memoryRepository.importFiles(awaitMemoryId(), files)
 
     fun checkAvatarDelete(old: Assistant, new: Assistant) {
         if (old.avatar is Avatar.Image && old.avatar != new.avatar) {

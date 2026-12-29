@@ -32,8 +32,8 @@ android {
         // (-PaistackVersionCode / -PaistackVersionName) so every build is distinct and
         // installs over the previous one; the fallbacks keep local builds at the
         // upstream base values.
-        versionCode = (project.findProperty("aistackVersionCode") as String?)?.toIntOrNull() ?: 203
-        versionName = (project.findProperty("aistackVersionName") as String?) ?: "3.4.1"
+        versionCode = (project.findProperty("aistackVersionCode") as String?)?.toIntOrNull() ?: 204
+        versionName = (project.findProperty("aistackVersionName") as String?) ?: "3.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -349,7 +349,7 @@ dependencies {
     implementation(libs.bettertext.highlight)
 
     // mcp
-    implementation(libs.modelcontextprotocol.kotlin.sdk)
+    implementation(libs.mcp4k)
 
     // jmDNS (mDNS/Bonjour for .local hostname)
     implementation(libs.jmdns)

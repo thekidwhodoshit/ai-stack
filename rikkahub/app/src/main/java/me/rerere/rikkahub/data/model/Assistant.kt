@@ -46,7 +46,8 @@ data class Assistant(
     val localTools: List<LocalToolOption> = listOf(LocalToolOption.TimeInfo),
     val enableWebSearch: Boolean = false, // 网络搜索开关(每个助手独立)
     val autoApprove: Boolean = false, // AIStack: 跳过工具审批提示, 和子助手的 autoApprove 同义
-    val workspaceId: Uuid? = null,
+    val workspaceId: Uuid? = null, // 主工作区，会话的工作目录属于它
+    val extraWorkspaceIds: Set<Uuid> = emptySet(), // 附加工作区，只能是远程的
     val background: String? = null, // 聊天页背景图地址(本地文件 URI 或网络 URL), 为 null 时无背景
     val backgroundOpacity: Float = 1.0f, // 背景图不透明度(0~1)
     val useGradientBackground: Boolean = false, // 开启后聊天页使用动态渐变背景
@@ -56,8 +57,6 @@ data class Assistant(
     val enableTimeReminder: Boolean = false, // 时间间隔提醒注入
     val timeReminderIntervalMinutes: Int = 60, // 时间提醒间隔（分钟，至少 1 分钟）
     val allowConversationSystemPrompt: Boolean = false, // 允许对话单独重写 system prompt
-    // compat: multi-workspace (apply-compat.sh edit 11)
-    val workspaceIds: Set<Uuid> = emptySet(), // workspaces this assistant may touch; empty = fall back to the legacy workspaceId below
     // compat: sub-agent (rikkahub/SUBAGENTS.md, rikkahub/V2-BACKLOG.md)
     val subAgentEnabled: Boolean = false, // registers the dispatch_subagent tool for this assistant
     val subAgentIds: Set<Uuid> = emptySet(), // the global sub-agents (Settings > Sub Agents) this assistant may dispatch
