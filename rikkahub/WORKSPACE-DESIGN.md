@@ -2206,3 +2206,25 @@ Device check next: install 707, a foreground chroot call must still come up
 refused in the ksu domain); then background + kill, terminal tab, reap, and from Termux
 `su -M -c 'grep /data/local/linux /proc/mounts'` shows nothing while a chroot call or a
 background session is running.
+**707 device probe (after install) — the private mount namespace works, every mode on 707.**
+- *Foreground call (app shell tool, first call after install):* `WORKSPACE_MODE=chroot`,
+  uid 10408 — so `unshare(CLONE_NEWNS)` + make-rprivate + re-exec succeeded in the ksu
+  domain; `rg --version` (ripgrep 15.1.0) fine, writes in `/tmp` and `/workspace` landed
+  (probe files removed); `unshare -m true` in the jail is EPERM (the seccomp filter).
+- *Mounts are private to the call:* with a jailed background sleep running (task 95db64f3),
+  from Termux `su -M -c 'grep /data/local/linux /proc/mounts'` → `count=0` (the session's
+  binds live in its own namespace); after the kill and the next foreground call the same
+  check is still 0 and `sessions/` under `ws/a3d9b47b-…` is empty (the dead session's dir
+  was swept).
+- *Background + kill:* task 95db64f3 (`bg707-start; sleep 900`) started, killed → exit 143
+  (TERM), pid 14712 from `/tmp/rikkahub/chroot/bg-95db64f3.pid` gone (`kill: No such
+  process`).
+- *Terminal tab:* opened once, `id` → `uid=10408(workspace) gid=10408(workspace)
+  groups=10408(workspace)`.
+- *Reap:* jailed background sleep (task 35f301a7) running at force-stop; on reopen the app
+  logged `chroot: reaped 2 orphaned jail process(es)` (22:56:31.067, tag WorkspaceChroot;
+  the Diagnostics log also shows `chroot: root available (/system/bin/su)` and
+  `chroot-bootstrap: rootfs present`). After the reopen the shell is `mode=chroot` uid
+  10408 and `/tmp/rikkahub` is gone (temp dir cleanup at app start).
+- (Unrelated: another workspace's `ws/c28ef11b-…/sessions/` had a live `bg-b7e7ecda`
+  session during the check.)
