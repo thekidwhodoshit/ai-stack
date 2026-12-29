@@ -1939,3 +1939,32 @@ bootstrap from re-running, so the post-reset failing execute went straight to th
 52508637336): assemble 6m 51s, tests 1m 43s, warnings (none), release `aistack/693`
 published; the test drops the memo with `rootfsChanged` before each post-reset failing
 attempt and asserts both reach the seed.
+
+**Hardening queue item 1 — `chroot-drop`: dead bounding-set drop removed, seccomp
+blocklist and rlimits added (next build).** From the Gemini review, defense-in-depth pass:
+- *Removed*: the `PR_CAPBSET_DROP` loop (with the 7-cap profile there is no CAP_SETPCAP, so
+  every call was EPERM and tolerated — dead code). `setresuid` clears
+  permitted/effective/ambient and `no_new_privs` blocks any gain on execve; the ambient
+  clear, `setgroups(0)`, `setresgid`/`setresuid`, `capset` zero and `PR_SET_NO_NEW_PRIVS`
+  stay.
+- *seccomp*: `install_seccomp()` (after the attr transition, before `execve`; NNP is
+  already set so no cap is needed) installs a classic BPF blocklist returning EPERM:
+  io_uring_setup/enter/register, bpf, userfaultfd, perf_event_open, ptrace,
+  process_vm_readv/writev, kcmp, keyctl/add_key/request_key, personality, unshare, setns,
+  mount, umount2, pivot_root, fsopen/fsconfig/fsmount/fspick/move_mount/open_tree,
+  init_module/finit_module/delete_module, kexec_load/kexec_file_load, reboot, swapon,
+  swapoff, open_by_handle_at/name_to_handle_at, chroot, setuid/setreuid/setresuid/
+  setgid/setregid/setresgid/setgroups/capset, syslog, and `socket(AF_ALG | AF_PACKET |
+  AF_VSOCK)` (args[0] checked). Everything else stays allowed (AF_INET/INET6/UNIX/NETLINK,
+  fork/exec, …). An arch mismatch is `SECCOMP_RET_KILL_PROCESS`; x86_64 also refuses the
+  x32 bit (0x40000000). The program is built per ABI with `#ifdef __NR_…` from the NDK
+  headers, so the four ABI builds of the helper compile the same source.
+- *rlimits* (`apply_rlimits()`, best effort): RLIMIT_CORE 0, RLIMIT_MEMLOCK 0,
+  RLIMIT_FSIZE 8 GiB (one runaway write cannot fill /data), RLIMIT_NOFILE 4096.
+  RLIMIT_NPROC is left alone (per real UID 10408 — would throttle the app's threads) and
+  RLIMIT_CPU too (long builds are legitimate).
+- The `/.attr` transition write still runs before the filter (it needs open/write only).
+- Source-verified only: the helper is compiled by the NDK in the next build; the device
+  check is a chroot call (`id`, `rg --version`, a write) plus trying a blocked syscall —
+  e.g. `python3` is not in this rootfs, use `unshare -m true` (expect EPERM) or `mount`
+  (EPERM) inside the jail.

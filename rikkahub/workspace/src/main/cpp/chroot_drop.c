@@ -1,14 +1,15 @@
-// AIStack chroot drop-priv helper (WORKSPACE-DESIGN.md, "Seed trust").
+// AIStack chroot drop-priv helper (WORKSPACE-DESIGN.md, "Seed trust" and the hardening
+// queue).
 //
 // Shipped in the APK as libchroot_drop.so (an executable target named lib*.so so AGP
 // packages it beside the other native libs), installed root-owned 0700 beside the wrapper
 // (/data/local/linux/chroot-drop) and executed by the wrapper as root. It is the only
 // executable the wrapper runs as root: it chroots into the jail root, drops supplementary
-// groups, gid/uid, the capability bounding set and every capability, sets no_new_privs,
-// optionally transitions the process into the app's SELinux context (the "untrusted_app
-// transition", WORKSPACE-DESIGN.md) by writing it to the bound attr file /.attr/current,
-// and execs the jail program with a minimal environment. Nothing from the seeded rootfs
-// ever runs as root, and the rootfs needs no setpriv.
+// groups, gid/uid and every capability, sets no_new_privs, optionally transitions the
+// process into the app's SELinux context (the "untrusted_app transition") by writing it to
+// the bound attr file /.attr/current, installs a seccomp blocklist and conservative
+// rlimits, and execs the jail program with a minimal environment. Nothing from the seeded
+// rootfs ever runs as root, and the rootfs needs no setpriv.
 //
 // Errors print with the wrapper's "chroot-run:" prefix and exit 125, so the app treats a
 // failed helper like any wrapper rejection (PRoot fallback, logged in WorkspaceChroot).
@@ -18,19 +19,23 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
+#include <linux/audit.h>
+#include <linux/filter.h>
+#include <linux/seccomp.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/capability.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
+#include <sys/socket.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 #ifndef PR_SET_NO_NEW_PRIVS
 #define PR_SET_NO_NEW_PRIVS 38
-#endif
-#ifndef PR_CAPBSET_DROP
-#define PR_CAPBSET_DROP 24
 #endif
 #ifndef PR_CAP_AMBIENT
 #define PR_CAP_AMBIENT 47
@@ -40,6 +45,18 @@
 #endif
 
 #define HELPER_EXIT 125
+
+#if defined(__aarch64__)
+#define HELPER_AUDIT_ARCH AUDIT_ARCH_AARCH64
+#elif defined(__x86_64__)
+#define HELPER_AUDIT_ARCH AUDIT_ARCH_X86_64
+#elif defined(__arm__)
+#define HELPER_AUDIT_ARCH AUDIT_ARCH_ARM
+#elif defined(__i386__)
+#define HELPER_AUDIT_ARCH AUDIT_ARCH_I386
+#else
+#error "chroot-drop: unsupported architecture"
+#endif
 
 static int fail(const char *step) {
     fprintf(stderr, "chroot-run: drop helper: %s: %s\n", step, strerror(errno));
@@ -71,6 +88,224 @@ static int valid_context(const char *ctx) {
     return 1;
 }
 
+static struct sock_filter filter[512];
+static int filter_len;
+
+static void emit(struct sock_filter insn) {
+    if (filter_len < (int) (sizeof(filter) / sizeof(filter[0]))) filter[filter_len++] = insn;
+}
+
+#define EMIT_STMT(code, k) emit((struct sock_filter) BPF_STMT((code), (k)))
+#define EMIT_JUMP(code, k, jt, jf) emit((struct sock_filter) BPF_JUMP((code), (k), (jt), (jf)))
+#define DENY_RETURN() \
+    EMIT_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | (EPERM & SECCOMP_RET_DATA))
+#define DENY_SYSCALL(nr) \
+    do { \
+        EMIT_JUMP(BPF_JMP | BPF_JEQ | BPF_K, (nr), 0, 1); \
+        DENY_RETURN(); \
+    } while (0)
+
+// A seccomp blocklist for the jail process: the kernel attack surface an AI agent's shell
+// has no business touching (io_uring, eBPF, userfaultfd, perf, ptrace, process_vm, keyctl,
+// the mount and namespace API, module loading, kexec, reboot, handle opens, chroot, the
+// uid/gid/capability setters) plus socket() with AF_ALG / AF_PACKET / AF_VSOCK. Network
+// (AF_INET/INET6/UNIX/NETLINK), fork/exec and everything else stay allowed. no_new_privs is
+// already set, so installing the filter needs no capability.
+static int install_seccomp(void) {
+    filter_len = 0;
+    EMIT_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch));
+    EMIT_JUMP(BPF_JMP | BPF_JEQ | BPF_K, HELPER_AUDIT_ARCH, 1, 0);
+    EMIT_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS);
+    EMIT_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr));
+#if defined(__x86_64__)
+    // The x32 ABI shares AUDIT_ARCH_X86_64 with a syscall-number bit set; refuse it.
+    EMIT_JUMP(BPF_JMP | BPF_JGE | BPF_K, 0x40000000, 0, 1);
+    DENY_RETURN();
+#endif
+    // socket(2) with a blocked address family (args[0]).
+#ifdef __NR_socket
+    {
+        int jump = filter_len;
+        EMIT_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_socket, 0, 0);
+        EMIT_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, args[0]));
+#ifdef AF_ALG
+        EMIT_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_ALG, 0, 1);
+        DENY_RETURN();
+#endif
+#ifdef AF_PACKET
+        EMIT_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_PACKET, 0, 1);
+        DENY_RETURN();
+#endif
+#ifdef AF_VSOCK
+        EMIT_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_VSOCK, 0, 1);
+        DENY_RETURN();
+#endif
+        EMIT_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr));
+        filter[jump].jf = (unsigned char) (filter_len - jump - 1);
+    }
+#endif
+#ifdef __NR_io_uring_setup
+    DENY_SYSCALL(__NR_io_uring_setup);
+#endif
+#ifdef __NR_io_uring_enter
+    DENY_SYSCALL(__NR_io_uring_enter);
+#endif
+#ifdef __NR_io_uring_register
+    DENY_SYSCALL(__NR_io_uring_register);
+#endif
+#ifdef __NR_bpf
+    DENY_SYSCALL(__NR_bpf);
+#endif
+#ifdef __NR_userfaultfd
+    DENY_SYSCALL(__NR_userfaultfd);
+#endif
+#ifdef __NR_perf_event_open
+    DENY_SYSCALL(__NR_perf_event_open);
+#endif
+#ifdef __NR_ptrace
+    DENY_SYSCALL(__NR_ptrace);
+#endif
+#ifdef __NR_process_vm_readv
+    DENY_SYSCALL(__NR_process_vm_readv);
+#endif
+#ifdef __NR_process_vm_writev
+    DENY_SYSCALL(__NR_process_vm_writev);
+#endif
+#ifdef __NR_kcmp
+    DENY_SYSCALL(__NR_kcmp);
+#endif
+#ifdef __NR_keyctl
+    DENY_SYSCALL(__NR_keyctl);
+#endif
+#ifdef __NR_add_key
+    DENY_SYSCALL(__NR_add_key);
+#endif
+#ifdef __NR_request_key
+    DENY_SYSCALL(__NR_request_key);
+#endif
+#ifdef __NR_personality
+    DENY_SYSCALL(__NR_personality);
+#endif
+#ifdef __NR_unshare
+    DENY_SYSCALL(__NR_unshare);
+#endif
+#ifdef __NR_setns
+    DENY_SYSCALL(__NR_setns);
+#endif
+#ifdef __NR_mount
+    DENY_SYSCALL(__NR_mount);
+#endif
+#ifdef __NR_umount2
+    DENY_SYSCALL(__NR_umount2);
+#endif
+#ifdef __NR_pivot_root
+    DENY_SYSCALL(__NR_pivot_root);
+#endif
+#ifdef __NR_fsopen
+    DENY_SYSCALL(__NR_fsopen);
+#endif
+#ifdef __NR_fsconfig
+    DENY_SYSCALL(__NR_fsconfig);
+#endif
+#ifdef __NR_fsmount
+    DENY_SYSCALL(__NR_fsmount);
+#endif
+#ifdef __NR_fspick
+    DENY_SYSCALL(__NR_fspick);
+#endif
+#ifdef __NR_move_mount
+    DENY_SYSCALL(__NR_move_mount);
+#endif
+#ifdef __NR_open_tree
+    DENY_SYSCALL(__NR_open_tree);
+#endif
+#ifdef __NR_init_module
+    DENY_SYSCALL(__NR_init_module);
+#endif
+#ifdef __NR_finit_module
+    DENY_SYSCALL(__NR_finit_module);
+#endif
+#ifdef __NR_delete_module
+    DENY_SYSCALL(__NR_delete_module);
+#endif
+#ifdef __NR_kexec_load
+    DENY_SYSCALL(__NR_kexec_load);
+#endif
+#ifdef __NR_kexec_file_load
+    DENY_SYSCALL(__NR_kexec_file_load);
+#endif
+#ifdef __NR_reboot
+    DENY_SYSCALL(__NR_reboot);
+#endif
+#ifdef __NR_swapon
+    DENY_SYSCALL(__NR_swapon);
+#endif
+#ifdef __NR_swapoff
+    DENY_SYSCALL(__NR_swapoff);
+#endif
+#ifdef __NR_open_by_handle_at
+    DENY_SYSCALL(__NR_open_by_handle_at);
+#endif
+#ifdef __NR_name_to_handle_at
+    DENY_SYSCALL(__NR_name_to_handle_at);
+#endif
+#ifdef __NR_chroot
+    DENY_SYSCALL(__NR_chroot);
+#endif
+#ifdef __NR_setuid
+    DENY_SYSCALL(__NR_setuid);
+#endif
+#ifdef __NR_setreuid
+    DENY_SYSCALL(__NR_setreuid);
+#endif
+#ifdef __NR_setresuid
+    DENY_SYSCALL(__NR_setresuid);
+#endif
+#ifdef __NR_setgid
+    DENY_SYSCALL(__NR_setgid);
+#endif
+#ifdef __NR_setregid
+    DENY_SYSCALL(__NR_setregid);
+#endif
+#ifdef __NR_setresgid
+    DENY_SYSCALL(__NR_setresgid);
+#endif
+#ifdef __NR_setgroups
+    DENY_SYSCALL(__NR_setgroups);
+#endif
+#ifdef __NR_capset
+    DENY_SYSCALL(__NR_capset);
+#endif
+#ifdef __NR_syslog
+    DENY_SYSCALL(__NR_syslog);
+#endif
+    EMIT_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);
+
+    struct sock_fprog prog;
+    prog.len = (unsigned short) filter_len;
+    prog.filter = filter;
+    if (prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog, 0, 0) != 0) {
+        return fail("PR_SET_SECCOMP");
+    }
+    return 0;
+}
+
+// Conservative rlimits for the jail: no core dumps, no locked memory, a single-file size
+// cap so one runaway write cannot fill /data, and a fd cap. RLIMIT_NPROC is left alone (it
+// is accounted per real UID and would throttle the app's own threads); CPU time is left
+// alone (long builds are legitimate).
+static void apply_rlimits(void) {
+    struct rlimit rl;
+    rl.rlim_cur = rl.rlim_max = 0;
+    (void) setrlimit(RLIMIT_CORE, &rl);
+    rl.rlim_cur = rl.rlim_max = 0;
+    (void) setrlimit(RLIMIT_MEMLOCK, &rl);
+    rl.rlim_cur = rl.rlim_max = (rlim_t) 8ULL * 1024 * 1024 * 1024;
+    (void) setrlimit(RLIMIT_FSIZE, &rl);
+    rl.rlim_cur = rl.rlim_max = 4096;
+    (void) setrlimit(RLIMIT_NOFILE, &rl);
+}
+
 int main(int argc, char **argv) {
     if (argc < 6) {
         fprintf(stderr, "chroot-run: drop helper: usage: chroot-drop <root> <uid> <gid> <context|-> <program> [args...]\n");
@@ -100,16 +335,9 @@ int main(int argc, char **argv) {
     if (chroot(root) != 0) return fail("chroot");
     if (chdir("/") != 0) return fail("chdir");
 
-    // Bounding set first (needs CAP_SETPCAP). Best effort: the profile no longer grants
-    // CAP_SETPCAP, and with setresuid below clearing permitted/effective/ambient and
-    // no_new_privs set the bounding set cannot gain anything on execve. Capabilities above
-    // the kernel's last cap report EINVAL.
-    for (int cap = 0; cap <= 63; cap++) {
-        if (prctl(PR_CAPBSET_DROP, cap, 0, 0, 0) != 0 && errno != EINVAL && errno != EPERM) {
-            return fail("PR_CAPBSET_DROP");
-        }
-    }
-
+    // Ambient caps cleared; the bounding-set drop of the 683 helper is gone: the profile no
+    // longer grants CAP_SETPCAP, and after setresuid the kernel clears
+    // permitted/effective/ambient while no_new_privs blocks any gain on execve anyway.
     if (prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) != 0 && errno != EINVAL) {
         return fail("PR_CAP_AMBIENT");
     }
@@ -143,6 +371,11 @@ int main(int argc, char **argv) {
         }
         if (close(fd) != 0) return fail("close /.attr/current");
     }
+
+    // After the transition (the write needs none of the blocked syscalls): seccomp and
+    // rlimits, then the program.
+    if (install_seccomp() != 0) return HELPER_EXIT;
+    apply_rlimits();
 
     static char *const env[] = {
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
