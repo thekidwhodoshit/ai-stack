@@ -43,6 +43,8 @@ private val BUILT_IN_PROVIDER_CATEGORIES: Map<Uuid, ProviderCategory> = buildMap
         Uuid.parse("f76cae46-069a-4334-ab8e-224e4979e58c"), // 阿里云百炼
         Uuid.parse("3dfd6f9b-f9d9-417f-80c1-ff8d77184191"), // 火山引擎
         Uuid.parse("da93779f-3956-48cc-82ef-67bb482eaaf7"), // 302.AI
+        // AIStack: 内置的本地 LiteRT 嵌入提供商（工作区检索用，不进提供商列表 UI）
+        LITERT_LOCAL_PROVIDER_ID,
     )
     register(
         ProviderCategory.THIRD_PARTY,

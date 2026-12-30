@@ -194,6 +194,7 @@ class ProviderAccountManager(
         rejectedAccessToken: String?,
     ): OAuthCredential {
         // ChatGPT 走多账号仓库：每次请求拿一个可用账号；401 重放时把被拒的那个标死再换下一个。
+        // 仓库里一个账号都没有时（没人从多账号界面登录过）回落到设置里的凭据，走注册客户端的刷新。
         if (setting is ProviderSetting.ChatGPT) {
             val repository = accounts.forEntry(setting.id.toString())
             if (rejectedAccessToken != null) {
@@ -201,9 +202,11 @@ class ProviderAccountManager(
                     .firstOrNull { it.accessToken == rejectedAccessToken }
                     ?.let { repository.markInvalid(it.id) }
             }
-            val account = repository.acquireAccount()
-            lastAccounts[setting.id] = account.id
-            return account.toCredential()
+            val account = runCatching { repository.acquireAccount() }.getOrNull()
+            if (account != null) {
+                lastAccounts[setting.id] = account.id
+                return account.toCredential()
+            }
         }
         // 绝大多数请求的 token 都还有效，直接返回，不用切线程排队拿锁
         findAccount(setting.id)?.credential
