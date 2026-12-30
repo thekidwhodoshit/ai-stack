@@ -89,8 +89,9 @@ the uid fix; the uid-fix build never got a run — 722 died at the upstream gate
 5. Background sleeper killed from the app → exit 143, the jailed sleep is gone (no
    orphan), background log written. Note: the bg session's pid file lingered in
    `/tmp/rikkahub/chroot/` after the kill — harmless, swept later; watch it once.
-6. Terminal tab + force-stop reap are the operator-side checks (not probed from the
-   agent seat).
+6. Terminal tab: CONFIRMED working (operator, 2026-12-30). Force-stop reap: CONFIRMED —
+   force-stop with a jailed `sleep 3600` running, reopen → `chroot: reaped 1 orphaned
+   jail process(es)` (native `--reap`, matches the 700-era behaviour).
 7. git works inside the jail (repo healthy, the 3.5.1 sync commit visible) and
    `ssh -T git@github.com` authenticates from the jail (network passes seccomp, deploy
    key + DNS good).

@@ -1,5 +1,18 @@
 # Multi-account OAuth — the fork's design, and how it maps here
 
+**State after the workspace wipe (2026-12-30, build 723 device):** the per-entry encrypted
+account state died with the app data — every ChatGPT entry reads "not signed in"
+(`ProviderAccountManager`: `latest.credential ?: error(...)`) and OCR/other turns riding
+the ChatGPT provider fail until a login. First login attempt after the wipe returned
+`HTTP 400 auth.openai.com/api/accounts/oauth/token {"error":"invalid_grant"}`. Source
+audit: the UI always takes the fresh-registration path (`startLogin(providerId, context)`
+— registration is never passed, so no stale client id), PKCE/state/nonce are per-attempt,
+the code is exchanged exactly once, device clock verified clean — so the 400 is a
+one-shot grant rejection (consumed/replayed code, likely tied to the force-stop testing
+in flight), not a fork bug. Remedy: force-stop + fresh login, single attempt. If it
+repeats on a clean attempt, check whether the callback delivered the same code twice
+(replay = our bug) or different codes (OpenAI-side dynamic registration).
+
 Work order for making an account provider entry (ChatGPT, Grok) hold several signed-in
 accounts and swap between them on a 402/429, the same way the API-key fallback does.
 
