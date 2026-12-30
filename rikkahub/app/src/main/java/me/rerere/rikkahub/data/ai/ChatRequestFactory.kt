@@ -57,6 +57,8 @@ import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.MemoryFile
 import me.rerere.rikkahub.data.model.getAssistantOf
 import me.rerere.rikkahub.data.model.getChatModelOf
+import me.rerere.rikkahub.data.model.getStoredAssistantOf
+import me.rerere.rikkahub.data.model.workspaceIds
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.repository.memoryId
@@ -92,7 +94,7 @@ class ChatRequestFactory(
     private val chatToolFactory: ChatToolFactory,
     private val memoryRepository: MemoryRepository,
     templateTransformer: TemplateTransformer,
-    workspaceRepository: WorkspaceRepository,
+    private val workspaceRepository: WorkspaceRepository,
     documentReader: DocumentReader,
 ) {
     private val inputTransformers: List<InputMessageTransformer> = listOf(
@@ -123,7 +125,7 @@ class ChatRequestFactory(
         history: List<UIMessage>,
     ): ChatTurnContext {
         // 模型、思考级别、搜索、工具等以会话上固定的配置为准
-        val assistant = settings.getAssistantOf(conversation)
+        val assistant = liveWorkspaceAssistant(settings.getAssistantOf(conversation), conversation, settings)
         val model = settings.getChatModelOf(conversation)
             ?: throw IllegalStateException("No chat model selected")
         val provider = model.findProvider(settings.providers) ?: error("Provider not found")
@@ -145,6 +147,24 @@ class ChatRequestFactory(
                 documents = history.attachedDocuments(),
             ),
         )
+    }
+
+    /**
+     * AIStack: 会话固定的工作区 id 可能指向已经不存在的行（工作区被删，或数据恢复后没有它）。
+     * 固定的一份一个都解析不出来时退回助手当前的绑定，重新给助手绑工作区后老会话也能拿到工具；
+     * 固定的里面还有能用的就不动，会话期间换工作区仍只影响当前会话。
+     */
+    private suspend fun liveWorkspaceAssistant(
+        assistant: Assistant,
+        conversation: Conversation,
+        settings: Settings,
+    ): Assistant {
+        val pinned = assistant.workspaceIds
+        if (pinned.isEmpty()) return assistant
+        val anyAlive = pinned.any { id -> workspaceRepository.getById(id.toString()) != null }
+        if (anyAlive) return assistant
+        val stored = settings.getStoredAssistantOf(conversation)
+        return assistant.copy(workspaceId = stored.workspaceId, extraWorkspaceIds = stored.extraWorkspaceIds)
     }
 
     /**
@@ -406,7 +426,7 @@ internal suspend fun Flow<StreamChunk>.collectCompressionReply(
  *
  * 指令要求不调用工具，模型仍可能发起调用。这时附带的文本只是"我先看看文件"之类的说明，
  * 当成摘要保存会让之后的请求丢掉全部历史，所以返回 null 交给调用方报错。
- * 压缩请求不经过输出转换器，正文开头的 <think> 思考内容也要在这里剥掉，否则会存进摘要。
+ * 压缩请求不经过输出转换器，正文开头的  thinking 思考内容也要在这里剥掉，否则会存进摘要。
  */
 internal fun UIMessage.compressionSummaryOrNull(): String? {
     if (getTools().isNotEmpty()) return null
@@ -419,7 +439,7 @@ internal fun UIMessage.compressionSummaryOrNull(): String? {
 
 /**
  * 输出转换只处理这一步新生成的 part：之前步骤的内容已经处理过，再处理一遍会让正则这类改写叠加，
- * 也能让每一步开头的 <think> 都被识别出来。
+ * 也能让每一步开头的  thinking 都被识别出来。
  */
 internal suspend fun UIMessage.transformNewParts(
     newPartsFrom: Int,
