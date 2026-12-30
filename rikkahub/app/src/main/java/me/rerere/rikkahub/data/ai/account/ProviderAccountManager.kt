@@ -294,9 +294,12 @@ class ProviderAccountManager(
                     )
                 }
                 // The first attempt persists the issued client ID before exchanging its one-time
-                // code (completeChatGPTLogin writes it). Reload it and start a fresh browser
-                // authorization with the issued client; never retry the same code/verifier.
-                val registered = (findAccount(providerId) as? ProviderSetting.ChatGPT)?.registration
+                // code (completeChatGPTLogin writes it to Settings.chatGPTRegistrations — the
+                // provider's own registration field is only set after a SUCCESSFUL login, so
+                // reading the provider here always came up empty: build 729's card said so).
+                // Reload the last registered client and start a fresh browser authorization
+                // with it; never retry the same code/verifier.
+                val registered = settingsStore.settingsFlow.value.chatGPTRegistrations.lastOrNull()
                 if (registered == null) {
                     throw OAuthTokenExchangeException(
                         "[aistack: no registration persisted; retry skipped] ${error.message}",
