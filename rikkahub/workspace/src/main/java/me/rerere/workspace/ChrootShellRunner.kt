@@ -243,7 +243,7 @@ class ChrootShellRunner(
         val session = "$BACKGROUND_SESSION_PREFIX$id"
         return try {
             // The jailed shell writes its own pid here as the first step of its script (uid
-            // 10408, its own /tmp; root never writes into the agent-writable temp dir): the app
+            // the app uid, its own /tmp; root never writes into the agent-writable temp dir): the app
             // reads it to kill the tree and treats its appearance as "started".
             val controlDir = File(context.tempDir, CONTROL_DIR).apply { mkdirs() }
             val pidFile = File(controlDir, "$session.pid").apply { delete() }
@@ -490,9 +490,14 @@ class ChrootShellRunner(
      */
     private fun bootstrap(su: String, linuxDir: File): BootstrapOutcome {
         return try {
+            val jailUid = runCatching { readAppUid() }.getOrElse {
+                logWarn("chroot: cannot determine the app uid (${it.message})")
+                return BootstrapOutcome.FAILED
+            }
+            val wrapper = wrapperScript(jailUid)
             val install = ProcessBuilder(su, "-c", INSTALL_WRAPPER_COMMAND)
                 .start()
-                .readResult(BOOTSTRAP_TIMEOUT_MS, WRAPPER_SCRIPT.toByteArray(Charsets.UTF_8))
+                .readResult(BOOTSTRAP_TIMEOUT_MS, wrapper.toByteArray(Charsets.UTF_8))
             if (install.exitCode != 0) {
                 logWarn("chroot: wrapper install failed (exit=${install.exitCode}: ${install.stderr.trim().take(200)})")
                 return BootstrapOutcome.FAILED
@@ -528,7 +533,7 @@ class ChrootShellRunner(
                     return BootstrapOutcome.DEFERRED
                 }
             }
-            val script = "SRC=" + linuxDir.absolutePath.shellQuote() + "\n" + BOOTSTRAP_SCRIPT
+            val script = "SRC=" + linuxDir.absolutePath.shellQuote() + "\n" + bootstrapScript(jailUid)
             val seed = ProcessBuilder(su, "-c", "sh -s")
                 .start()
                 .readResult(BOOTSTRAP_TIMEOUT_MS, script.toByteArray(Charsets.UTF_8))
@@ -735,12 +740,12 @@ class ChrootShellRunner(
 
         /**
          * Runs a `MODE=kill` request for [filesDir]'s workspace: the drop helper's native
-         * `--kill` mode drops to 10408 in the ksu domain and signals [pids] and their
+         * `--kill` mode drops to the app uid in the ksu domain and signals [pids] and their
          * descendants (TERM, a short pause, KILL).
          * The app cannot signal `u:r:ksu:s0` processes (KernelSU allows other domains only
-         * `sigchld`) and the root wrapper has no CAP_KILL for uid 10408 (hidepid also hides the
+         * `sigchld`) and the root wrapper has no CAP_KILL for the app uid (hidepid also hides the
          * tree from it), so this is the one path that reaches a jailed tree - the sender is a
-         * uid-10408 ksu-domain helper process, the same uid and domain as the targets. Returns
+         * app-uid ksu-domain helper process, the same uid and domain as the targets. Returns
          * true when the wrapper exited 0.
          */
         internal fun runKillRequest(
@@ -773,7 +778,7 @@ class ChrootShellRunner(
 
         /**
          * Runs a `MODE=reap` request for [filesDir]'s workspace: the drop helper's native
-         * `--reap` mode (uid 10408 in the ksu domain) lists every process whose
+         * `--reap` mode (the app uid in the ksu domain) lists every process whose
          * `/proc/<pid>/root` is under `/data/local/linux/ws/`, then TERM / pause / KILL. The app
          * cannot read `/proc/<pid>/root` of ksu-domain tasks, so the scan runs in the helper.
          * Returns the number of pids the helper reported (0 when it found none) or null when the
@@ -827,7 +832,7 @@ class ChrootShellRunner(
          * The root-owned wrapper at [WRAPPER_PATH]. Reads one request line from stdin, binds the
          * workspace files dir at `<rootfs>/workspace` (and the workspace temp dir at `/tmp`,
          * the extra bind mounts, a tmpfs `/dev` with mknod'ed nodes, `/dev/tty` and `/dev/shm`)
-         * and runs the command in the jail as 10408:10408 through the drop-priv helper (the
+         * and runs the command in the jail as the app uid (substituted per script) through the drop-priv helper (the
          * helper chroots, drops and execs; the seeded rootfs never runs as root). Every
          * invocation first re-execs itself through the helper's `--mountns` mode (its own
          * private mount namespace; hardening queue item 3), so the binds exist only in that
@@ -846,7 +851,28 @@ class ChrootShellRunner(
          * trap purges the session dir. Session mounts are also removed by the stale-session
          * sweep at the start of a later call once the lock is free.
          */
-        internal val WRAPPER_SCRIPT: String = """
+        /**
+         * The Android uid this app runs as. The jail must drop to exactly this uid: the bind
+         * target `/workspace` and the temp dir are app-owned directories, and hidepid=2 only
+         * shows the app its own `/proc`. It was hardcoded 10408 until the workspace wipe
+         * reinstalled the app and Android issued a new uid (10409) — every chroot call then
+         * died at the harness `cd /workspace` with EACCES on the app-owned bind target
+         * (device run 2026-12-30). Read from /proc/self/status so it cannot drift again.
+         */
+        internal fun readAppUid(): Int =
+            File("/proc/self/status").useLines { lines ->
+                lines.firstOrNull { it.startsWith("Uid:") }
+                    ?.trim()?.split(Regex("\\s+"))?.getOrNull(1)?.toIntOrNull()
+            } ?: error("chroot: cannot read /proc/self/status Uid")
+
+        /** Substitutes the numeric §UID placeholder first, then the § shell-dollar escape. */
+        internal fun substituteUid(script: String, jailUid: Int): String =
+            script.replace("§UID", jailUid.toString()).replace('§', '$')
+
+        internal fun wrapperScript(jailUid: Int): String = substituteUid(WRAPPER_TEMPLATE, jailUid)
+        internal fun bootstrapScript(jailUid: Int): String = substituteUid(BOOTSTRAP_TEMPLATE, jailUid)
+
+        private val WRAPPER_TEMPLATE: String = """
             #!/system/bin/sh
             # AIStack chroot runner — installed root-owned (0700) by the app; lives outside the jail.
             # The request arrives on stdin as ONE line of 8 space-separated base64 fields:
@@ -939,7 +965,7 @@ class ChrootShellRunner(
             WDIR=§{FILES%/files}
             TMPDIR="§WDIR/tmp"
             mkdir -p "§TMPDIR" 2>/dev/null
-            # tmp is the app's dir (10408-owned); chown it first so the chmod needs no FOWNER
+            # tmp is the app's dir (§UID-owned); chown it first so the chmod needs no FOWNER
             # (the KernelSU profile keeps no CAP_FOWNER; the jail's 1777 tmp is root-owned).
             chown 0:0 "§TMPDIR" 2>/dev/null && chmod 1777 "§TMPDIR" 2>/dev/null
 
@@ -965,7 +991,7 @@ class ChrootShellRunner(
             # Session liveness is an flock on sessions/<id>/lock: the session's shell inherits the
             # locked fd, so the lock is held for as long as the session has a process. /proc/<pid>
             # cannot be used - the wrapper (uid 0, no CAP_SYS_PTRACE, not in gid 3009) cannot see
-            # uid-10408 processes under Android's /proc hidepid=2, and a live session's pid then
+            # uid-§UID processes under Android's /proc hidepid=2, and a live session's pid then
             # reads as gone (the 564 bug: the sweep tore down live terminal/background sessions).
             HAVE_FLOCK=0
             command -v flock >/dev/null 2>&1 && HAVE_FLOCK=1
@@ -1045,9 +1071,9 @@ class ChrootShellRunner(
             # domain. The app is untrusted_app: it cannot signal u:r:ksu:s0 processes (KernelSU
             # allows other domains only sigchld) and it cannot read their /proc/<pid>/stat or
             # /proc/<pid>/root, so kill passes only the session's root pid and reap passes
-            # nothing. This wrapper cannot see uid-10408 /proc (hidepid) and has no CAP_KILL for
-            # uid 10408. So the drop helper runs its own native --kill / --reap mode (context
-            # -): it drops to uid 10408 in the ksu domain, reads /proc/<pid>/stat and
+            # nothing. This wrapper cannot see uid-§UID /proc (hidepid) and has no CAP_KILL for
+            # uid §UID. So the drop helper runs its own native --kill / --reap mode (context
+            # -): it drops to uid §UID in the ksu domain, reads /proc/<pid>/stat and
             # /proc/<pid>/root of the jailed processes itself, expands the PPid tree (kill) or
             # picks every process rooted under /data/local/linux/ws/ (reap), then TERM, half a
             # second, KILL. No seeded-tree /bin/sh runs in the ksu domain and no private root
@@ -1058,10 +1084,10 @@ class ChrootShellRunner(
                 [ -n "§CMD" ] || die "kill takes a pid list"
                 [ "§{#CMD}" -le 4000 ] || die "pid list too long"
                 printf '%s\n' "§CMD" | grep -Eq '^[0-9]+( [0-9]+)*$' || die "bad pid list"
-                "§HELPER" "§ROOT" 10408 10408 "-" --kill §CMD
+                "§HELPER" "§ROOT" §UID §UID "-" --kill §CMD
               else
                 [ -n "§CMD" ] && die "reap takes no command"
-                "§HELPER" "§ROOT" 10408 10408 "-" --reap
+                "§HELPER" "§ROOT" §UID §UID "-" --reap
               fi
               exit §?
             fi
@@ -1275,9 +1301,9 @@ class ChrootShellRunner(
                   mount --bind "/proc/§SELF/attr" "§CHROOT_ROOT/.attr" || die "attr bind failed"
                 fi
                 if [ "§MODE" = term ]; then
-                  # interactive terminal: the helper chroots and drops to 10408, then the
+                  # interactive terminal: the helper chroots and drops to §UID, then the
                   # jail shell; exec keeps the pid.
-                  exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" \
+                  exec "§HELPER" "§CHROOT_ROOT" §UID §UID "§CTXARG" \
                     /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
                     TERM=xterm-256color LANG=C.UTF-8 LC_ALL=C.UTF-8 USER=workspace WORKSPACE_MODE=chroot \
                     /bin/sh -c 'cd /workspace || exit 1
@@ -1286,7 +1312,7 @@ class ChrootShellRunner(
                 fi
                 # background command: the child becomes the jail, so its pid is the jailed
                 # shell's (the app kills the tree under it) and its exit code is the command's.
-                # The pid FILE is written by the jailed shell itself (uid 10408, into its own
+                # The pid FILE is written by the jailed shell itself (uid §UID, into its own
                 # /tmp = the workspace temp dir): root must never write into the
                 # agent-writable temp dir, a planted symlink there would turn the root
                 # redirection into a root write at a chosen path. $$ below is the exec
@@ -1294,7 +1320,7 @@ class ChrootShellRunner(
                 SCRIPT="mkdir -p /tmp/rikkahub/chroot 2>/dev/null
             printf '%s\n' \"\$\$\" > \"/tmp/rikkahub/chroot/§SESSION.pid\" 2>/dev/null
             §SCRIPT"
-                exec "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" /bin/sh -c "§SCRIPT" < /dev/null
+                exec "§HELPER" "§CHROOT_ROOT" §UID §UID "§CTXARG" /bin/sh -c "§SCRIPT" < /dev/null
               ) &
               wait §!
               exit §?
@@ -1311,9 +1337,9 @@ class ChrootShellRunner(
               umount "§R/.attr" 2>/dev/null
               mount --bind "/proc/§§/attr" "§R/.attr" || { echo "chroot-run: attr bind failed" >&2; exit 125; }
             fi
-            exec "§@"' sh "§CHROOT_ROOT" "§CTXARG" "§HELPER" "§CHROOT_ROOT" 10408 10408 "§CTXARG" /bin/sh -c "§SCRIPT" < "§FIN"
+            exec "§@"' sh "§CHROOT_ROOT" "§CTXARG" "§HELPER" "§CHROOT_ROOT" §UID §UID "§CTXARG" /bin/sh -c "§SCRIPT" < "§FIN"
             exit §?
-        """.trimIndent().replace('§', '$')
+        """.trimIndent()
 
         /**
          * Seeds this workspace's chroot rootfs `/data/local/linux/ws/<root>/root` from `$SRC`
@@ -1324,11 +1350,11 @@ class ChrootShellRunner(
          * copies, creates `tmp`/`var/tmp` when the source has none (cleanupAllTempDirs deletes
          * the PRoot rootfs's tmp at app start), makes every directory 755 (RootfsInstaller
          * leaves them 0700, which blocks the dropped uid), tmp 1777, root-owned, with the
-         * workspace dir 0700; then adds the uid-10408 `workspace` passwd/group entry (id and
+         * workspace dir 0700; then adds the app-uid `workspace` passwd/group entry (id and
          * ssh need it — ssh refuses to run for an unknown uid) and chmods `/etc/resolv.conf`
          * 644 (RootfsPatcher wrote it 0600 root, DNS needs it readable).
          */
-        internal val BOOTSTRAP_SCRIPT: String = """
+        private val BOOTSTRAP_TEMPLATE: String = """
             PATH=/system/bin
             ROOTNAME=§{SRC#*/workspaces/}
             ROOTNAME=§{ROOTNAME%/linux}
@@ -1336,7 +1362,7 @@ class ChrootShellRunner(
               ''|*[!A-Za-z0-9._-]*) echo "chroot-bootstrap: bad workspace root" >&2; exit 1 ;;
             esac
             ROOT=/data/local/linux/ws/§ROOTNAME/root
-            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v7
+            MARKER=/data/local/linux/ws/§ROOTNAME/.seeded.v8
 
 
             # Self-check of the KernelSU profile primitives the wrapper needs (WORKSPACE-DESIGN.md,
@@ -1368,10 +1394,10 @@ class ChrootShellRunner(
               if ! mknod "§SC/null" c 1 3 2>/dev/null; then
                 check_fail "mknod (MKNOD)" "mknod c 1 3"
               fi
-              if ! chown 10408:10408 "§SC/src/f" 2>/dev/null; then
-                check_fail "chown (CHOWN)" "chown 10408:10408"
+              if ! chown §UID:§UID "§SC/src/f" 2>/dev/null; then
+                check_fail "chown (CHOWN)" "chown §UID:§UID"
               fi
-              # The FOWNER probe (chmod on a 10408-owned file) went away with CAP_FOWNER:
+              # The FOWNER probe (chmod on a §UID-owned file) went away with CAP_FOWNER:
               # the profile keeps no CAP_FOWNER, the seed chowns before it chmods and the
               # tmp dir is chowned 0:0 first.
               if ! chroot / /system/bin/sh -c : >/dev/null 2>&1; then
@@ -1402,7 +1428,7 @@ class ChrootShellRunner(
             SRC_DATA=§(printf '%s' "§SRC" | sed 's#^/data/user/0/#/data/data/#')
             # The seed source is agent-writable (the PRoot rootfs), so no root-side step below
             # may follow a symlink: a planted link at a fixed path could redirect a chown,
-            # chmod or append outside the tree (root's chown of /root to 10408 hitting
+            # chmod or append outside the tree (root's chown of /root to §UID hitting
             # /data/local/linux/chroot-run.sh, say). Fixed paths that are symlinks are
             # unlinked; the chowns use -h; cp -a's setuid/setgid bits are stripped.
             for p in root etc/passwd etc/group etc/resolv.conf tmp var/tmp; do
@@ -1424,7 +1450,7 @@ class ChrootShellRunner(
             mkdir -p "§ROOT/workspace" "§ROOT/tmp" "§ROOT/var/tmp" "§ROOT/root" || exit 1
             # chown -hR never dereferences symlinks (a link planted in the agent-writable
             # source would otherwise chown its target). chown BEFORE the chmods: cp -a kept
-            # the app's 10408 ownership and the profile keeps no CAP_FOWNER.
+            # the app's §UID ownership and the profile keeps no CAP_FOWNER.
             chown -hR 0:0 "§ROOT" || exit 1
             find "§ROOT" -type d -exec chmod 755 {} + || exit 1
             chmod 1777 "§ROOT/tmp" "§ROOT/var/tmp" || exit 1
@@ -1436,15 +1462,15 @@ class ChrootShellRunner(
             # what the jail executes; the home dir stays the agent's like PRoot's /root.
             # chmod 700 and the chcon below happen while root still owns the home: chmod and
             # the security.selinux xattr on a file root does not own are EPERM without
-            # CAP_FOWNER (the 688 device run: chmod/chcon on the 10408-owned /root subtree
-            # failed). The chown to 10408 is the last step, after the relabel.
+            # CAP_FOWNER (the 688 device run: chmod/chcon on the §UID-owned /root subtree
+            # failed). The chown to §UID is the last step, after the relabel.
             if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chmod 700 "§ROOT/root"; fi
-            # uid 10408 needs a passwd/group entry (id, ssh) and a readable resolv.conf (DNS).
+            # uid §UID needs a passwd/group entry (id, ssh) and a readable resolv.conf (DNS).
             if [ -f "§ROOT/etc/passwd" ] && [ ! -L "§ROOT/etc/passwd" ] && ! grep -q '^workspace:' "§ROOT/etc/passwd"; then
-              echo 'workspace:x:10408:10408::/root:/bin/bash' >> "§ROOT/etc/passwd" || exit 1
+              echo 'workspace:x:§UID:§UID::/root:/bin/bash' >> "§ROOT/etc/passwd" || exit 1
             fi
             if [ -f "§ROOT/etc/group" ] && [ ! -L "§ROOT/etc/group" ] && ! grep -q '^workspace:' "§ROOT/etc/group"; then
-              echo 'workspace:x:10408:' >> "§ROOT/etc/group" || exit 1
+              echo 'workspace:x:§UID:' >> "§ROOT/etc/group" || exit 1
             fi
             if [ -f "§ROOT/etc/resolv.conf" ] && [ ! -L "§ROOT/etc/resolv.conf" ]; then chmod 644 "§ROOT/etc/resolv.conf" 2>/dev/null; fi
             # Relabel for the untrusted_app jail (WORKSPACE-DESIGN.md, "untrusted_app
@@ -1452,7 +1478,7 @@ class ChrootShellRunner(
             # read, map and execute system_file (domain.te allow { appdomain coredomain }
             # system_file:file { execute read open getattr map }; app.te x_file_perms adds
             # execute_no_trans) and never write it (neverallow appdomain system_file_type).
-            # The jail home stays the agent's: app_data_file, 10408-owned.
+            # The jail home stays the agent's: app_data_file, §UID-owned.
             # chcon -R -h is one process over the whole tree (toybox find -exec chcon ... {} +
             # forks one chcon per file: 16k files took ~500 s on the first 681 call) and -h
             # never follows symlinks.
@@ -1461,12 +1487,12 @@ class ChrootShellRunner(
               chcon -Rh u:object_r:app_data_file:s0 "§ROOT/root" || { echo "chroot-bootstrap: chcon home failed" >&2; exit 1; }
             fi
             # Hand the jail home to the agent last, after the chmod and the relabel.
-            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chown -hR 10408:10408 "§ROOT/root" || exit 1; fi
+            if [ -d "§ROOT/root" ] && [ ! -L "§ROOT/root" ]; then chown -hR §UID:§UID "§ROOT/root" || exit 1; fi
 
             chmod 700 /data/local/linux
             echo ok > "§MARKER" || exit 1
 
             echo "chroot-bootstrap: seeded §ROOT from §SRC"
-        """.trimIndent().replace('§', '$')
+        """.trimIndent()
     }
 }
