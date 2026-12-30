@@ -1,18 +1,18 @@
 # aistack
 
-- run: 52764447385, attempt 1
-- at: 2026-12-30T14:07:57Z
-- commit: bcc0ad5c0fa1838f30ce5ee22183372b1812d29b
-- result: success
+- run: 52770376928, attempt 1
+- at: 2026-12-30T14:33:51Z
+- commit: b1f087c79b6cee4686cc7d07beedcc9da28f411a
+- result: failure
 
 ## resolve
 
 ```
 upstream base:   3.5.1
 upstream newest: 3.5.1
-version code: 729
-version name: 3.5.1-729
-release tag:  aistack/729
+version code: 733
+version name: 3.5.1-733
+release tag:  aistack/733
 ```
 
 ## signing
@@ -44,171 +44,6 @@ total 115732
 ## assemble
 
 ```
-> Task :app:mergeGithubReleaseStartupProfile
-> Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :ai:mergeReleaseAssets
-> Task :app:generateGithubReleaseAssets UP-TO-DATE
-> Task :common:generateReleaseAssets UP-TO-DATE
-> Task :common:mergeReleaseAssets
-> Task :document:generateReleaseAssets UP-TO-DATE
-> Task :document:mergeReleaseAssets
-> Task :material3:generateReleaseAssets UP-TO-DATE
-> Task :material3:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
-> Task :mediagen:mergeReleaseAssets
-> Task :oauth:generateReleaseAssets UP-TO-DATE
-> Task :oauth:mergeReleaseAssets
-> Task :search:generateReleaseAssets UP-TO-DATE
-> Task :search:mergeReleaseAssets
-> Task :searchmob:generateReleaseAssets UP-TO-DATE
-> Task :searchmob:mergeReleaseAssets
-> Task :speech:generateReleaseAssets UP-TO-DATE
-> Task :speech:mergeReleaseAssets
-> Task :terminal:generateReleaseAssets UP-TO-DATE
-> Task :terminal:mergeReleaseAssets
-> Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :ui:mergeReleaseAssets
-> Task :web:generateReleaseAssets UP-TO-DATE
-> Task :workspace:generateReleaseAssets UP-TO-DATE
-> Task :workspace:mergeReleaseAssets
-> Task :ai:extractProguardFiles
-> Task :common:createFullJarRelease
-> Task :common:extractProguardFiles
-> Task :common:generateReleaseLintModel
-> Task :common:prepareLintJarForPublish
-> Task :ai:generateReleaseLintVitalModel
-> Task :common:checkReleaseAarMetadata
-> Task :common:extractDeepLinksForAarRelease FROM-CACHE
-> Task :common:extractReleaseAnnotations FROM-CACHE
-> Task :common:mergeReleaseConsumerProguardFiles
-> Task :common:mergeReleaseJavaResource
-> Task :common:syncReleaseLibJars FROM-CACHE
-> Task :common:bundleReleaseLocalLintAar
-> Task :common:writeReleaseLintModelMetadata
-> Task :ai:lintVitalAnalyzeRelease FROM-CACHE
-> Task :ai:prepareLintJarForPublish
-> Task :ai:createFullJarRelease
-> Task :ai:generateReleaseLintModel
-> Task :document:createFullJarRelease
-> Task :document:extractProguardFiles
-> Task :document:generateReleaseLintModel
-> Task :document:prepareLintJarForPublish
-> Task :material3:createFullJarRelease
-> Task :material3:extractProguardFiles
-> Task :material3:generateReleaseLintModel
-> Task :material3:prepareLintJarForPublish
-> Task :mediagen:createFullJarRelease
-> Task :mediagen:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
-> Task :mediagen:prepareLintJarForPublish
-> Task :oauth:extractProguardFiles
-> Task :oauth:prepareLintJarForPublish
-> Task :search:createFullJarRelease
-> Task :search:extractProguardFiles
-> Task :searchmob:createFullJarRelease
-> Task :searchmob:extractProguardFiles
-> Task :searchmob:generateReleaseLintModel
-> Task :searchmob:prepareLintJarForPublish
-> Task :search:generateReleaseLintModel
-> Task :search:prepareLintJarForPublish
-> Task :speech:createFullJarRelease
-> Task :speech:extractProguardFiles
-> Task :speech:generateReleaseLintModel
-> Task :speech:prepareLintJarForPublish
-> Task :terminal:createFullJarRelease
-> Task :terminal:extractProguardFiles
-> Task :terminal:generateReleaseLintModel
-> Task :terminal:prepareLintJarForPublish
-> Task :ui:createFullJarRelease
-> Task :ui:extractProguardFiles
-> Task :ui:generateReleaseLintModel
-> Task :ui:prepareLintJarForPublish
-> Task :web:prepareLintJarForPublish
-> Task :workspace:extractProguardFiles
-> Task :workspace:prepareLintJarForPublish
-> Task :search:checkReleaseAarMetadata
-> Task :search:extractDeepLinksForAarRelease FROM-CACHE
-> Task :search:extractReleaseAnnotations FROM-CACHE
-> Task :search:mergeReleaseConsumerProguardFiles
-> Task :search:mergeReleaseJavaResource
-> Task :search:syncReleaseLibJars FROM-CACHE
-> Task :search:bundleReleaseLocalLintAar
-> Task :ai:checkReleaseAarMetadata
-> Task :ai:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ai:extractReleaseAnnotations FROM-CACHE
-> Task :ai:mergeReleaseConsumerProguardFiles
-> Task :ai:mergeReleaseJavaResource
-> Task :ai:syncReleaseLibJars FROM-CACHE
-> Task :ai:bundleReleaseLocalLintAar
-> Task :document:checkReleaseAarMetadata
-> Task :document:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:extractReleaseAnnotations FROM-CACHE
-> Task :document:mergeReleaseConsumerProguardFiles
-> Task :document:mergeReleaseJavaResource
-> Task :document:syncReleaseLibJars FROM-CACHE
-> Task :document:bundleReleaseLocalLintAar
-> Task :speech:checkReleaseAarMetadata
-> Task :speech:extractDeepLinksForAarRelease FROM-CACHE
-> Task :speech:extractReleaseAnnotations FROM-CACHE
-> Task :speech:mergeReleaseConsumerProguardFiles
-> Task :speech:mergeReleaseJavaResource
-> Task :speech:syncReleaseLibJars FROM-CACHE
-> Task :speech:bundleReleaseLocalLintAar
-> Task :mediagen:checkReleaseAarMetadata
-> Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
-> Task :mediagen:extractReleaseAnnotations FROM-CACHE
-> Task :mediagen:mergeReleaseConsumerProguardFiles
-> Task :mediagen:mergeReleaseJavaResource
-> Task :mediagen:syncReleaseLibJars FROM-CACHE
-> Task :mediagen:bundleReleaseLocalLintAar
-> Task :material3:checkReleaseAarMetadata
-> Task :material3:extractDeepLinksForAarRelease FROM-CACHE
-> Task :material3:extractReleaseAnnotations FROM-CACHE
-> Task :material3:mergeReleaseConsumerProguardFiles
-> Task :material3:mergeReleaseJavaResource
-> Task :material3:syncReleaseLibJars FROM-CACHE
-> Task :material3:bundleReleaseLocalLintAar
-
-> Task :web:buildWebUi
-[32m✓[39m 2470 modules transformed.
-
-> Task :ui:checkReleaseAarMetadata
-> Task :ui:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ui:extractReleaseAnnotations FROM-CACHE
-> Task :ui:mergeReleaseConsumerProguardFiles
-> Task :ui:mergeReleaseJavaResource
-> Task :ui:syncReleaseLibJars FROM-CACHE
-> Task :ui:bundleReleaseLocalLintAar
-> Task :workspace:checkReleaseAarMetadata
-> Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
-> Task :workspace:extractReleaseAnnotations
-> Task :terminal:checkReleaseAarMetadata
-> Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
-> Task :terminal:extractReleaseAnnotations FROM-CACHE
-> Task :terminal:mergeReleaseConsumerProguardFiles
-> Task :terminal:mergeReleaseJavaResource
-> Task :terminal:syncReleaseLibJars FROM-CACHE
-> Task :terminal:bundleReleaseLocalLintAar
-> Task :oauth:checkReleaseAarMetadata
-> Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:extractReleaseAnnotations
-> Task :searchmob:checkReleaseAarMetadata
-> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :searchmob:extractReleaseAnnotations FROM-CACHE
-> Task :searchmob:mergeReleaseConsumerProguardFiles
-> Task :searchmob:mergeReleaseJavaResource
-> Task :searchmob:syncReleaseLibJars FROM-CACHE
-> Task :searchmob:bundleReleaseLocalLintAar
-> Task :ai:writeReleaseLintModelMetadata
-> Task :common:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:lintVitalAnalyzeRelease FROM-CACHE
-> Task :document:writeReleaseLintModelMetadata
-> Task :material3:lintVitalAnalyzeRelease FROM-CACHE
-> Task :material3:writeReleaseLintModelMetadata
-> Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
-> Task :mediagen:writeReleaseLintModelMetadata
-> Task :oauth:writeReleaseLintModelMetadata
-> Task :searchmob:writeReleaseLintModelMetadata
 > Task :search:lintVitalAnalyzeRelease FROM-CACHE
 > Task :search:writeReleaseLintModelMetadata
 > Task :searchmob:lintVitalAnalyzeRelease FROM-CACHE
@@ -229,8 +64,13 @@ total 115732
 > Task :terminal:generateReleaseLintVitalModel
 > Task :ui:generateReleaseLintVitalModel
 > Task :app:collectGithubReleaseDependencies
+> Task :app:sdkGithubReleaseDependencyData
+> Task :app:validateSigningGithubRelease
+> Task :app:writeGithubReleaseAppMetadata
+> Task :app:writeGithubReleaseSigningConfigVersions
 
 > Task :web:buildWebUi
+[32m✓[39m 2470 modules transformed.
 rendering chunks...
 computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size4-Regular-Dl5lxZxV.woff2        [39m[1m[2m    4.93 kB[22m[1m[22m
@@ -259,26 +99,19 @@ computing gzip size...
 [2mbuild/client/[22m[2massets/[22m[36mc._id-qzwPeY50.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-Cut5Qjn9.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
 [2mbuild/client/[22m[2massets/[22m[36mroot-CbSv-6Js.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36minput-D4nE55nd.js                         [39m[1m[2m  175.00 kB[22m[1m[22m[2m │ gzip:  56.08 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-BsCJ7P_K.js              [39m[1m[33m1,358.78 kB[39m[22m[2m │ gzip: 414.82 kB[22m
-[32m✓ built in 15.73s[39m
 [33m
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36minput-D4nE55nd.js                         [39m[1m[2m  175.00 kB[22m[1m[22m[2m │ gzip:  56.08 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-BsCJ7P_K.js              [39m[1m[33m1,358.78 kB[39m[22m[2m │ gzip: 414.82 kB[22m
+[32m✓ built in 20.42s[39m
 [36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
 transforming...
 [33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
-
-> Task :app:sdkGithubReleaseDependencyData
-> Task :app:validateSigningGithubRelease
-> Task :app:writeGithubReleaseAppMetadata
-> Task :app:writeGithubReleaseSigningConfigVersions
-
-> Task :web:buildWebUi
 [32m✓[39m 32 modules transformed.
 rendering chunks...
 [2mbuild/server/[22m[32m.vite/manifest.json               [39m[1m[2m  0.23 kB[22m[1m[22m
@@ -290,7 +123,7 @@ rendering chunks...
 
 SPA Mode: Generated [1mbuild/client/index.html[22m
 Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 1.40s[39m
+[32m✓ built in 1.61s[39m
 📦 Starting build output copy...
    Source: ./build/client
    Target: ../web/src/main/resources/static
@@ -302,8 +135,8 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:generateReleaseResources FROM-CACHE
 > Task :web:mergeReleaseJniLibFolders
 > Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :web:packageReleaseResources FROM-CACHE
 > Task :web:copyReleaseJniLibsProjectOnly
+> Task :web:packageReleaseResources FROM-CACHE
 > Task :web:processReleaseNavigationResources FROM-CACHE
 > Task :web:parseReleaseLocalResources FROM-CACHE
 > Task :web:generateReleaseRFile FROM-CACHE
@@ -314,8 +147,8 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:exportReleaseConsumerProguardFiles
 > Task :web:extractReleaseSupportedLocales FROM-CACHE
 > Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
-> Task :app:mergeGithubReleaseNativeLibs
 > Task :app:packageGithubReleaseResources
+> Task :app:mergeGithubReleaseNativeLibs
 > Task :app:processGithubReleaseNavigationResources FROM-CACHE
 > Task :app:parseGithubReleaseLocalResources
 > Task :app:generateGithubReleaseRFile FROM-CACHE
@@ -327,24 +160,25 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:extractGithubReleaseNativeSymbolTables FROM-CACHE
 > Task :app:checkGithubReleaseAarMetadata
 > Task :app:compileGithubReleaseNavigationResources FROM-CACHE
+> Task :workspace:compileReleaseKotlin
 > Task :app:mergeGithubReleaseNativeDebugMetadata
 > Task :web:extractDeepLinksRelease FROM-CACHE
 > Task :web:processReleaseManifest FROM-CACHE
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
 > Task :oauth:compileReleaseKotlin
 > Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
 > Task :oauth:mergeReleaseGeneratedProguardFiles
 > Task :oauth:exportReleaseConsumerProguardFiles
-> Task :app:processGithubReleaseManifestForPackage
+> Task :oauth:bundleLibCompileToJarRelease
 > Task :web:mapReleaseSourceSetPaths
 > Task :web:compileReleaseLibraryResources FROM-CACHE
-> Task :oauth:bundleLibCompileToJarRelease
 > Task :oauth:bundleLibRuntimeToJarRelease
+> Task :web:bundleLibRuntimeToJarRelease
 > Task :oauth:processReleaseJavaRes
 > Task :web:processReleaseJavaRes
-> Task :web:bundleLibRuntimeToJarRelease
 > Task :web:mergeReleaseAssets
+> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
+> Task :app:processGithubReleaseManifestForPackage
 > Task :oauth:createFullJarRelease
 > Task :oauth:generateReleaseLintModel
 > Task :web:createFullJarRelease
@@ -352,22 +186,23 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:generateReleaseLintModel
 > Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease FROM-CACHE
+> Task :app:mergeGithubReleaseAssets
 > Task :web:extractReleaseAnnotations FROM-CACHE
 > Task :web:mergeReleaseConsumerProguardFiles
-> Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars FROM-CACHE
-> Task :app:mergeGithubReleaseAssets
-> Task :web:bundleReleaseLocalLintAar
-> Task :oauth:mergeReleaseConsumerProguardFiles
 > Task :app:compressGithubReleaseAssets FROM-CACHE
+> Task :oauth:mergeReleaseConsumerProguardFiles
 > Task :oauth:mergeReleaseJavaResource
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars FROM-CACHE
+> Task :web:bundleReleaseLocalLintAar
 > Task :web:lintVitalAnalyzeRelease FROM-CACHE
 > Task :web:writeReleaseLintModelMetadata
 > Task :oauth:generateReleaseLintVitalModel
 > Task :web:generateReleaseLintVitalModel
 > Task :app:mergeGithubReleaseResources
+
 > Task :workspace:compileReleaseKotlin
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:200:52 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:204:13 Unused return value of 'runCatching'.
@@ -379,14 +214,14 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/m
 > Task :app:processGithubReleaseResources
 > Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
 > Task :workspace:mergeReleaseGeneratedProguardFiles
-> Task :workspace:processReleaseJavaRes
 > Task :workspace:exportReleaseConsumerProguardFiles
+> Task :workspace:processReleaseJavaRes
 > Task :workspace:bundleLibCompileToJarRelease
 > Task :workspace:bundleLibRuntimeToJarRelease
 > Task :workspace:createFullJarRelease
+> Task :workspace:generateReleaseLintModel
 > Task :workspace:mergeReleaseConsumerProguardFiles
 > Task :workspace:mergeReleaseJavaResource
-> Task :workspace:generateReleaseLintModel
 > Task :workspace:syncReleaseLibJars
 > Task :workspace:bundleReleaseLocalLintAar
 > Task :workspace:generateReleaseLintVitalModel
@@ -394,407 +229,227 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/m
 > Task :workspace:lintVitalAnalyzeRelease
 > Task :app:kspGithubReleaseKotlin
 > Task :app:compileGithubReleaseKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:371:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:375:40 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:388:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:390:38 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:26:33 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:31:47 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:39 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:69 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:35:23 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:41:49 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:47:54 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:83:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:91:49 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/ChatboxImporter.kt:697:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/DeepSeekImporter.kt:169:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:174:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt:409:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt:414:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:122:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:128:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:152:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:185:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:334:41 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+e: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/diagnostics/DiagnosticsPage.kt:122:79 Unresolved reference 'clipText'.
 
-> Task :app:processGithubReleaseJavaRes
-> Task :app:mergeGithubReleaseJavaResource
-> Task :app:compileGithubReleaseJavaWithJavac
-> Task :app:mergeGithubReleaseGeneratedProguardFiles
-> Task :app:generateGithubReleaseLintVitalReportModel
-> Task :app:expandGithubReleaseArtProfileWildcards
-> Task :app:produceGithubReleaseComposeMapping
-> Task :app:reportGithubReleaseComposeMappingErrors
-> Task :app:lintVitalAnalyzeGithubRelease
-> Task :app:minifyGithubReleaseWithR8
-> Task :app:lintVitalReportGithubRelease
-> Task :app:lintVitalGithubRelease
-> Task :app:convertShrunkResourcesToBinaryGithubRelease
-> Task :app:optimizeGithubReleaseResources
-> Task :app:mergeGithubReleaseComposeMapping
-> Task :app:compileGithubReleaseArtProfile
-> Task :app:uploadCrashlyticsMappingFileGithubRelease
-> Task :app:packageGithubRelease
-> Task :app:assembleGithubRelease
-> Task :app:createGithubReleaseApkListingFileRedirect
+> Task :app:compileGithubReleaseKotlin FAILED
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 8m 27s
-552 actionable tasks: 351 executed, 201 from cache
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'clipText'.
+         Location: /home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/diagnostics/DiagnosticsPage.kt line 122
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:121)
+	at org.gradle.api.internal.tasks.execution.ProblemsTaskPathTrackingTaskExecuter.execute(ProblemsTaskPathTrackingTaskExecuter.java:41)
+	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+	at org.gradle.execution.plan.DefaultNodeExecutor.executeLocalTaskNode(DefaultNodeExecutor.java:55)
+	at org.gradle.execution.plan.DefaultNodeExecutor.execute(DefaultNodeExecutor.java:34)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:355)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:343)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:339)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+	at org.gradle.workers.internal.DefaultWorkerExecutor$WorkItemExecution.waitForCompletion(DefaultWorkerExecutor.java:278)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$2(DefaultAsyncWorkTracker.java:132)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withoutLocksBlocking$3(DefaultWorkerLeaseService.java:410)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocksBlocking(DefaultWorkerLeaseService.java:405)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:255)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:237)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$3(DefaultAsyncWorkTracker.java:128)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.resources.AbstractResourceLockRegistry.whileDisallowingLockChanges(AbstractResourceLockRegistry.java:50)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.whileDisallowingProjectLockChanges(DefaultWorkerLeaseService.java:260)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:127)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:93)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForAll(DefaultAsyncWorkTracker.java:79)
+	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForCompletion(DefaultAsyncWorkTracker.java:67)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:267)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:244)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:227)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:210)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:176)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeAndStoreInCache(BuildCacheStep.java:145)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$4(BuildCacheStep.java:104)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$5(BuildCacheStep.java:104)
+	at org.gradle.internal.Try$Success.map(Try.java:170)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithCache(BuildCacheStep.java:88)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$0(BuildCacheStep.java:75)
+	at org.gradle.internal.Either$Left.fold(Either.java:116)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:305)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
+	... 30 more
+Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Unresolved reference 'clipText'.
+	at org.jetbrains.kotlin.gradle.plugin.diagnostics.DefaultCompilerDiagnosticsProblemsReporter.reportCompilerMessage(CompilerDiagnosticsProblemsReporter.kt:63)
+	at org.jetbrains.kotlin.compilerRunner.btapi.ProblemsApiCompilerMessageRenderer.replayTo(ProblemsApiCompilerMessageRenderer.kt:88)
+	at org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork.execute(BuildToolsApiCompilationWork.kt:251)
+	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:68)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:64)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:61)
+	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:102)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:61)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
+	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
+	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:58)
+	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:191)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$500(DefaultConditionalExecutionQueue.java:112)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:168)
+	at org.gradle.internal.Factories$1.create(Factories.java:30)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:135)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:163)
+	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:125)
+	... 2 more
+
+
+BUILD FAILED in 2m 55s
+533 actionable tasks: 332 executed, 201 from cache
 Configuration cache entry stored.
 ```
 
 ## tests
 
 ```
-Calculating task graph as no cached configuration is available for tasks: :workspace:testDebugUnitTest :ai:testDebugUnitTest :app:testGithubDebugUnitTest
-> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :build-logic:compileKotlin UP-TO-DATE
-> Task :build-logic:compileJava NO-SOURCE
-> Task :build-logic:pluginDescriptors UP-TO-DATE
-> Task :build-logic:processResources UP-TO-DATE
-> Task :build-logic:classes UP-TO-DATE
-> Task :build-logic:jar UP-TO-DATE
-> Task :ai:preBuild UP-TO-DATE
-> Task :common:preBuild UP-TO-DATE
-> Task :ai:preDebugBuild UP-TO-DATE
-> Task :app:preBuild UP-TO-DATE
-> Task :workspace:preBuild UP-TO-DATE
-> Task :workspace:preDebugBuild UP-TO-DATE
-> Task :workspace:generateDebugResources FROM-CACHE
-> Task :workspace:processDebugNavigationResources FROM-CACHE
-> Task :ai:generateDebugBuildConfig FROM-CACHE
-> Task :workspace:preDebugUnitTestBuild UP-TO-DATE
-> Task :ai:generateDebugResources FROM-CACHE
-> Task :workspace:javaPreCompileDebugUnitTest FROM-CACHE
-> Task :workspace:javaPreCompileDebug FROM-CACHE
-> Task :common:preDebugBuild UP-TO-DATE
-> Task :workspace:packageDebugResources FROM-CACHE
-> Task :ai:processDebugNavigationResources FROM-CACHE
-> Task :workspace:parseDebugLocalResources FROM-CACHE
-> Task :ai:packageDebugResources FROM-CACHE
-> Task :common:generateDebugResources FROM-CACHE
-> Task :common:processDebugNavigationResources FROM-CACHE
-> Task :ai:parseDebugLocalResources FROM-CACHE
-> Task :common:javaPreCompileDebug FROM-CACHE
-> Task :workspace:generateDebugRFile FROM-CACHE
-> Task :common:packageDebugResources FROM-CACHE
-> Task :ai:javaPreCompileDebug FROM-CACHE
-> Task :ai:generateDebugRFile FROM-CACHE
-> Task :ai:preDebugUnitTestBuild UP-TO-DATE
-> Task :ai:javaPreCompileDebugUnitTest FROM-CACHE
-> Task :app:preGithubDebugBuild UP-TO-DATE
-> Task :common:parseDebugLocalResources FROM-CACHE
-> Task :app:generateGithubDebugBuildConfig
-> Task :common:generateDebugRFile FROM-CACHE
-> Task :ai:extractDebugSupportedLocales FROM-CACHE
-> Task :workspace:generateDebugUnitTestStubRFile FROM-CACHE
-> Task :app:injectCrashlyticsMappingFileIdGithubDebug
-> Task :app:injectCrashlyticsVersionControlInfoGithubDebug FROM-CACHE
-> Task :app:processGithubDebugGoogleServices FROM-CACHE
-> Task :app:extractGithubDebugSupportedLocales FROM-CACHE
-> Task :ai:generateDebugUnitTestStubRFile FROM-CACHE
-> Task :app:mapGithubDebugSourceSetPaths
-> Task :document:preBuild UP-TO-DATE
-> Task :document:preDebugBuild UP-TO-DATE
-> Task :common:extractDebugSupportedLocales FROM-CACHE
-> Task :material3:preBuild UP-TO-DATE
-> Task :material3:preDebugBuild UP-TO-DATE
-> Task :document:extractDebugSupportedLocales FROM-CACHE
-> Task :mediagen:preBuild UP-TO-DATE
-> Task :material3:extractDebugSupportedLocales FROM-CACHE
-> Task :mediagen:preDebugBuild UP-TO-DATE
-> Task :oauth:preBuild UP-TO-DATE
-> Task :oauth:preDebugBuild UP-TO-DATE
-> Task :mediagen:extractDebugSupportedLocales FROM-CACHE
-> Task :search:preBuild UP-TO-DATE
-> Task :search:preDebugBuild UP-TO-DATE
-> Task :oauth:extractDebugSupportedLocales FROM-CACHE
-> Task :searchmob:preBuild UP-TO-DATE
-> Task :searchmob:preDebugBuild UP-TO-DATE
-> Task :searchmob:extractDebugSupportedLocales FROM-CACHE
-> Task :speech:preBuild UP-TO-DATE
-> Task :speech:preDebugBuild UP-TO-DATE
-> Task :speech:extractDebugSupportedLocales FROM-CACHE
-> Task :terminal:preBuild UP-TO-DATE
-> Task :terminal:preDebugBuild UP-TO-DATE
-> Task :terminal:extractDebugSupportedLocales FROM-CACHE
-> Task :ui:preBuild UP-TO-DATE
-> Task :ui:preDebugBuild UP-TO-DATE
-> Task :ui:extractDebugSupportedLocales FROM-CACHE
-> Task :web:buildWebUi UP-TO-DATE
-> Task :web:preBuild UP-TO-DATE
-> Task :web:preDebugBuild UP-TO-DATE
-> Task :common:compileDebugKotlin FROM-CACHE
-> Task :web:extractDebugSupportedLocales FROM-CACHE
-> Task :search:extractDebugSupportedLocales FROM-CACHE
-> Task :common:compileDebugJavaWithJavac NO-SOURCE
-> Task :workspace:extractDebugSupportedLocales FROM-CACHE
-> Task :common:processDebugJavaRes
-> Task :common:bundleLibRuntimeToJarDebug
-> Task :common:bundleLibCompileToJarDebug
-> Task :app:generateGithubDebugResources FROM-CACHE
-> Task :app:generateGithubDebugLocaleConfig FROM-CACHE
-> Task :document:processDebugNavigationResources FROM-CACHE
-> Task :material3:processDebugNavigationResources FROM-CACHE
-> Task :mediagen:processDebugNavigationResources FROM-CACHE
-> Task :oauth:processDebugNavigationResources FROM-CACHE
-> Task :search:processDebugNavigationResources FROM-CACHE
-> Task :searchmob:processDebugNavigationResources FROM-CACHE
-> Task :speech:processDebugNavigationResources FROM-CACHE
-> Task :terminal:processDebugNavigationResources FROM-CACHE
-> Task :ui:processDebugNavigationResources FROM-CACHE
-> Task :web:processDebugNavigationResources FROM-CACHE
-> Task :app:processGithubDebugNavigationResources FROM-CACHE
-> Task :document:generateDebugResources FROM-CACHE
-> Task :ai:compileDebugKotlin FROM-CACHE
-> Task :app:packageGithubDebugResources FROM-CACHE
-> Task :document:packageDebugResources FROM-CACHE
-> Task :app:parseGithubDebugLocalResources FROM-CACHE
-> Task :ai:compileDebugJavaWithJavac FROM-CACHE
-> Task :app:generateGithubDebugRFile FROM-CACHE
-> Task :ai:processDebugJavaRes
-> Task :document:parseDebugLocalResources FROM-CACHE
-> Task :document:generateDebugRFile FROM-CACHE
-> Task :ai:bundleLibRuntimeToJarDebug
-> Task :document:javaPreCompileDebug FROM-CACHE
-> Task :material3:generateDebugResources FROM-CACHE
-> Task :material3:packageDebugResources FROM-CACHE
-> Task :material3:parseDebugLocalResources FROM-CACHE
-> Task :ai:bundleLibCompileToJarDebug
-> Task :material3:generateDebugRFile FROM-CACHE
-> Task :document:compileDebugKotlin FROM-CACHE
-> Task :document:compileDebugJavaWithJavac NO-SOURCE
-> Task :document:bundleLibCompileToJarDebug
-> Task :material3:javaPreCompileDebug FROM-CACHE
-> Task :mediagen:generateDebugResources FROM-CACHE
-> Task :mediagen:packageDebugResources FROM-CACHE
-> Task :mediagen:parseDebugLocalResources FROM-CACHE
-> Task :material3:compileDebugKotlin FROM-CACHE
-> Task :material3:compileDebugJavaWithJavac NO-SOURCE
-> Task :mediagen:generateDebugRFile FROM-CACHE
-> Task :material3:bundleLibCompileToJarDebug
-> Task :mediagen:javaPreCompileDebug FROM-CACHE
-> Task :oauth:generateDebugResources FROM-CACHE
-> Task :oauth:packageDebugResources FROM-CACHE
-> Task :oauth:parseDebugLocalResources FROM-CACHE
-> Task :oauth:generateDebugRFile FROM-CACHE
-> Task :mediagen:compileDebugKotlin FROM-CACHE
-> Task :mediagen:compileDebugJavaWithJavac NO-SOURCE
-> Task :mediagen:bundleLibCompileToJarDebug
-> Task :oauth:javaPreCompileDebug FROM-CACHE
-> Task :search:generateDebugResources FROM-CACHE
-> Task :search:packageDebugResources FROM-CACHE
-> Task :search:parseDebugLocalResources FROM-CACHE
-> Task :search:generateDebugRFile FROM-CACHE
-> Task :searchmob:generateDebugResources FROM-CACHE
-> Task :ai:compileDebugUnitTestKotlin FROM-CACHE
-> Task :ai:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :searchmob:packageDebugResources FROM-CACHE
-> Task :searchmob:parseDebugLocalResources FROM-CACHE
-> Task :searchmob:generateDebugRFile FROM-CACHE
-> Task :searchmob:compileDebugKotlin FROM-CACHE
-> Task :searchmob:javaPreCompileDebug FROM-CACHE
-> Task :searchmob:compileDebugJavaWithJavac NO-SOURCE
-> Task :ai:processDebugUnitTestJavaRes
-> Task :searchmob:bundleLibCompileToJarDebug
-> Task :search:compileDebugKotlin FROM-CACHE
-> Task :search:javaPreCompileDebug FROM-CACHE
-> Task :search:compileDebugJavaWithJavac NO-SOURCE
-> Task :search:bundleLibCompileToJarDebug
-> Task :speech:generateDebugResources FROM-CACHE
-> Task :speech:packageDebugResources FROM-CACHE
-> Task :speech:parseDebugLocalResources FROM-CACHE
-> Task :speech:generateDebugRFile FROM-CACHE
-> Task :ai:testDebugUnitTest FROM-CACHE
-> Task :speech:javaPreCompileDebug FROM-CACHE
-> Task :terminal:generateDebugResources FROM-CACHE
-> Task :terminal:packageDebugResources FROM-CACHE
-> Task :speech:compileDebugKotlin FROM-CACHE
-> Task :terminal:parseDebugLocalResources FROM-CACHE
-> Task :speech:compileDebugJavaWithJavac NO-SOURCE
-> Task :terminal:generateDebugRFile FROM-CACHE
-> Task :terminal:compileDebugKotlin NO-SOURCE
-> Task :terminal:javaPreCompileDebug FROM-CACHE
-> Task :speech:bundleLibCompileToJarDebug
-> Task :ui:generateDebugResources FROM-CACHE
-> Task :terminal:compileDebugJavaWithJavac FROM-CACHE
-> Task :terminal:bundleLibCompileToJarDebug
-> Task :ui:javaPreCompileDebug FROM-CACHE
-> Task :ui:packageDebugResources FROM-CACHE
-> Task :web:generateDebugResources FROM-CACHE
-> Task :ui:parseDebugLocalResources FROM-CACHE
-> Task :ui:generateDebugRFile FROM-CACHE
-> Task :web:packageDebugResources FROM-CACHE
-> Task :web:parseDebugLocalResources FROM-CACHE
-> Task :web:generateDebugRFile FROM-CACHE
-> Task :web:compileDebugKotlin FROM-CACHE
-> Task :ui:compileDebugKotlin FROM-CACHE
-> Task :ui:compileDebugJavaWithJavac NO-SOURCE
-> Task :web:javaPreCompileDebug FROM-CACHE
-> Task :web:compileDebugJavaWithJavac NO-SOURCE
-> Task :web:bundleLibCompileToJarDebug
-> Task :ui:bundleLibCompileToJarDebug
-> Task :app:javaPreCompileGithubDebug FROM-CACHE
-> Task :ai:mapDebugSourceSetPaths
-> Task :ai:compileDebugLibraryResources FROM-CACHE
-> Task :ai:writeDebugAarMetadata
-> Task :common:writeDebugAarMetadata
-> Task :document:writeDebugAarMetadata
-> Task :material3:writeDebugAarMetadata
-> Task :mediagen:writeDebugAarMetadata
-> Task :oauth:writeDebugAarMetadata
-> Task :searchmob:writeDebugAarMetadata
-> Task :speech:writeDebugAarMetadata
-> Task :search:writeDebugAarMetadata
-> Task :terminal:writeDebugAarMetadata
-> Task :ui:writeDebugAarMetadata
-> Task :web:writeDebugAarMetadata
-> Task :workspace:writeDebugAarMetadata
-> Task :app:compileGithubDebugNavigationResources FROM-CACHE
-> Task :app:checkGithubDebugAarMetadata
-> Task :app:createGithubDebugCompatibleScreenManifests
-> Task :ai:extractDeepLinksDebug FROM-CACHE
-> Task :ai:processDebugManifest FROM-CACHE
-> Task :app:extractDeepLinksGithubDebug FROM-CACHE
-> Task :common:extractDeepLinksDebug FROM-CACHE
-> Task :common:processDebugManifest FROM-CACHE
-> Task :document:extractDeepLinksDebug FROM-CACHE
-> Task :document:processDebugManifest FROM-CACHE
-> Task :material3:extractDeepLinksDebug FROM-CACHE
-> Task :material3:processDebugManifest FROM-CACHE
-> Task :mediagen:extractDeepLinksDebug FROM-CACHE
-> Task :mediagen:processDebugManifest FROM-CACHE
-> Task :oauth:extractDeepLinksDebug FROM-CACHE
-> Task :oauth:processDebugManifest FROM-CACHE
-> Task :search:extractDeepLinksDebug FROM-CACHE
-> Task :search:processDebugManifest FROM-CACHE
-> Task :searchmob:extractDeepLinksDebug FROM-CACHE
-> Task :searchmob:processDebugManifest FROM-CACHE
-> Task :speech:extractDeepLinksDebug FROM-CACHE
-> Task :speech:processDebugManifest FROM-CACHE
-> Task :terminal:extractDeepLinksDebug FROM-CACHE
-> Task :terminal:processDebugManifest FROM-CACHE
-> Task :ui:extractDeepLinksDebug FROM-CACHE
-> Task :ui:processDebugManifest FROM-CACHE
-> Task :app:mergeGithubDebugResources FROM-CACHE
-> Task :web:extractDeepLinksDebug FROM-CACHE
-> Task :workspace:extractDeepLinksDebug FROM-CACHE
-> Task :web:processDebugManifest FROM-CACHE
-> Task :common:mapDebugSourceSetPaths
-> Task :workspace:processDebugManifest FROM-CACHE
-> Task :common:compileDebugLibraryResources FROM-CACHE
-> Task :document:mapDebugSourceSetPaths
-> Task :document:compileDebugLibraryResources FROM-CACHE
-> Task :material3:mapDebugSourceSetPaths
-> Task :material3:compileDebugLibraryResources FROM-CACHE
-> Task :mediagen:mapDebugSourceSetPaths
-> Task :mediagen:compileDebugLibraryResources FROM-CACHE
-> Task :oauth:mapDebugSourceSetPaths
-> Task :oauth:compileDebugLibraryResources FROM-CACHE
-> Task :search:mapDebugSourceSetPaths
-> Task :search:compileDebugLibraryResources FROM-CACHE
-> Task :searchmob:mapDebugSourceSetPaths
-> Task :searchmob:compileDebugLibraryResources FROM-CACHE
-> Task :speech:mapDebugSourceSetPaths
-> Task :speech:compileDebugLibraryResources FROM-CACHE
-> Task :terminal:mapDebugSourceSetPaths
-> Task :terminal:compileDebugLibraryResources FROM-CACHE
-> Task :ui:mapDebugSourceSetPaths
-> Task :ui:compileDebugLibraryResources FROM-CACHE
-> Task :web:mapDebugSourceSetPaths
-> Task :web:compileDebugLibraryResources FROM-CACHE
-> Task :workspace:mapDebugSourceSetPaths
-> Task :workspace:compileDebugLibraryResources FROM-CACHE
-> Task :app:preGithubDebugUnitTestBuild UP-TO-DATE
-> Task :app:javaPreCompileGithubDebugUnitTest FROM-CACHE
-> Task :document:bundleLibRuntimeToJarDebug
-> Task :document:processDebugJavaRes
-> Task :material3:bundleLibRuntimeToJarDebug
-> Task :material3:processDebugJavaRes
-> Task :mediagen:bundleLibRuntimeToJarDebug
-> Task :mediagen:processDebugJavaRes
-> Task :search:bundleLibRuntimeToJarDebug
-> Task :search:processDebugJavaRes
-> Task :searchmob:bundleLibRuntimeToJarDebug
-> Task :searchmob:processDebugJavaRes
-> Task :speech:bundleLibRuntimeToJarDebug
-> Task :speech:processDebugJavaRes
-> Task :terminal:bundleLibRuntimeToJarDebug
-> Task :terminal:processDebugJavaRes NO-SOURCE
-> Task :ui:bundleLibRuntimeToJarDebug
-> Task :ui:processDebugJavaRes
-> Task :web:bundleLibRuntimeToJarDebug
-> Task :app:processGithubDebugMainManifest
-> Task :app:processGithubDebugManifest
-> Task :app:processGithubDebugManifestForPackage
-> Task :web:processDebugJavaRes
-> Task :oauth:compileDebugKotlin
-> Task :oauth:compileDebugJavaWithJavac NO-SOURCE
-> Task :oauth:processDebugJavaRes
-> Task :oauth:bundleLibCompileToJarDebug
-> Task :oauth:bundleLibRuntimeToJarDebug
-
-> Task :workspace:compileDebugKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:200:52 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:204:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:314:95 Expression is unused.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:143:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:144:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:162:9 Unused return value of 'runCatching'.
-
-> Task :app:processGithubDebugResources
-> Task :workspace:compileDebugJavaWithJavac NO-SOURCE
-> Task :workspace:processDebugJavaRes
-> Task :workspace:bundleLibRuntimeToJarDebug
-> Task :workspace:bundleLibCompileToJarDebug
-> Task :workspace:compileDebugUnitTestKotlin
-> Task :workspace:processDebugUnitTestJavaRes
-> Task :workspace:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:kspGithubDebugKotlin
-> Task :workspace:testDebugUnitTest
-> Task :app:compileGithubDebugKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:371:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:375:40 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:388:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:390:38 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:26:33 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:31:47 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:39 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:69 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:35:23 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:41:49 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:47:54 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:83:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:91:49 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/ChatboxImporter.kt:697:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/DeepSeekImporter.kt:169:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:174:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt:409:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt:414:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:122:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:128:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:152:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:185:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:334:41 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-
-> Task :app:processGithubDebugJavaRes
-> Task :app:compileGithubDebugJavaWithJavac
-> Task :app:bundleGithubDebugClassesToRuntimeJar
-> Task :app:bundleGithubDebugClassesToCompileJar
-> Task :app:kspGithubDebugUnitTestKotlin SKIPPED
-> Task :app:compileGithubDebugUnitTestKotlin
-> Task :app:compileGithubDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:processGithubDebugUnitTestJavaRes
-> Task :app:testGithubDebugUnitTest
-
-[Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
-
-BUILD SUCCESSFUL in 1m 58s
-256 actionable tasks: 88 executed, 163 from cache, 5 up-to-date
-Configuration cache entry stored.
+(no output: the step did not run)
 ```
 
 ## warnings
@@ -802,52 +457,30 @@ Configuration cache entry stored.
 ```
 Every 'w:' line of the build logs (assemble, tests), one per line; a line present in both logs (the same source compiled twice) is printed once.
 
+(tests.log missing: the step did not run)
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:200:52 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:204:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:314:95 Expression is unused.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:143:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:144:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:162:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:371:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:375:40 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:388:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:390:38 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:26:33 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:31:47 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:39 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:69 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:35:23 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:41:49 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:47:54 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:83:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:91:49 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/ChatboxImporter.kt:697:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/DeepSeekImporter.kt:169:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:174:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt:409:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt:414:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:122:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:128:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:152:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:185:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:334:41 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 ```
 
 ## schemas
 
 ```
-no new Room schemas; main already has every exported version
+(no output: the step did not run)
 ```
 
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/729
+(no output: the step did not run)
 ```
 
 ## dispatch
 
 ```
-dispatch tag aistack-build-729 deleted
+dispatch tag aistack-build-733 deleted
 ```
 
