@@ -62,7 +62,11 @@ fun ImportExportTab(
     val backupSettings by vm.settings.collectAsStateWithLifecycle()
     val localAutoTree = backupSettings.backupReminderConfig.autoBackup.localFolderUri?.let(Uri::parse)
     val latestAutoBackup = remember(localAutoTree) {
-        localAutoTree?.let { tree -> LocalBackupStore.backups(context, tree).firstOrNull() }
+        // 恢复或重装会把 SAF 的持久授权清掉：旧 folderUri 一查就 SecurityException,
+        // 在组合里直接把整个备份页炸掉。查不动就当没有自动备份, 用户重选文件夹即可。
+        localAutoTree?.let { tree ->
+            runCatching { LocalBackupStore.backups(context, tree).firstOrNull() }.getOrNull()
+        }
     }
     var deepSeekImportResult by remember { mutableStateOf<DeepSeekImportResult?>(null) }
 
