@@ -2370,3 +2370,25 @@ reached a device, and upstream's multi-workspace/sandbox UI), then the item 4 de
 session lock outside the jail (the jail shell must have no fd 9 — in the terminal
 `: <&9` fails), `ls -la /.attr` empty with `cat /.attr/current` No-such-file instead of
 EACCES, foreground/background/kill/terminal/reap all still working.
+
+**720 installed; chroot EACCES solved as uid drift; 722 is the fix (2026-12-30).** 720
+carried the `liveWorkspaceAssistant` fallback of 3c66b4c and the workspace tools render in
+new chats. The workspace wipe had also deleted the device-side AIStack KernelSU template —
+phone-side artifacts now live in `CHROOT-SETUP.md` (template JSON, apply steps, probe
+checklist), never on the phone alone. With the template re-applied and the mount namespace
+Global, chroot STILL failed every exec call at the harness's `cd /workspace` with
+`Permission denied` (app-side file reads unaffected; the workspace/terminal page hung on
+its unbounded startup-marker wait — bounded waits that surface the error are the NEXT
+app change, one per build). Cause, measured: `/proc/self/status` in the app reports
+**Uid 10409** — the wipe reinstalled the app and Android issued a new uid, while the
+wrapper template dropped the jail to a frozen 10408; the `/workspace` bind target is the
+app-owned filesDir (0700), and every device run in this file happened while the app was
+10408, which is when the number got pinned. Fix (next build): `readAppUid()` reads
+`/proc/self/status` at bootstrap and substitutes it as `§UID` into the wrapper and
+bootstrap templates (the five drop-target execs, the seed passwd/group lines, the `/root`
+chown, the self-check chown probe); the seed marker bumps `.seeded.v7`→`.seeded.v8` so the
+next call re-seeds automatically; the tests keep the substituted-form assertions with a
+fixture uid (30999) and add the tripwire that no bare 10408 survives either script.
+ChrootTermination/ChrootOrphans needed no code change (their drops run inside the
+wrapper). Process rule learned twice over on this line: device re-runs gate every chroot
+change (the checklist in `CHROOT-SETUP.md`), and phone-side artifacts go in the repo.
