@@ -2345,3 +2345,28 @@ gradle fallbacks move to 204 / "3.5.0".
     removed), README.md kept as ours.
   - keep-deleted: AGENTS.md, README_ZH_CN.md, README_ZH_TW.md, docs/sponsors/api-mart.png.
 - Source-verified only: the next dispatched build is the compile check.
+**Sync fix chain and 716 green (2026-12-30).** 711 failed compiling (`ChrootShellRunner.kt:1264
+Unresolved reference 'BASHPID'` — a raw `$BASHPID`/`$$` inside the item 4 wrapper comment's
+Kotlin raw string; 710 never compiled, so it surfaced then); 712 at
+`ChatCompletionsAPI.kt:203 stringSafe` (import missing for the CompatCapture line kept from
+our side); 713 at the leftover `>>>>>>> T` in `ProviderAccountManager.kt:186`,
+`SubAgentTools.kt:406` (new `AgentEvent.ReviewingApprovals` arm), `ChatService.kt:782`
+(`workspaceIds` now the synced extension — import), `WorkspaceSelectSheet.kt:174` (the row's
+`headlineContent` lost in the conflict) and a duplicate `import … R` in
+`WorkspaceFileEditorPage.kt`; 714 assembled and failed 3 of 665 unit tests (`getCredential`
+for ChatGPT now falls through to the settings credential when the per-entry repository has
+no accounts, `deleteAll` no-ops on an empty repository — its write needs the keystore — and
+`LITERT_LOCAL_PROVIDER_ID` joined the category map); 715 at `deleteAll`'s early return in an
+expression body (block body now). **716 (run 52651385706, commit `77a8212`) is green:**
+assemble 8m 40s, tests 1m 58s (all pass), release `aistack/716` published (APK + source),
+dispatch tag deleted, and the workflow exported Room schema **41.json and pushed it to
+main** (main is now the schemas commit ahead of the built one — established practice).
+The warnings list came to ~35 lines, all vendored upstream with the sync: the
+`kotlinx-datetime` `currentSystemDefault()`/`toInstant` deprecations across ai/app, the
+sandbox files' unused `runCatching` returns (E2bEnvd/SandboxShell), DocumentReader,
+WorkspaceDetailPage and WorkspaceSelectSheet leftovers. Open work, none blocking: install
+716 on the phone (it carries Room 40→41, the item 4 keeper + `/.attr` detach that never
+reached a device, and upstream's multi-workspace/sandbox UI), then the item 4 device probe:
+session lock outside the jail (the jail shell must have no fd 9 — in the terminal
+`: <&9` fails), `ls -la /.attr` empty with `cat /.attr/current` No-such-file instead of
+EACCES, foreground/background/kill/terminal/reap all still working.
