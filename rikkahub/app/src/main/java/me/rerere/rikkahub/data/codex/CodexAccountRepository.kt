@@ -127,10 +127,11 @@ class CodexAccountRepository internal constructor(
     }
 
     /** 清空这个条目的所有账号（退出登录时用）。 */
-    suspend fun deleteAll() = mutex.withLock {
-        // 已经是空仓库就不用写盘：写盘要走 keystore，测试环境里没有
-        if (state.accounts.isEmpty()) return
-        updateState(CodexAccountState())
+    suspend fun deleteAll() {
+        mutex.withLock {
+            // 已经是空仓库就不用写盘：写盘要走 keystore，测试环境里没有
+            if (state.accounts.isNotEmpty()) updateState(CodexAccountState())
+        }
     }
 
     suspend fun delete(accountId: String) = mutex.withLock {
