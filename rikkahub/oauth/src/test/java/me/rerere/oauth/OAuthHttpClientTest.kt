@@ -20,6 +20,7 @@ import okio.Buffer
 import okio.BufferedSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.Executors
 
@@ -60,6 +61,38 @@ class OAuthHttpClientTest {
 
         assertEquals("application/x-www-form-urlencoded", request!!.body!!.contentType().toString())
         assertEquals("grant_type=refresh_token&refresh_token=refresh&client_id=client", request!!.bodyString())
+    }
+
+    @Test
+    fun `token exchange error carries the oauth error field`() = runBlocking {
+        val client = OAuthHttpClient(
+            OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(400)
+                        .message("Bad Request")
+                        .body("""{"error":"invalid_grant"}""".toResponseBody("application/json".toMediaType()))
+                        .build()
+                }
+                .build()
+        )
+
+        val error = runCatching {
+            client.exchangeAuthorizationCode(
+                OAuthHttpClient.AuthorizationCodeTokenRequest(
+                    tokenEndpoint = "https://auth.openai.com/api/accounts/oauth/token",
+                    clientId = "client",
+                    code = "code",
+                    codeVerifier = "verifier",
+                    redirectUri = "http://127.0.0.1:1455/auth/callback",
+                )
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is OAuthTokenExchangeException)
+        assertEquals("invalid_grant", (error as OAuthTokenExchangeException).oauthError)
     }
 
     @Test

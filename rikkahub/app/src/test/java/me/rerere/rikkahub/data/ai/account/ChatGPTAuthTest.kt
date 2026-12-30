@@ -178,4 +178,12 @@ class ChatGPTAuthTest {
 
         assertSame(provider, provider.preserveCredential(ProviderSetting.OpenAI()))
     }
+
+    @Test
+    fun `siwc reauthorizes once on the one-time invalid_grant code`() {
+        assertTrue(ChatGPTAuth.shouldRetryAuthorizationCodeExchange("invalid_grant", alreadyRetried = false))
+        assertFalse(ChatGPTAuth.shouldRetryAuthorizationCodeExchange("invalid_grant", alreadyRetried = true))
+        assertFalse(ChatGPTAuth.shouldRetryAuthorizationCodeExchange("invalid_client", alreadyRetried = false))
+        assertFalse(ChatGPTAuth.shouldRetryAuthorizationCodeExchange(null, alreadyRetried = false))
+    }
 }

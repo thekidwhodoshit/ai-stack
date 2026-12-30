@@ -27,6 +27,7 @@ import me.rerere.oauth.CustomTabsOAuthAuthorizationLauncher
 import me.rerere.oauth.OAuthCallback
 import me.rerere.oauth.OAuthHttpClient
 import me.rerere.oauth.OAuthLoopbackCallbackServer
+import me.rerere.oauth.OAuthTokenExchangeException
 import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.data.codex.CodexAccount
@@ -278,6 +279,27 @@ class ProviderAccountManager(
     }
 
     private suspend fun loginChatGPT(
+        providerId: Uuid,
+        registration: ChatGPTRegistration?,
+        context: Context,
+    ): ChatGPTLogin =
+        withContext(Dispatchers.IO) {
+            try {
+                loginChatGPTAttempt(providerId, registration, context)
+            } catch (error: OAuthTokenExchangeException) {
+                if (!ChatGPTAuth.shouldRetryAuthorizationCodeExchange(error.oauthError, alreadyRetried = false)) {
+                    throw error
+                }
+                // The first attempt persists the issued client ID before exchanging its one-time
+                // code (completeChatGPTLogin writes it). Reload it and start a fresh browser
+                // authorization with the issued client; never retry the same code/verifier.
+                val registered = (findAccount(providerId) as? ProviderSetting.ChatGPT)?.registration
+                    ?: throw error
+                loginChatGPTAttempt(providerId, registered, context)
+            }
+        }
+
+    private suspend fun loginChatGPTAttempt(
         providerId: Uuid,
         registration: ChatGPTRegistration?,
         context: Context,

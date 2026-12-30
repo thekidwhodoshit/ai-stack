@@ -28,6 +28,12 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** OAuth 2.x 的通用 HTTP、PKCE、授权码和刷新令牌客户端。 */
+/**
+ * 令牌端点拒绝了一个 OAuth grant ({"error":"invalid_grant"} 等)。[oauthError] 是错误体里
+ * 机器可读的字段; SIWC 的登录流程靠它判断要不要按协议重授权一次。
+ */
+class OAuthTokenExchangeException(message: String, val oauthError: String?) : IOException(message)
+
 class OAuthHttpClient(
     private val httpClient: OkHttpClient,
 ) {
@@ -307,7 +313,13 @@ class OAuthHttpClient(
         executeRaw(request).use { response ->
             val body = response.body.string()
             if (!response.isSuccessful) {
-                throw IOException("HTTP ${response.code} for ${request.url}: ${body.take(300)}")
+                val message = "HTTP ${response.code} for ${request.url}: ${body.take(300)}"
+                // OAuth 错误体带机器可读的 error 字段 ({"error":"invalid_grant"}), 调用方
+                // (SIWC 登录的 reauthorize-once) 需要它来区分错误, 不只是展示。
+                val oauthError = runCatching {
+                    json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+                }.getOrNull()
+                throw if (oauthError != null) OAuthTokenExchangeException(message, oauthError) else IOException(message)
             }
             return body
         }

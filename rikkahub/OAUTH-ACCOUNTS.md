@@ -3,15 +3,24 @@
 **State after the workspace wipe (2026-12-30, build 723 device):** the per-entry encrypted
 account state died with the app data — every ChatGPT entry reads "not signed in"
 (`ProviderAccountManager`: `latest.credential ?: error(...)`) and OCR/other turns riding
-the ChatGPT provider fail until a login. First login attempt after the wipe returned
-`HTTP 400 auth.openai.com/api/accounts/oauth/token {"error":"invalid_grant"}`. Source
-audit: the UI always takes the fresh-registration path (`startLogin(providerId, context)`
-— registration is never passed, so no stale client id), PKCE/state/nonce are per-attempt,
-the code is exchanged exactly once, device clock verified clean — so the 400 is a
-one-shot grant rejection (consumed/replayed code, likely tied to the force-stop testing
-in flight), not a fork bug. Remedy: force-stop + fresh login, single attempt. If it
-repeats on a clean attempt, check whether the callback delivered the same code twice
-(replay = our bug) or different codes (OpenAI-side dynamic registration).
+the ChatGPT provider fail until a login. The first re-login returned
+`400 auth.openai.com/api/accounts/oauth/token {"error":"invalid_grant"}` and a second,
+clean (force-stop + fresh CustomTabs) attempt returned the SAME error — one-shot-replay
+theories were wrong; it is deterministic. Root cause, from OpenAI's SIWC preview as
+shipped now: the FIRST authorization-code exchange is refused with invalid_grant and the
+protocol expects the client to discard the code and re-authorize ONCE with the already
+issued client id. Mainline rikkahub does not implement this (upstream master is level
+with 3.5.1); the flow shape matches `mafadzanharitz-max/rikkahub`'s
+`shouldRetryAuthorizationCodeExchange` (used as the reference), and the surrounding
+server-side turbulence is tracked in `openai/sign-in-with-chatgpt-devkit#5` (hourly
+refresh `invalid_grant`="refresh_token_invalidated" for SIWC-registered clients — expect
+a related symptom later). **Fixed for the next build:** `OAuthHttpClient` now throws
+`OAuthTokenExchangeException(message, oauthError)` with the body's `error` field;
+`ChatGPTAuth.shouldRetryAuthorizationCodeExchange` gates the retry; `loginChatGPT`
+catches the first exchange's invalid_grant, reloads the registration persisted BEFORE the
+exchange (`completeChatGPTLogin` already writes it first), and runs one fresh browser
+authorization with the issued client id — never the same code/verifier. Tests: the retry
+gate (retry once, only on invalid_grant) and the 400→typed-error mapping.
 
 Work order for making an account provider entry (ChatGPT, Grok) hold several signed-in
 accounts and swap between them on a 402/429, the same way the API-key fallback does.

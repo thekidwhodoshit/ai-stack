@@ -37,6 +37,14 @@ internal object ChatGPTAuth {
     // 设备时钟可能不准
     private const val CLOCK_SKEW_SECONDS = 300L
 
+    /**
+     * SIWC requires discarding a one-time invalid_grant code and reauthorizing once with
+     * the same issued client ID (OpenAI's preview flow now bounces the first exchange;
+     * openai/sign-in-with-chatgpt-devkit#5 tracks the surrounding instability).
+     */
+    internal fun shouldRetryAuthorizationCodeExchange(error: String?, alreadyRetried: Boolean): Boolean =
+        error == "invalid_grant" && !alreadyRetried
+
     /** [registration] 为 null 时注册新的客户端，否则重新登录已经注册过的账号 */
     fun authorizationRequest(
         registration: ChatGPTRegistration?,
