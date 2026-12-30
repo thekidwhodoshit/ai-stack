@@ -40,18 +40,22 @@ object LocalBackupStore {
         return out.sortedByDescending { it.first }
     }
 
-    /** 把 [source] 写进文件夹（新建一个带 [source] 名字的文档）。写不成返回 null。 */
-    fun write(context: Context, treeUri: Uri, source: File): Uri? {
+    /**
+     * 把 [source] 写进文件夹（新建一个带 [source] 名字的文档）。写不成返回 null。
+     * 授权没了（重装/恢复后旧 folderUri 的持久授权会死）时 createDocument 抛 SecurityException，
+     * 以前直接把 AutoBackupWorker 炸掉——这里和别的失败一样返回 null，调用方记一行日志跳过。
+     */
+    fun write(context: Context, treeUri: Uri, source: File): Uri? = runCatching {
         val resolver = context.contentResolver
-        val docId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
+        val docId = DocumentsContract.getTreeDocumentId(treeUri)
         val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
         val created = DocumentsContract.createDocument(resolver, parentUri, "application/zip", source.name)
-            ?: return null
+            ?: return@runCatching null
         resolver.openOutputStream(created)?.use { out ->
             source.inputStream().use { it.copyTo(out) }
-        } ?: return null
-        return created
-    }
+        } ?: return@runCatching null
+        created
+    }.getOrNull()
 
     /** 只留最新的 [keep] 份，旧的删掉；返回删掉的数量。删不掉的忽略，不打断备份。 */
     fun prune(context: Context, treeUri: Uri, keep: Int): Int {
