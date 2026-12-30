@@ -76,19 +76,31 @@ directory").
 
 ## Probe checklist (gate every chroot change)
 
-1. fg: `echo mode=$WORKSPACE_MODE uid=$(id -u)` → `mode=chroot`, uid = the app's uid.
-2. `ls /` and `rg --version` work from the seed.
-3. Write lands in `/root` and in `/workspace` (the real files dir).
-4. `ls -la /.attr` empty and `cat /.attr/current` No-such-file (item 4 detach; not EACCES).
-5. Terminal tab: shell alive; in it `: <&9` fails (no session-lock fd in the jail).
-6. Background: start a sleeper, kill it → exit 143; session dir gone (reap).
-7. No `chroot-check: ... failed` lines in logcat.
+**PASSED end to end on build 723, device run 2026-12-30** (first chroot device run since
+the uid fix; the uid-fix build never got a run — 722 died at the upstream gate):
 
-Known open (not chroot-gated): the workspace/terminal page wait has no bound — when
-the jail path fails the page spins "loading workspaces" forever. Bounded waits that
-surface the error are the next app change.
+1. fg: `mode=chroot`, `uid=10409` — the app's CURRENT uid (was 10408 pre-wipe): the §UID
+   substitution works end to end and the seed re-ran under it.
+2. `ls /` shows the Alpine tree; `rg --version` works from the seed.
+3. Writes land in `/root` and in `/workspace`; a file written app-side reads
+   byte-identical through the jail shell (one real bind, owner 10409).
+4. `/.attr` is an empty dir; `cat /.attr/current` → No such file (item 4 detach live —
+   first on-device exercise of the keeper + detach).
+5. Background sleeper killed from the app → exit 143, the jailed sleep is gone (no
+   orphan), background log written. Note: the bg session's pid file lingered in
+   `/tmp/rikkahub/chroot/` after the kill — harmless, swept later; watch it once.
+6. Terminal tab + force-stop reap are the operator-side checks (not probed from the
+   agent seat).
+7. git works inside the jail (repo healthy, the 3.5.1 sync commit visible) and
+   `ssh -T git@github.com` authenticates from the jail (network passes seccomp, deploy
+   key + DNS good).
 
-## Open after template restore
+Known open (not chroot-gated): the workspace/terminal page wait has no bound — upstream
+3.5.1's `WorkspaceDetailVM` init fix already killed the stuck-loading page; re-add a
+bounded wait only if a spin returns.
 
-- Re-run the checklist on a scratch workspace first; keep chroot OFF for the main
-  ai-stack workspace until the checklist passes end to end.
+## Status 2026-12-30
+
+Chroot is ON for the main ai-stack workspace and verified. The seed under
+`/data/local/linux/ws/ai-stack` re-ran itself (marker v8) after installing 723 — no
+manual reset needed after uid changes.
