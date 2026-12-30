@@ -288,14 +288,29 @@ class ProviderAccountManager(
                 loginChatGPTAttempt(providerId, registration, context)
             } catch (error: OAuthTokenExchangeException) {
                 if (!ChatGPTAuth.shouldRetryAuthorizationCodeExchange(error.oauthError, alreadyRetried = false)) {
-                    throw error
+                    throw OAuthTokenExchangeException(
+                        "[aistack: first exchange, oauthError=${error.oauthError}, no retry] ${error.message}",
+                        error.oauthError,
+                    )
                 }
                 // The first attempt persists the issued client ID before exchanging its one-time
                 // code (completeChatGPTLogin writes it). Reload it and start a fresh browser
                 // authorization with the issued client; never retry the same code/verifier.
                 val registered = (findAccount(providerId) as? ProviderSetting.ChatGPT)?.registration
-                    ?: throw error
-                loginChatGPTAttempt(providerId, registered, context)
+                if (registered == null) {
+                    throw OAuthTokenExchangeException(
+                        "[aistack: no registration persisted; retry skipped] ${error.message}",
+                        error.oauthError,
+                    )
+                }
+                try {
+                    loginChatGPTAttempt(providerId, registered, context)
+                } catch (second: OAuthTokenExchangeException) {
+                    throw OAuthTokenExchangeException(
+                        "[aistack: retried with issued client, second exchange failed too: oauthError=${second.oauthError}] ${second.message}",
+                        second.oauthError,
+                    )
+                }
             }
         }
 
