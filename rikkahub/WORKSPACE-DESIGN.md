@@ -2392,3 +2392,26 @@ fixture uid (30999) and add the tripwire that no bare 10408 survives either scri
 ChrootTermination/ChrootOrphans needed no code change (their drops run inside the
 wrapper). Process rule learned twice over on this line: device re-runs gate every chroot
 change (the checklist in `CHROOT-SETUP.md`), and phone-side artifacts go in the repo.
+
+**Vendor sync to rikkahub 3.5.1 (2026-12-30) — the 722 dispatch failed at the upstream
+gate (3.5.1 released the same morning).** New operator rule, recorded because it paid:
+read the upstream diff FIRST — name-status plus the full diff — before merging anything.
+3.5.0→3.5.1 was 12 files, +203/−28: one root cause plus fallout. New
+`workspace/FileDeletion.kt` with `File.deleteRecursivelyNoFollow()` (walkFileTree, never
+follows links — Kotlin's `deleteRecursively` followed a rootfs symlink pointing at
+/sdcard and deleted real phone storage, #2513), swapped in at every call site
+(RikkaHubApp temp dirs, FilesManager, BuiltinSkills, SkillManager, DocumentsProvider,
+RootfsInstaller, WorkspaceFileSystem, `WorkspaceManager.deleteWorkspace` and
+`cleanupAllTempDirs` with a link-guard on the temp dirs and `/var`), plus
+`WorkspaceDetailVM.init` now always calling `loadWorkspace()` (the terminal page reuses
+the VM and never onResumes — upstream's "terminal stuck loading" fix). Merge: tree-level
+3-way on `rikkahub/` (base 3.5.0, theirs 3.5.1, ours main): 5 files identical to base
+took theirs as-is (BuiltinSkills, WorkspaceDocumentsProvider, WorkspaceFileSystem,
+FileDeletion, SymlinkDeletionTest); FilesManager/SkillManager/RootfsInstaller merged
+clean; 4 conflicts resolved — build.gradle fallbacks 205/"3.5.1" in the fork's
+property form, RikkaHubApp import (both: NoFollow + our reapOrphanedChrootProcesses),
+WorkspaceDetailVM init (our litert line + upstream's `loadWorkspace()`),
+`WorkspaceManager.deleteWorkspace` (our forgetWorkspace/rootfsChanged kept around
+NoFollow). `UPSTREAM_BASE_TAG` 3.5.1, workflow header and README record the sync.
+Source-verified only — the next dispatched build compiles the sync (and carries the
+still-unverified uid fix already on main).

@@ -150,9 +150,11 @@ class WorkspaceDetailVM(
 
     init {
         _state.update { it.copy(localModelDownloaded = LitertModelStore.hasEmbeddingModel(context)) }
+        // 终端页也用这个 VM 但不会调用 onResume, 工作区信息必须在这里加载
+        loadWorkspace()
         viewModelScope.launch {
             val startsOnAccess = repository.getById(id)?.capabilities()?.startsOnAccess ?: return@launch
-            if (startsOnAccess) loadWorkspace() else refresh()
+            if (!startsOnAccess) refresh()
         }
     }
 

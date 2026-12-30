@@ -32,8 +32,8 @@ android {
         // (-PaistackVersionCode / -PaistackVersionName) so every build is distinct and
         // installs over the previous one; the fallbacks keep local builds at the
         // upstream base values.
-        versionCode = (project.findProperty("aistackVersionCode") as String?)?.toIntOrNull() ?: 204
-        versionName = (project.findProperty("aistackVersionName") as String?) ?: "3.5.0"
+        versionCode = (project.findProperty("aistackVersionCode") as String?)?.toIntOrNull() ?: 205
+        versionName = (project.findProperty("aistackVersionName") as String?) ?: "3.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

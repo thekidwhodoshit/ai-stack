@@ -47,6 +47,7 @@ import me.rerere.rikkahub.utils.CrashHandler
 import me.rerere.rikkahub.utils.DatabaseUtil
 import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.workspace.WorkspaceManager
+import me.rerere.workspace.deleteRecursivelyNoFollow
 import me.rerere.workspace.reapOrphanedChrootProcesses
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
@@ -212,7 +213,7 @@ class RikkaHubApp : Application() {
         get<AppScope>().launch(Dispatchers.IO) {
             val dir = appTempFolder
             if (dir.exists()) {
-                dir.deleteRecursively()
+                dir.deleteRecursivelyNoFollow()
             }
         }
     }
@@ -224,7 +225,7 @@ class RikkaHubApp : Application() {
             runCatching {
                 val dir = File(filesDir, FileFolders.TOOL_OUTPUTS)
                 if (dir.exists()) {
-                    dir.deleteRecursively()
+                    dir.deleteRecursivelyNoFollow()
                 }
                 // AIStack: keep the (empty) dir - the /tool_outputs bind source must exist
                 // from app start; Koin's bindMounts mkdirs only runs when WorkspaceManager
