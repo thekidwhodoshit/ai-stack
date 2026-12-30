@@ -137,7 +137,8 @@ class WorkspaceReminderTransformer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.d("WorkspaceReminder", "Skipping workspace file: $path", e)
+            // 文件不存在/过大是常态: 一行说明就够, 不需要每次提示词都打一份堆栈
+            Log.d("WorkspaceReminder", "Skipping workspace file: $path (${e.message ?: e.javaClass.simpleName})")
             null
         }
 
