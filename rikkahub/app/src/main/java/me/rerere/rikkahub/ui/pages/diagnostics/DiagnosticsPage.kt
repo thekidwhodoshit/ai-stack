@@ -2,6 +2,7 @@ package me.rerere.rikkahub.ui.pages.diagnostics
 
 import android.content.ClipData
 import android.content.Intent
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -118,10 +119,19 @@ fun DiagnosticsPage() {
     fun copy(label: String, value: String) {
         scope.launch {
             runCatching {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value)))
-            }.let { }
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, clipText(value))))
+            }.onFailure {
+                // Binder 事务装不下 (TransactionTooLarge) 或别的失败: 以前是 runCatching{}.let{} 静默吞掉,
+                // 日志 tab 拷贝大日志时什么都不发生。现在说一声。
+                Toast.makeText(context, "Copy failed: ${it.javaClass.simpleName}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
+
+    // 剪贴板走 Binder 事务 (~1MB 上限): 日志全量拷不动, 只拷尾部 (新的在最后), 头部写明丢了多少。
+    fun clipText(value: String): String =
+        if (value.length <= MAX_CLIP_CHARS) value
+        else "... (${value.length - MAX_CLIP_CHARS} earlier characters dropped) ...\n" + value.takeLast(MAX_CLIP_CHARS)
 
     Scaffold(
         topBar = {
@@ -137,7 +147,7 @@ fun DiagnosticsPage() {
                             IconButton(onClick = {
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, text)
+                                    putExtra(Intent.EXTRA_TEXT, clipText(text))
                                 }
                                 runCatching { context.startActivity(Intent.createChooser(intent, null)) }.let { }
                             }) {
@@ -441,3 +451,5 @@ private fun DiagnosticsProfilerTab(profile: Profiler.Snapshot) {
         }
     }
 }
+
+private const val MAX_CLIP_CHARS = 100_000
