@@ -128,11 +128,6 @@ fun DiagnosticsPage() {
         }
     }
 
-    // 剪贴板走 Binder 事务 (~1MB 上限): 日志全量拷不动, 只拷尾部 (新的在最后), 头部写明丢了多少。
-    fun clipText(value: String): String =
-        if (value.length <= MAX_CLIP_CHARS) value
-        else "... (${value.length - MAX_CLIP_CHARS} earlier characters dropped) ...\n" + value.takeLast(MAX_CLIP_CHARS)
-
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
@@ -453,3 +448,8 @@ private fun DiagnosticsProfilerTab(profile: Profiler.Snapshot) {
 }
 
 private const val MAX_CLIP_CHARS = 100_000
+
+// 剪贴板走 Binder 事务 (~1MB 上限): 日志全量拷不动, 只拷尾部 (新的在最后), 头部写明丢了多少。
+private fun clipText(value: String): String =
+    if (value.length <= MAX_CLIP_CHARS) value
+    else "... (${value.length - MAX_CLIP_CHARS} earlier characters dropped) ...\n" + value.takeLast(MAX_CLIP_CHARS)
