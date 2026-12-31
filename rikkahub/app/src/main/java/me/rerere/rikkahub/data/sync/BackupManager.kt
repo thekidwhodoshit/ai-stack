@@ -27,7 +27,11 @@ import me.rerere.rikkahub.data.files.FileFolders
 import me.rerere.rikkahub.data.files.MediaCreationFiles
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipEntry
@@ -43,7 +47,11 @@ class BackupManager(
 ) {
     private val restoreMutex = Mutex()
 
-    suspend fun createBackup(includeDatabase: Boolean, includeFiles: Boolean): File = withContext(Dispatchers.IO) {
+    suspend fun createBackup(
+        includeDatabase: Boolean,
+        includeFiles: Boolean,
+        includeWorkspaces: Boolean = false,
+    ): File = withContext(Dispatchers.IO) {
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
         val archive = File.createTempFile("backup_${timestamp}_", ".zip", context.cacheDir)
         val staging = Files.createTempDirectory(context.cacheDir.toPath(), "backup-").toFile()
@@ -81,6 +89,29 @@ class BackupManager(
                         }
                     }
                 }
+                if (includeWorkspaces) {
+                    // 每个工作区的文件区 files/workspaces/<root>/files/**。不含 <root>/linux (rootfs,
+                    // 可重装) 和 <root>/tmp；软链不入包 —— zip 存不了链接, NIO walk 默认不跟进链接,
+                    // attrs 按 NOFOLLOW 读, 符号链接的 isRegularFile 为 false 自然被过滤。
+                    val workspacesDir = File(context.filesDir, "workspaces")
+                    for (workspace in workspacesDir.listFiles()?.filter { it.isDirectory }.orEmpty()) {
+                        val area = File(workspace, "files")
+                        if (Files.isSymbolicLink(area.toPath()) || !area.isDirectory) continue
+                        val collected = mutableListOf<Path>()
+                        Files.walkFileTree(area.toPath(), object : SimpleFileVisitor<Path>() {
+                            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                                if (attrs.isRegularFile) collected.add(file)
+                                return FileVisitResult.CONTINUE
+                            }
+                        })
+                        for (path in collected) {
+                            currentCoroutineContext().ensureActive()
+                            val relative = path.toFile().relativeTo(area).invariantSeparatorsPath
+                            PendingRestore.resolveInside(area, relative)
+                            addFile(zip, path.toFile(), "files/workspaces/${workspace.name}/files/$relative")
+                        }
+                    }
+                }
             }
             archive
         } catch (e: Throwable) {
@@ -91,7 +122,12 @@ class BackupManager(
         }
     }
 
-    suspend fun stageRestore(archive: File, includeDatabase: Boolean, includeFiles: Boolean) =
+    suspend fun stageRestore(
+        archive: File,
+        includeDatabase: Boolean,
+        includeFiles: Boolean,
+        includeWorkspaces: Boolean = false,
+    ) =
         withContext(Dispatchers.IO) {
             restoreMutex.withLock {
                 val restore = pendingRestore(context)
@@ -111,10 +147,12 @@ class BackupManager(
                                 DatabaseBackup.ARCHIVE_DATABASE -> if (includeDatabase) stagedDatabase else null
                                 DatabaseBackup.WAL -> if (includeDatabase) stagedWal else null
                                 DatabaseBackup.SHM -> null // Rebuilt by SQLite; never restore shared-memory state.
-                                else -> if (includeFiles && isAttachment(entry.name)) {
-                                    PendingRestore.resolveInside(File(payload, "files"), entry.name)
-                                } else {
-                                    null
+                                else -> when {
+                                    includeWorkspaces && isWorkspaceFile(entry.name) ->
+                                        PendingRestore.resolveInside(File(payload, "files"), entry.name)
+                                    includeFiles && isAttachment(entry.name) ->
+                                        PendingRestore.resolveInside(File(payload, "files"), entry.name)
+                                    else -> null
                                 }
                             } ?: continue
                             require(seen.add(entry.name)) { "Duplicate backup entry: ${entry.name}" }
@@ -184,6 +222,20 @@ class BackupManager(
         }
     }
 
+    /** files/workspaces/<root>/files/<rel>: 只认这个形状; linux/ (rootfs) 和 tmp/ 永远不进备份 */
+    private fun isWorkspaceFile(name: String): Boolean {
+        if (!name.startsWith("files/workspaces/")) return false
+        val rest = name.removePrefix("files/workspaces/")
+        val root = rest.substringBefore('/')
+        if (rest == root) return false
+        val afterRoot = rest.substringAfter('/')
+        val area = afterRoot.substringBefore('/')
+        if (afterRoot == area) return false
+        val relative = afterRoot.substringAfter('/')
+        return root != "." && root != ".." && WORKSPACE_ROOT_REGEX.matches(root) &&
+            area == "files" && relative.isNotBlank()
+    }
+
     private fun isAttachment(name: String): Boolean {
         val folder = name.substringBefore('/')
         if (folder !in ATTACHMENT_FOLDERS || '/' !in name) return false
@@ -201,6 +253,9 @@ class BackupManager(
 
     companion object {
         private const val TAG = "BackupManager"
+
+        /** 与 WorkspaceManager.ROOT_NAME_REGEX 同形 */
+        private val WORKSPACE_ROOT_REGEX = Regex("[A-Za-z0-9._-]+")
 
         private val ATTACHMENT_FOLDERS =
             listOf(FileFolders.UPLOAD, FileFolders.SKILLS, FileFolders.FONTS, FileFolders.MEDIA_CREATION)

@@ -14,7 +14,8 @@ data class S3Config(
     val path: String = "rikkahub_backups",
     val items: List<BackupItem> = listOf(
         BackupItem.DATABASE,
-        BackupItem.FILES
+        BackupItem.FILES,
+        BackupItem.WORKSPACES
     ),
 ) {
     val host: String
@@ -46,5 +47,8 @@ data class S3Config(
     enum class BackupItem {
         DATABASE,
         FILES,
+
+        /** 每个工作区的文件区 files/workspaces/<root>/files/** (AIStack; 不含 rootfs 与 tmp) */
+        WORKSPACES,
     }
 }
