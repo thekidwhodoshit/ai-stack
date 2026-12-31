@@ -85,7 +85,7 @@ class ProotShellRunner(
     override fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch {
         val shell = WorkspaceManager.rootfsShell(context.linuxDir)
         val args = prootArgs(context.linuxDir, context.filesDir, context.tempDir, WORKSPACE_DIR, context.bindMounts)
-        args += rootfsEnv(context.useChroot)
+        args += ROOTFS_ENV
         args += listOf(
             "USER=root",
             "SHELL=$shell",
@@ -116,7 +116,7 @@ class ProotShellRunner(
     ): List<String> {
         val command = mutableListOf(File(nativeLibraryDir, PROOT_EXEC).absolutePath)
         command += prootArgs(context.linuxDir, context.filesDir, context.tempDir, context.prootCwd(), context.bindMounts)
-        command += rootfsEnv(context.useChroot)
+        command += ROOTFS_ENV
         command += listOf(
             // 非交互执行约定, 抑制各类 CLI 的交互行为 (确认提示/分页器/颜色转义)
             "CI=true",
@@ -176,15 +176,6 @@ class ProotShellRunner(
         return args
     }
 
-    /**
-     * Guest environment for `env -i`: [ROOTFS_ENV] always carries WORKSPACE_MODE=proot, and a
-     * call that requested chroot but landed on PRoot (the fallback passes the same context, so
-     * useChroot is still true here) additionally gets WORKSPACE_CHROOT_FALLBACK=1. Scripts read
-     * WORKSPACE_MODE first and only probe /proc when it is unset.
-     */
-    private fun rootfsEnv(chrootAttempted: Boolean): List<String> =
-        if (chrootAttempted) ROOTFS_ENV + CHROOT_FALLBACK_ENV else ROOTFS_ENV
-
     private fun WorkspaceShellContext.prootCwd(): String {
         val normalized = cwd.trim().trim('/')
         return if (normalized.isBlank()) {
@@ -226,7 +217,5 @@ class ProotShellRunner(
             "WORKSPACE_MODE=proot",
         )
 
-        /** 工作区开了 chroot 但这次调用落到了 PRoot 回落路径上 */
-        private val CHROOT_FALLBACK_ENV = listOf("WORKSPACE_CHROOT_FALLBACK=1")
     }
 }

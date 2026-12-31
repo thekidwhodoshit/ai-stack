@@ -142,8 +142,6 @@ import me.rerere.rikkahub.utils.fileSizeToString
 import me.rerere.rikkahub.utils.openFile
 import me.rerere.rikkahub.utils.writeClipboardText
 import me.rerere.ui.components.RikkaConfirmDialog
-import me.rerere.workspace.ChrootHealth
-import me.rerere.workspace.ChrootHealthState
 import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
 import me.rerere.workspace.WorkspaceFileEntry
@@ -170,7 +168,6 @@ fun WorkspaceDetailPage(id: String) {
     val navController = LocalNavController.current
     val vm: WorkspaceDetailVM = koinViewModel(parameters = { parametersOf(id) })
     val state by vm.state.collectAsStateWithLifecycle()
-    val chrootHealthByRoot by ChrootHealthStore.health.collectAsStateWithLifecycle()
     val installProgress by vm.installProgress.collectAsStateWithLifecycle()
     val installError by vm.installError.collectAsStateWithLifecycle()
     val settingsError by vm.settingsError.collectAsStateWithLifecycle()
@@ -287,10 +284,7 @@ fun WorkspaceDetailPage(id: String) {
                         onInstallRootfs = { showInstallDialog = true },
                         onToolApprovalChange = vm::setToolApproval,
                         onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
-                        onChrootEnabledChange = vm::setChrootEnabled,
-                        onChrootFallbackEnabledChange = vm::setChrootFallbackEnabled,
-                        chrootHealth = state.workspace?.root?.let { chrootHealthByRoot[it] },
-                        onCheckChroot = vm::checkChroot,
+
                         onRetrievalEnabledChange = vm::setRetrievalEnabled,
                         onRetrievalDirChange = vm::setRetrievalDir,
                         checkRetrievalDir = vm::checkRetrievalDir,
@@ -468,10 +462,7 @@ private fun WorkspaceBasicPage(
     onInstallRootfs: () -> Unit,
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
-    onChrootEnabledChange: (Boolean) -> Unit,
-    onChrootFallbackEnabledChange: (Boolean) -> Unit,
-    chrootHealth: ChrootHealth?,
-    onCheckChroot: () -> Unit,
+
     onRetrievalEnabledChange: (Boolean) -> Unit,
     onRetrievalDirChange: (String) -> Unit,
     checkRetrievalDir: suspend (String) -> RetrievalDirCheck,
@@ -490,7 +481,6 @@ private fun WorkspaceBasicPage(
 ) {
     val shellStatus = workspace?.shellStatus
     // CardGroup 的 content lambda 不是 @Composable, composition local 要在这里读出来再用
-    val developerMode = LocalSettings.current.developerMode
     // 加载完成前按本地工作区展示
     val hasRootfs = workspace?.capabilities()?.rootfs ?: true
     val installing = installProgress != null || shellStatus == WorkspaceShellStatus.INSTALLING.name
@@ -581,54 +571,6 @@ private fun WorkspaceBasicPage(
                         leadingContent = { CardGroupIcon(HugeIcons.Wrench01) },
                         headlineContent = { Text(stringResource(R.string.workspace_detail_compatibility_mode)) },
                     )
-                    if (developerMode) {
-                        switchItem(
-                            checked = workspace?.chrootEnabled ?: false,
-                            onCheckedChange = onChrootEnabledChange,
-                            enabled = workspace != null,
-                            supportingContent = {
-                                Text(stringResource(R.string.workspace_detail_chroot_desc))
-                            },
-                            leadingContent = { CardGroupIcon(HugeIcons.Key01) },
-                            headlineContent = { Text(stringResource(R.string.workspace_detail_chroot)) },
-                        )
-                        switchItem(
-                            checked = workspace?.chrootFallbackEnabled ?: true,
-                            onCheckedChange = onChrootFallbackEnabledChange,
-                            enabled = workspace?.chrootEnabled == true,
-                            supportingContent = {
-                                Text(stringResource(R.string.workspace_detail_chroot_fallback_desc))
-                            },
-                            leadingContent = { CardGroupIcon(HugeIcons.Route01) },
-                            headlineContent = { Text(stringResource(R.string.workspace_detail_chroot_fallback)) },
-                        )
-                        if (workspace?.chrootEnabled == true) {
-                            item(
-                                onClick = onCheckChroot,
-                                supportingContent = {
-                                    val text = when (chrootHealth?.state) {
-                                        ChrootHealthState.OK ->
-                                            stringResource(R.string.workspace_detail_chroot_health_ok)
-                                        ChrootHealthState.DEGRADED, ChrootHealthState.UNAVAILABLE ->
-                                            chrootHealth.reason ?: stringResource(R.string.workspace_detail_chroot_health_failed)
-                                        ChrootHealthState.UNKNOWN, null ->
-                                            stringResource(R.string.workspace_detail_chroot_health_unknown)
-                                    }
-                                    Text(text)
-                                },
-                                leadingContent = {
-                                    CardGroupIcon(
-                                        when (chrootHealth?.state) {
-                                            ChrootHealthState.OK -> HugeIcons.CheckList
-                                            ChrootHealthState.DEGRADED, ChrootHealthState.UNAVAILABLE -> HugeIcons.Alert02
-                                            else -> HugeIcons.Key01
-                                        }
-                                    )
-                                },
-                                headlineContent = { Text(stringResource(R.string.workspace_detail_chroot_health_check)) },
-                            )
-                        }
-                    }
                 }
             }
             item {

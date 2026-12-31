@@ -2460,3 +2460,20 @@ rootfs — re-installable by design) and `tmp/` stay out.
   multiplies it either way.
 - *After restore*: the workspace DB row comes with the DATABASE item, the files come
   back; the PRoot rootfs is not backed up — reinstall it from the workspace page.
+
+**Chroot removed — operator decision, 2026-12-31.** After it was finally verified end to
+end (build 723: uid fix, full checklist, terminal, force-stop reap), the operator removed
+chroot: the benefit never outweighed the rooted wrapper, the hand-applied KernelSU
+profile, the device-side seed and the uid coupling — and PRoot carries every workspace
+feature on its own. Gone in this build: ChrootShellRunner, ChrootTermination,
+ChrootOrphans, ChrootHealth (+ChrootHealthStore/ChrootHealthRegistry), ChrootTerminalTransport,
+RootfsFingerprint, WorkspaceL2sRepair, chroot_drop.c and its CMake target; the
+useChroot/fallbackToProot plumbing through WorkspaceManager / LocalWorkspaceBackend /
+ProotShellRunner (WORKSPACE_CHROOT_FALLBACK gone; WORKSPACE_MODE stays proot-only); the
+workspace chroot switches + health row + strings; the repository/DAO setters; the
+view-model calls; the startup orphan reap; and CHROOT-SETUP.md (in git history). The app
+now needs no root for anything. DB 41→42: AutoMigration drops chroot_enabled /
+chroot_fallback_enabled from workspaces. /data/local/linux and the KernelSU profile on
+existing devices are leftover root-owned files outside the app's reach — harmless; delete
+by hand if wanted (su -c 'rm -rf /data/local/linux', drop the AIStack profile). The
+sections above stay as history.

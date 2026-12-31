@@ -48,12 +48,6 @@ interface WorkspaceDAO {
     @Query("UPDATE workspaces SET retrieval_dir = :dir, updated_at = :updatedAt WHERE id = :id")
     suspend fun setRetrievalDir(id: String, dir: String?, updatedAt: Long): Int
 
-    @Query("UPDATE workspaces SET chroot_enabled = :enabled, updated_at = :updatedAt WHERE id = :id")
-    suspend fun setChrootEnabled(id: String, enabled: Boolean, updatedAt: Long): Int
-
-    @Query("UPDATE workspaces SET chroot_fallback_enabled = :enabled, updated_at = :updatedAt WHERE id = :id")
-    suspend fun setChrootFallbackEnabled(id: String, enabled: Boolean, updatedAt: Long): Int
-
     // 下面几个在 SandboxSessions 的锁内同步调用, 必须在 IO 线程上
     @Query("SELECT sandbox_id FROM workspaces WHERE id = :id")
     fun getSandboxId(id: String): String?

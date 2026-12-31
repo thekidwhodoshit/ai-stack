@@ -64,16 +64,6 @@ data class WorkspaceEntity(
     // null = 整个 /workspace。目录不存在时预步骤回落到 /workspace
     @ColumnInfo("retrieval_dir")
     val retrievalDir: String? = null,
-    // chroot 执行开关 (WORKSPACE-DESIGN.md 的 chroot 一节): 打开后该工作区的命令、后台命令和终端
-    // 走 chroot jail (需要 root 和已安装的 Rootfs, 失败时回落到 PRoot); 默认关闭, 关闭时全部走 PRoot。
-    // 开关只在开发者模式下显示
-    @ColumnInfo(name = "chroot_enabled", defaultValue = "0")
-    val chrootEnabled: Boolean = false,
-    // chroot 失败时是否回落到 PRoot: 打开时 chroot 起不来 (没有 root、rootfs 引导失败、wrapper 拒绝)
-    // 就改走 PRoot; 关闭时失败直接返回错误 (execute 非零退出码 + stderr 原因, 后台命令和终端直接拒绝),
-    // 不悄悄换执行环境。默认开启; 只在 chroot 开关打开时才有意义, 同样只在开发者模式下显示
-    @ColumnInfo(name = "chroot_fallback_enabled", defaultValue = "1")
-    val chrootFallbackEnabled: Boolean = true,
     // 云沙箱工作区的配置 (SandboxWorkspaceSettings 的 JSON, API Key 为 Keystore 密文), 其他类型为 null
     @ColumnInfo("sandbox_config")
     val sandboxConfig: String? = null,

@@ -39,10 +39,8 @@ class WorkspaceManager(
         root: String,
         shellCompatibilityMode: Boolean = false,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
-        useChroot: Boolean = false,
-        fallbackToProot: Boolean = true,
     ): WorkspaceBackend =
-        LocalWorkspaceBackend(this, root, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot)
+        LocalWorkspaceBackend(this, root, shellCompatibilityMode, extraMounts)
 
     private fun mountsOf(extraMounts: List<WorkspaceBindMount>): List<WorkspaceBindMount> =
         if (extraMounts.isEmpty()) bindMounts else bindMounts + extraMounts
@@ -82,15 +80,7 @@ class WorkspaceManager(
     fun rootfsShell(root: String): String = rootfsShell(linuxDir(root))
 
     fun deleteWorkspace(root: String): Boolean {
-        // The chroot runner keeps its rootfs copy + sessions outside the workspace dir; ask it
-        // to remove them (best effort, root-owned) before the workspace dir itself goes.
-        shellRunner.forgetWorkspace(linuxDir(root))
         return workspaceDir(root).deleteRecursivelyNoFollow()
-    }
-
-    /** The PRoot rootfs at [root] was replaced (reinstall): let the runner re-check its state. */
-    fun rootfsChanged(root: String) {
-        shellRunner.rootfsChanged(linuxDir(root))
     }
 
     fun listFiles(
@@ -272,11 +262,9 @@ class WorkspaceManager(
         stdin: ByteArray? = null,
         shellCompatibilityMode: Boolean = false,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
-        useChroot: Boolean = false,
-        fallbackToProot: Boolean = true,
     ): WorkspaceCommandResult = shellRunner.execute(
         shellContext(
-            root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot
+            root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode, extraMounts
         )
     )
 
@@ -287,10 +275,8 @@ class WorkspaceManager(
         id: String,
         shellCompatibilityMode: Boolean = false,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
-        useChroot: Boolean = false,
-        fallbackToProot: Boolean = true,
     ): WorkspaceBackgroundCommand = shellRunner.startBackground(
-        shellContext(root, command, cwd, 0, null, shellCompatibilityMode, extraMounts, useChroot, fallbackToProot),
+        shellContext(root, command, cwd, 0, null, shellCompatibilityMode, extraMounts),
         id,
     )
 
@@ -302,8 +288,6 @@ class WorkspaceManager(
         stdin: ByteArray?,
         shellCompatibilityMode: Boolean,
         extraMounts: List<WorkspaceBindMount>,
-        useChroot: Boolean,
-        fallbackToProot: Boolean,
     ): WorkspaceShellContext {
         require(command.isNotBlank()) { "Command is required" }
         requireMountsAvailable(extraMounts)
@@ -323,8 +307,6 @@ class WorkspaceManager(
             stdin = stdin,
             bindMounts = mountsOf(extraMounts),
             shellCompatibilityMode = shellCompatibilityMode,
-            useChroot = useChroot,
-            fallbackToProot = fallbackToProot,
         )
     }
 
@@ -339,8 +321,6 @@ class WorkspaceManager(
         root: String,
         shellCompatibilityMode: Boolean,
         extraMounts: List<WorkspaceBindMount> = emptyList(),
-        useChroot: Boolean = false,
-        fallbackToProot: Boolean = true,
     ): WorkspaceTerminalLaunch? {
         requireMountsAvailable(extraMounts)
         return shellRunner.terminalLaunch(
@@ -350,8 +330,6 @@ class WorkspaceManager(
                 tempDir = tempDir(root),
                 bindMounts = mountsOf(extraMounts),
                 shellCompatibilityMode = shellCompatibilityMode,
-                useChroot = useChroot,
-                fallbackToProot = fallbackToProot,
             )
         )
     }

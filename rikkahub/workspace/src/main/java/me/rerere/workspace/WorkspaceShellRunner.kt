@@ -14,20 +14,6 @@ interface WorkspaceShellRunner {
 
     /** 交互式终端的启动参数, 不支持交互式终端时返回 null */
     fun terminalLaunch(context: WorkspaceTerminalContext): WorkspaceTerminalLaunch? = null
-
-    /**
-     * Removes runner-owned state for a workspace that is being deleted (the chroot rootfs copy +
-     * sessions live outside the workspace dir under /data/local/linux/ws/<root>, root-owned, so
-     * the app cannot delete them itself); no-op for runners that keep no host-side state.
-     */
-    fun forgetWorkspace(linuxDir: File) {}
-
-    /**
-     * The PRoot rootfs at [linuxDir] may have changed (a PRoot command ran, or the rootfs was
-     * reinstalled): a runner that caches state derived from it (the chroot runner's seeded copy
-     * and its per-process bootstrap memo) re-checks it on the next call.
-     */
-    fun rootfsChanged(linuxDir: File) {}
 }
 
 data class WorkspaceTerminalContext(
@@ -36,17 +22,7 @@ data class WorkspaceTerminalContext(
     val tempDir: File,
     val bindMounts: List<WorkspaceBindMount> = emptyList(),
     val shellCompatibilityMode: Boolean = false,
-    /** 该工作区是否启用了 chroot 执行 (默认关闭: 终端留在 PRoot) */
-    val useChroot: Boolean = false,
-    /** chroot 起不来时是否回落到 PRoot (默认开启; 关闭时直接拒绝并给出原因) */
-    val fallbackToProot: Boolean = true,
 )
-
-/**
- * chroot 调用失败且该工作区关闭了 PRoot 回落: 后台命令启动和终端直接抛出它, 消息里带着原因;
- * 前台的 execute 不抛, 返回 [ChrootShellRunner.CHROOT_FAILURE_EXIT] 和非空 stderr。
- */
-class ChrootUnavailableException(message: String) : IllegalStateException(message)
 
 /** 交给终端模拟器拉起的本地进程 */
 data class WorkspaceTerminalLaunch(
@@ -54,13 +30,6 @@ data class WorkspaceTerminalLaunch(
     val cwd: String,
     val args: List<String>,
     val env: List<String>,
-    /**
-     * 非 null 时: 进程启动后先等它输出 [startupMarker] (握手标记, 会被吞掉), 再把这一行写进它的
-     * stdin — chroot 包装脚本用它来收请求行, 这样用户输入不会被当成请求, 请求也不会回显到终端。
-     * 标记一直没出现时 (包装脚本或 su 失败) 已输出的内容照常显示, 请求不发送。
-     */
-    val startupRequest: String? = null,
-    val startupMarker: String? = null,
 )
 
 data class WorkspaceShellContext(
@@ -75,10 +44,6 @@ data class WorkspaceShellContext(
     val stdin: ByteArray? = null,
     val bindMounts: List<WorkspaceBindMount> = emptyList(),
     val shellCompatibilityMode: Boolean = false,
-    /** 该工作区是否启用了 chroot 执行 (默认关闭: 命令留在 PRoot) */
-    val useChroot: Boolean = false,
-    /** chroot 起不来时是否回落到 PRoot (默认开启; 关闭时直接返回错误结果) */
-    val fallbackToProot: Boolean = true,
 )
 
 class HostShellRunner : WorkspaceShellRunner {

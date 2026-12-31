@@ -31,7 +31,6 @@ import me.rerere.rikkahub.data.repository.WorkspaceNameTakenException
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import okhttp3.OkHttpClient
-import me.rerere.workspace.ChrootHealthRegistry
 import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
 import me.rerere.workspace.WorkspaceFileEntry
@@ -52,7 +51,6 @@ class WorkspaceDetailVM(
     private val context: Application,
     private val httpClient: OkHttpClient,
     private val repository: WorkspaceRepository,
-    private val workspaceManager: me.rerere.workspace.WorkspaceManager,
     private val terminalSessionManager: WorkspaceTerminalSessionManager,
     private val backgroundShellManager: BackgroundShellManager,
 ) : ViewModel() {
@@ -465,50 +463,6 @@ class WorkspaceDetailVM(
         }
     }
 
-    /** 强制重跑一次 chroot 自检 (工作区页的 Check 行): 探测 su + 自检 + seed, 结果进 ChrootHealthStore。 */
-    fun checkChroot() {
-        viewModelScope.launch {
-            val workspace = repository.getById(id) ?: return@launch
-            val runner = ChrootHealthRegistry.runner ?: return@launch
-            withContext(Dispatchers.IO) {
-                runner.check(
-                    root = workspace.root,
-                    linuxDir = workspaceManager.linuxDir(workspace.root),
-                    useChroot = workspace.chrootEnabled,
-                )
-            }
-        }
-    }
-
-    /** 该工作区的 chroot 执行开关 (默认关闭); 只影响之后的命令、后台命令和新开的终端。 */
-    fun setChrootEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            try {
-                repository.setChrootEnabled(id, enabled)
-                val workspace = repository.getById(id)
-                _state.update { it.copy(workspace = workspace) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                _settingsError.value = error.message.orEmpty()
-            }
-        }
-    }
-
-    /** chroot 失败时是否回落到 PRoot (默认开启); 关闭后 chroot 失败直接返回错误。 */
-    fun setChrootFallbackEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            try {
-                repository.setChrootFallbackEnabled(id, enabled)
-                val workspace = repository.getById(id)
-                _state.update { it.copy(workspace = workspace) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                _settingsError.value = error.message.orEmpty()
-            }
-        }
-    }
 
     /** 每个工作区的检索预步骤开关 (默认关闭); 只影响之后的工作区工具调用。 */
     fun setRetrievalEnabled(enabled: Boolean) {

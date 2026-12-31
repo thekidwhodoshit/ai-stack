@@ -48,7 +48,6 @@ import me.rerere.rikkahub.utils.DatabaseUtil
 import me.rerere.rikkahub.utils.JsonInstant
 import me.rerere.workspace.WorkspaceManager
 import me.rerere.workspace.deleteRecursivelyNoFollow
-import me.rerere.workspace.reapOrphanedChrootProcesses
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -107,9 +106,6 @@ class RikkaHubApp : Application() {
 
         // cleanup workspace temp dirs (proot + rootfs /tmp)
         cleanupWorkspaceTempDirs()
-
-        // kill jail processes orphaned by a previous app process (they hold the session lock)
-        reapChrootOrphans()
 
         // check workspace integrity (mark workspaces with missing files as broken after backup restore)
         checkWorkspaceIntegrity()
@@ -186,18 +182,6 @@ class RikkaHubApp : Application() {
         }
     }
 
-    private fun reapChrootOrphans() {
-        get<AppScope>().launch(Dispatchers.IO) {
-            runCatching {
-                val reaped = reapOrphanedChrootProcesses(this@RikkaHubApp.filesDir)
-                if (reaped > 0) {
-                    Log.i("WorkspaceChroot", "chroot: reaped $reaped orphaned jail process(es)")
-                }
-            }.onFailure {
-                Log.w(TAG, "reapChrootOrphans failed: ${it.message}")
-            }
-        }
-    }
 
     private fun checkWorkspaceIntegrity() {
         get<AppScope>().launch(Dispatchers.IO) {
@@ -227,9 +211,8 @@ class RikkaHubApp : Application() {
                 if (dir.exists()) {
                     dir.deleteRecursivelyNoFollow()
                 }
-                // AIStack: keep the (empty) dir - the /tool_outputs bind source must exist
-                // from app start; Koin's bindMounts mkdirs only runs when WorkspaceManager
-                // is first built, so a missing dir after the wipe raced the chroot bind.
+                // AIStack: keep the (empty) dir - it is a PRoot bind source and Koin's
+                // bindMounts mkdirs only runs once WorkspaceManager is first built.
                 dir.mkdirs()
             }.let { }
         }

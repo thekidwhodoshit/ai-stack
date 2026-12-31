@@ -45,28 +45,6 @@ internal class ProotBackgroundCommand(
     }
 }
 
-/**
- * chroot 内的后台命令: 包装脚本 exec 出来的进程就是 jailed shell, [pidFile] 里是它的进程号
- * (app 以此算出整棵树, 再经 [killTree] 走包装脚本的 MODE=kill 请求终止, 见 [terminateChroot])。
- * 日志在 `/tmp/rikkahub/background/<id>.log`, 对 app 来说落在工作区的临时目录里 (jail 的 /tmp
- * 绑的就是它)。
- */
-internal class ChrootBackgroundCommand(
-    private val process: Process,
-    private val logFile: File,
-    override val logPath: String,
-    private val pidFile: File,
-    private val killTree: (List<Int>) -> Boolean,
-) : WorkspaceBackgroundCommand {
-    override fun waitFor(): Int = process.waitFor()
-
-    override fun outputSize(): Long = logFile.length()
-
-    override fun readOutput(offset: Long, maxBytes: Int): ByteArray = readLogRange(logFile, offset, maxBytes)
-
-    override fun kill() = terminateChroot(process, pidFile, killTree)
-}
-
 /** 从 [offset] 起读取日志至多 [maxBytes] 字节 */
 internal fun readLogRange(logFile: File, offset: Long, maxBytes: Int): ByteArray {
     if (!logFile.isFile) return ByteArray(0)

@@ -36,18 +36,3 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         # List libraries link to the target library
         android
         log)
-
-# AIStack: the chroot drop-priv helper (WORKSPACE-DESIGN.md, "Seed trust"). An executable
-# named libchroot_drop.so and written to the library output directory: AGP packages it with
-# the other native libs (lib/<abi>/ in the APK), the app copies it from nativeLibraryDir to
-# /data/local/linux/chroot-drop, and the chroot wrapper runs it as root to chroot, drop to
-# the jailed uid and exec the jail program - no seeded-tree binary ever runs as root.
-add_executable(chroot_drop chroot_drop.c)
-set_target_properties(chroot_drop PROPERTIES
-        OUTPUT_NAME "libchroot_drop.so"
-        PREFIX ""
-        SUFFIX "")
-if(CMAKE_LIBRARY_OUTPUT_DIRECTORY)
-    set_target_properties(chroot_drop PROPERTIES
-            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
-endif()

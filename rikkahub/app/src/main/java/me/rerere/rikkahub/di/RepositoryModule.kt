@@ -19,7 +19,6 @@ import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.data.skills.SkillManager
 import me.rerere.rikkahub.data.sync.importer.DeepSeekMigrator
 import me.rerere.common.android.Log
-import me.rerere.workspace.ChrootShellRunner
 import me.rerere.workspace.ProotShellRunner
 import me.rerere.workspace.RootfsInstaller
 import me.rerere.workspace.WorkspaceBindMount
@@ -71,17 +70,9 @@ val repositoryModule = module {
         val nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir)
         WorkspaceManager(
             baseDir = File(context.filesDir, "workspaces"),
-            // The chroot runner (WORKSPACE-DESIGN.md): probes root, installs the fixed wrapper
-            // and the drop-priv helper (libchroot_drop.so from nativeLibraryDir) and seeds
-            // /data/local/linux from the workspace's PRoot rootfs; falls back to PRoot when root
-            // is missing, the bootstrap fails or the wrapper rejects a call.
-            shellRunner = ChrootShellRunner(
-                fallback = ProotShellRunner(nativeLibraryDir = nativeLibraryDir),
-                nativeLibraryDir = nativeLibraryDir,
-                logInfo = { Log.i("WorkspaceChroot", it) },
-                logWarn = { Log.w("WorkspaceChroot", it) },
-                onHealth = { root, health -> me.rerere.rikkahub.ui.pages.extensions.workspace.ChrootHealthStore.onHealth(root, health) },
-            ).also { me.rerere.workspace.ChrootHealthRegistry.runner = it },
+            // PRoot is the only local runner: chroot was removed by operator decision
+            // (2026-12-31) - no root needed, no wrapper, no KernelSU profile.
+            shellRunner = ProotShellRunner(nativeLibraryDir = nativeLibraryDir),
             // 同一份挂载表同时用于 PRoot 的 -b 参数 (命令执行与终端)、文件工具的路径解析和写入审批, 避免多处漂移
             bindMounts = listOf(
                 WorkspaceBindMount(
