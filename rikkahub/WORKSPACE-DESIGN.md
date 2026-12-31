@@ -2432,3 +2432,31 @@ passes seccomp, deploy key + DNS good); background sleeper killed from the app �
 `/tmp/rikkahub/chroot/` — harmless, swept later, watch once). Not yet probed: the
 terminal tab and the force-stop reap (operator-side). CHROOT-SETUP.md's checklist now
 carries the results.
+
+**Workspace files in the backup archive — proposal (2026-12-30, not built).** The
+'no workspace backup' problem from the 2026-12-30 handoff, made concrete by reading the
+backup code. `BackupManager.createBackup` (local export, WebDAV, S3 and the
+AutoBackupWorker all share it) zips `settings.json` + optional DB snapshot + optional
+attachments (`files/<upload|skills|fonts|media_creation>/…`); `stageRestore` +
+`PendingRestore` publish restores journaled, per-file atomic, before Koin starts.
+What's missing is each workspace's file area: `files/workspaces/<root>/files/**` (base
+`filesDir/workspaces`, RepositoryModule). Never the rest of `<root>/`: `linux/` (PRoot
+rootfs — re-installable by design) and `tmp/` stay out.
+- *Item*: a third `BackupItem.WORKSPACES` (both enums) → checkbox beside Database /
+  Files in every item list (manual export + auto backup, which already reads
+  `webDavConfig.items`). Default ON — this is the thing the request asks for.
+- *Archive*: entries `files/workspaces/<root>/files/<rel>`; regular files only;
+  symlinks skipped (zip cannot store a link, and following one reads through wherever
+  it points — the #2513 class; agents can plant links); empty dirs lost (v1).
+- *Restore*: `stageRestore(includeWorkspaces)` gains a predicate that accepts exactly
+  `files/workspaces/<root>/files/<non-empty rel>` (root matches the workspace regex,
+  no `..`, `resolveInside` as today). Nothing downstream changes — PendingRestore's
+  journal, originals-rollback and files/ mapping are already generic. Old backups
+  restore as before; new workspace entries are skipped-not-failed by pre-item builds.
+- *Weight*: measured on the phone's own workspace (the ai-stack clone): 117.8 MB, 2047
+  files, `.git` 50.4 MB of it. Default-on makes every backup ~100 MB+ per active
+  workspace. Decision: include `.git` too (local branches/unpushed commits are then
+  safe; default) or skip it (repos with remotes re-clone — smaller). `keepCount` (5)
+  multiplies it either way.
+- *After restore*: the workspace DB row comes with the DATABASE item, the files come
+  back; the PRoot rootfs is not backed up — reinstall it from the workspace page.
