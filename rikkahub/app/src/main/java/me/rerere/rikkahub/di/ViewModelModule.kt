@@ -107,6 +107,7 @@ val viewModelModule = module {
             context = get(),
             httpClient = get(),
             repository = get(),
+            workspaceManager = get(),
             terminalSessionManager = get(),
             backgroundShellManager = get(),
         )
