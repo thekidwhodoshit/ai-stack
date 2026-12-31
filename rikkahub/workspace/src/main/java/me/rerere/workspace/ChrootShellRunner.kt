@@ -62,7 +62,61 @@ class ChrootShellRunner(
     private val probeTimeoutMs: Long = PROBE_TIMEOUT_MS,
     private val logInfo: (String) -> Unit = {},
     private val logWarn: (String) -> Unit = {},
+    private val onHealth: (String, ChrootHealth) -> Unit = { _, _ -> },
 ) : WorkspaceShellRunner {
+
+    private val healthByRoot = ConcurrentHashMap<String, ChrootHealth>()
+
+    /** 上一次 bootstrap 失败的原因 (按 linuxDir 路径); 成功时清掉。健康行拿它当 reason。 */
+    private val bootstrapDetail = ConcurrentHashMap<String, String>()
+
+    /** 该工作区最近一次已知的 chroot 健康结论; 还没判过 → UNKNOWN。 */
+    fun health(root: String): ChrootHealth =
+        healthByRoot[root] ?: ChrootHealth(ChrootHealthState.UNKNOWN)
+
+    private fun report(root: String, state: ChrootHealthState, reason: String? = null) {
+        val health = ChrootHealth(state, reason)
+        healthByRoot[root] = health
+        onHealth(root, health)
+    }
+
+    private fun reportFailure(root: String, linuxDir: File, reason: String) {
+        val state = if (reason.startsWith("root unavailable")) ChrootHealthState.UNAVAILABLE else ChrootHealthState.DEGRADED
+        val detail = if (reason == "rootfs bootstrap failed") {
+            bootstrapDetail[linuxDir.absolutePath]?.let { "bootstrap failed: $it" } ?: reason
+        } else reason
+        report(root, state, detail)
+    }
+
+    /**
+     * 强制重新判一次: 清掉进程内的 su 探测缓存和 bootstrap memo/backoff, 重跑探测 + 自检 +
+     * seed, 返回新结论。工作区页的 Check 行用它。
+     */
+    fun check(root: String, linuxDir: File, useChroot: Boolean = true): ChrootHealth {
+        if (!useChroot) {
+            report(root, ChrootHealthState.UNKNOWN, null)
+            return health(root)
+        }
+        synchronized(this) { cachedAvailability = null }
+        forgetBootstrapState(linuxDir)
+        bootstrapFailures.remove(linuxDir.absolutePath)
+        bootstrapBackoffUntil.remove(linuxDir.absolutePath)
+        val probed = availability()
+        val result = when (probed) {
+            is Availability.Unavailable ->
+                ChrootHealth(ChrootHealthState.UNAVAILABLE, "root unavailable (${probed.reason})")
+            is Availability.Ready ->
+                if (ensureBootstrapped(probed.su, linuxDir)) {
+                    ChrootHealth(ChrootHealthState.OK, null)
+                } else {
+                    val detail = bootstrapDetail[linuxDir.absolutePath]
+                    ChrootHealth(ChrootHealthState.DEGRADED, "bootstrap failed: ${detail ?: "see log"}")
+                }
+        }
+        healthByRoot[root] = result
+        onHealth(root, result)
+        return result
+    }
 
     sealed class Availability {
         data class Ready(val su: String) : Availability()
@@ -168,6 +222,7 @@ class ChrootShellRunner(
                 val detail = result.stderr.trim().replace("\n", " ").takeLast(300)
                 return executeFailed(context, "wrapper rejected the call ($detail)", logFallback = true)
             }
+            report(context.root, ChrootHealthState.OK)
             return result
         }
     }
@@ -181,6 +236,7 @@ class ChrootShellRunner(
         reason: String,
         logFallback: Boolean = false,
     ): WorkspaceCommandResult {
+        reportFailure(context.root, context.linuxDir, reason)
         if (context.fallbackToProot) {
             if (logFallback) logWarn("chroot: $reason; falling back to PRoot")
             forgetBootstrapState(context.linuxDir)
@@ -201,6 +257,7 @@ class ChrootShellRunner(
         reason: String,
         logFallback: Boolean = false,
     ): WorkspaceBackgroundCommand {
+        reportFailure(context.root, context.linuxDir, reason)
         if (context.fallbackToProot) {
             if (logFallback) logWarn("chroot: $reason; falling back to PRoot")
             forgetBootstrapState(context.linuxDir)
@@ -215,6 +272,7 @@ class ChrootShellRunner(
         context: WorkspaceTerminalContext,
         reason: String,
     ): WorkspaceTerminalLaunch? {
+        reportFailure(context.linuxDir.parentFile?.name ?: context.linuxDir.absolutePath, context.linuxDir, reason)
         if (context.fallbackToProot) {
             forgetBootstrapState(context.linuxDir)
             return fallback.terminalLaunch(context)
@@ -469,6 +527,7 @@ class ChrootShellRunner(
                 BootstrapOutcome.READY -> {
                     bootstrapStates[key] = true
                     bootstrapFailures.remove(key)
+                    bootstrapDetail.remove(key)
                     true
                 }
                 // A live session defers the re-seed: keep the current rootfs and retry on the
@@ -492,6 +551,7 @@ class ChrootShellRunner(
         return try {
             val jailUid = runCatching { readAppUid() }.getOrElse {
                 logWarn("chroot: cannot determine the app uid (${it.message})")
+                bootstrapDetail[linuxDir.absolutePath] = "cannot determine the app uid (${it.message})"
                 return BootstrapOutcome.FAILED
             }
             val wrapper = wrapperScript(jailUid)
@@ -500,11 +560,13 @@ class ChrootShellRunner(
                 .readResult(BOOTSTRAP_TIMEOUT_MS, wrapper.toByteArray(Charsets.UTF_8))
             if (install.exitCode != 0) {
                 logWarn("chroot: wrapper install failed (exit=${install.exitCode}: ${install.stderr.trim().take(200)})")
+                bootstrapDetail[linuxDir.absolutePath] = "wrapper install failed (exit=${install.exitCode})"
                 return BootstrapOutcome.FAILED
             }
             val helper = nativeLibraryDir?.let { File(it, DROP_HELPER_LIB) }
             if (helper == null || !helper.isFile) {
                 logWarn("chroot: drop helper missing (${helper?.absolutePath ?: "nativeLibraryDir not set"})")
+                bootstrapDetail[linuxDir.absolutePath] = "drop helper missing"
                 return BootstrapOutcome.FAILED
             }
             val installHelper = ProcessBuilder(su, "-c", INSTALL_HELPER_COMMAND)
@@ -515,6 +577,7 @@ class ChrootShellRunner(
                     "chroot: drop helper install failed (exit=${installHelper.exitCode}: " +
                         "${installHelper.stderr.trim().take(200)})"
                 )
+                bootstrapDetail[linuxDir.absolutePath] = "drop helper install failed (exit=${installHelper.exitCode})"
                 return BootstrapOutcome.FAILED
             }
             val fingerprintFile = seedFingerprintFile(linuxDir)
@@ -540,6 +603,10 @@ class ChrootShellRunner(
             if (seed.exitCode != 0) {
                 val detail = seed.stderr.ifBlank { seed.stdout }.trim().take(600)
                 logWarn("chroot: rootfs seed failed (exit=${seed.exitCode}: $detail)")
+                // 自检失败的行 (chroot-check: <cap> failed …) 是给人看的那句; 没有就用粗原因
+                bootstrapDetail[linuxDir.absolutePath] =
+                    (detail.lineSequence().firstOrNull { it.startsWith("chroot-check:") }
+                        ?: "seed failed (exit=${seed.exitCode})").take(200)
                 return BootstrapOutcome.FAILED
             }
             val line = seed.stdout.trim().lineSequence().lastOrNull().orEmpty()
@@ -553,6 +620,7 @@ class ChrootShellRunner(
             throw e
         } catch (e: Exception) {
             logWarn("chroot: bootstrap failed (${e.message})")
+            bootstrapDetail[linuxDir.absolutePath] = "bootstrap failed (${e.message})"
             BootstrapOutcome.FAILED
         }
     }

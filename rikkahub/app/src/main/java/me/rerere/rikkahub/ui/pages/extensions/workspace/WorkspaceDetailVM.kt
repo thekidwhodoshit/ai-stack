@@ -31,6 +31,7 @@ import me.rerere.rikkahub.data.repository.WorkspaceNameTakenException
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
 import okhttp3.OkHttpClient
+import me.rerere.workspace.ChrootHealthRegistry
 import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
 import me.rerere.workspace.WorkspaceFileEntry
@@ -51,6 +52,7 @@ class WorkspaceDetailVM(
     private val context: Application,
     private val httpClient: OkHttpClient,
     private val repository: WorkspaceRepository,
+    private val workspaceManager: me.rerere.workspace.WorkspaceManager,
     private val terminalSessionManager: WorkspaceTerminalSessionManager,
     private val backgroundShellManager: BackgroundShellManager,
 ) : ViewModel() {
@@ -459,6 +461,21 @@ class WorkspaceDetailVM(
                 throw error
             } catch (error: Exception) {
                 _settingsError.value = error.message.orEmpty()
+            }
+        }
+    }
+
+    /** 强制重跑一次 chroot 自检 (工作区页的 Check 行): 探测 su + 自检 + seed, 结果进 ChrootHealthStore。 */
+    fun checkChroot() {
+        viewModelScope.launch {
+            val workspace = repository.getById(id) ?: return@launch
+            val runner = ChrootHealthRegistry.runner ?: return@launch
+            withContext(Dispatchers.IO) {
+                runner.check(
+                    root = workspace.root,
+                    linuxDir = workspaceManager.linuxDir(workspace.root),
+                    useChroot = workspace.chrootEnabled,
+                )
             }
         }
     }

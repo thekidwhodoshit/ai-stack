@@ -80,7 +80,8 @@ val repositoryModule = module {
                 nativeLibraryDir = nativeLibraryDir,
                 logInfo = { Log.i("WorkspaceChroot", it) },
                 logWarn = { Log.w("WorkspaceChroot", it) },
-            ),
+                onHealth = { root, health -> me.rerere.rikkahub.ui.pages.extensions.workspace.ChrootHealthStore.onHealth(root, health) },
+            ).also { me.rerere.workspace.ChrootHealthRegistry.runner = it },
             // 同一份挂载表同时用于 PRoot 的 -b 参数 (命令执行与终端)、文件工具的路径解析和写入审批, 避免多处漂移
             bindMounts = listOf(
                 WorkspaceBindMount(
