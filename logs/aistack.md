@@ -1,8 +1,8 @@
 # aistack
 
-- run: 52976635666, attempt 1
-- at: 2026-12-31T13:56:00Z
-- commit: 731d9b3ddf21097d7d70245cc0743b4cde3546f8
+- run: 52987396926, attempt 1
+- at: 2026-12-31T15:14:20Z
+- commit: 366743009fe60ae0fe4421cb116bd62bc786c773
 - result: failure
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.5.1
 upstream newest: 3.5.1
-version code: 744
-version name: 3.5.1-744
-release tag:  aistack/744
+version code: 745
+version name: 3.5.1-745
+release tag:  aistack/745
 ```
 
 ## signing
@@ -44,177 +44,202 @@ total 115732
 ## assemble
 
 ```
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Italic-NWA7e6Wa.woff2          [39m[1m[2m   16.99 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Bold-Cx986IdX.woff2            [39m[1m[2m   25.32 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Regular-B22Nviop.woff2         [39m[1m[2m   26.27 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_AMS-Regular-BQhdFMY1.woff2          [39m[1m[2m   28.08 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[35mmermaid-GHXKKRXX-oxd61a_B.css             [39m[1m[2m   44.67 kB[22m[1m[22m[2m │ gzip:  10.51 kB[22m
-[2mbuild/client/[22m[2massets/[22m[35mroot-DtAgdxqP.css                         [39m[1m[2m  116.73 kB[22m[1m[22m[2m │ gzip:  18.40 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mhome-qzwPeY50.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mc._id-qzwPeY50.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-Cut5Qjn9.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mroot-CbSv-6Js.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36minput-D4nE55nd.js                         [39m[1m[2m  175.00 kB[22m[1m[22m[2m │ gzip:  56.08 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-BsCJ7P_K.js              [39m[1m[33m1,358.78 kB[39m[22m[2m │ gzip: 414.82 kB[22m
-[32m✓ built in 17.05s[39m
-[36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
-transforming...
-[33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
-[32m✓[39m 32 modules transformed.
-rendering chunks...
-[2mbuild/server/[22m[32m.vite/manifest.json               [39m[1m[2m  0.23 kB[22m[1m[22m
-[2mbuild/server/[22m[2massets/[22m[35mserver-build-DtAgdxqP.css  [39m[1m[2m116.73 kB[22m[1m[22m
-[2mbuild/server/[22m[36mindex.js                          [39m[1m[2m 60.65 kB[22m[1m[22m
-
-[32m✓[39m 1 asset cleaned from React Router server build.
-[2mbuild/server/assets/server-build-DtAgdxqP.css[22m
-
-SPA Mode: Generated [1mbuild/client/index.html[22m
-Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 1.43s[39m
-📦 Starting build output copy...
-   Source: ./build/client
-   Target: ../web/src/main/resources/static
-🧹 Cleaned target directory
-✅ Build output copied successfully!
-
-> Task :web:preBuild
-> Task :web:preReleaseBuild
-> Task :web:generateReleaseResources FROM-CACHE
-> Task :web:mergeReleaseJniLibFolders
-> Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :web:copyReleaseJniLibsProjectOnly
-> Task :web:packageReleaseResources FROM-CACHE
-> Task :web:processReleaseNavigationResources FROM-CACHE
-> Task :web:parseReleaseLocalResources FROM-CACHE
-> Task :web:generateReleaseRFile FROM-CACHE
-> Task :web:compileReleaseKotlin FROM-CACHE
-> Task :web:javaPreCompileRelease FROM-CACHE
-> Task :web:compileReleaseJavaWithJavac NO-SOURCE
-> Task :web:mergeReleaseGeneratedProguardFiles
-> Task :web:exportReleaseConsumerProguardFiles
-> Task :web:extractReleaseSupportedLocales FROM-CACHE
-> Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
-> Task :app:packageGithubReleaseResources
-> Task :app:mergeGithubReleaseNativeLibs
-> Task :app:processGithubReleaseNavigationResources
-> Task :app:parseGithubReleaseLocalResources
-> Task :app:stripGithubReleaseDebugSymbols
-> Task :app:generateGithubReleaseRFile
-> Task :web:bundleLibCompileToJarRelease
-> Task :web:prepareReleaseArtProfile
-> Task :app:mergeGithubReleaseArtProfile
-> Task :web:writeReleaseAarMetadata
-> Task :app:checkGithubReleaseAarMetadata
-> Task :app:compileGithubReleaseNavigationResources FROM-CACHE
-> Task :oauth:compileReleaseKotlin
-> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
-> Task :oauth:mergeReleaseGeneratedProguardFiles
-> Task :oauth:exportReleaseConsumerProguardFiles
-> Task :oauth:bundleLibCompileToJarRelease
-> Task :web:extractDeepLinksRelease FROM-CACHE
-> Task :web:processReleaseManifest FROM-CACHE
-> Task :app:extractGithubReleaseNativeSymbolTables
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
-> Task :app:processGithubReleaseManifestForPackage
-> Task :web:mapReleaseSourceSetPaths
-> Task :web:compileReleaseLibraryResources FROM-CACHE
-> Task :oauth:bundleLibRuntimeToJarRelease
-> Task :web:bundleLibRuntimeToJarRelease
-> Task :oauth:processReleaseJavaRes
-> Task :web:processReleaseJavaRes
-> Task :web:mergeReleaseAssets
-> Task :app:mergeGithubReleaseAssets
-> Task :app:compressGithubReleaseAssets FROM-CACHE
-> Task :oauth:createFullJarRelease
-> Task :oauth:generateReleaseLintModel
-> Task :web:createFullJarRelease
-> Task :web:extractProguardFiles
-> Task :web:generateReleaseLintModel
-> Task :web:checkReleaseAarMetadata
-> Task :web:extractDeepLinksForAarRelease FROM-CACHE
-> Task :web:extractReleaseAnnotations FROM-CACHE
-> Task :web:mergeReleaseConsumerProguardFiles
-> Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars FROM-CACHE
-> Task :web:bundleReleaseLocalLintAar
-> Task :oauth:mergeReleaseConsumerProguardFiles
-> Task :app:mergeGithubReleaseNativeDebugMetadata
-> Task :workspace:compileReleaseKotlin
-> Task :oauth:mergeReleaseJavaResource
-> Task :oauth:syncReleaseLibJars
-> Task :oauth:bundleReleaseLocalLintAar
-> Task :web:lintVitalAnalyzeRelease FROM-CACHE
-> Task :web:writeReleaseLintModelMetadata
-> Task :oauth:generateReleaseLintVitalModel
-> Task :web:generateReleaseLintVitalModel
-
-> Task :workspace:compileReleaseKotlin
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:200:52 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:204:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:314:95 Expression is unused.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:143:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:144:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:162:9 Unused return value of 'runCatching'.
-
-> Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
-> Task :workspace:mergeReleaseGeneratedProguardFiles
-> Task :workspace:exportReleaseConsumerProguardFiles
-> Task :workspace:processReleaseJavaRes
 > Task :workspace:bundleLibRuntimeToJarRelease
-> Task :workspace:bundleLibCompileToJarRelease
 > Task :workspace:createFullJarRelease
-> Task :workspace:generateReleaseLintModel
 > Task :workspace:mergeReleaseConsumerProguardFiles
-> Task :app:mergeGithubReleaseResources
 > Task :workspace:mergeReleaseJavaResource
+> Task :workspace:generateReleaseLintModel
 > Task :workspace:syncReleaseLibJars
 > Task :workspace:bundleReleaseLocalLintAar
-warn: removing resource dev.aistack:string/workspace_detail_chroot without required default value.
-warn: removing resource dev.aistack:string/workspace_detail_chroot_desc without required default value.
-warn: removing resource dev.aistack:string/workspace_detail_chroot_fallback without required default value.
-warn: removing resource dev.aistack:string/workspace_detail_chroot_fallback_desc without required default value.
-
-> Task :app:processGithubReleaseResources
 > Task :workspace:generateReleaseLintVitalModel
 > Task :oauth:lintVitalAnalyzeRelease
 > Task :workspace:lintVitalAnalyzeRelease
-
 > Task :app:kspGithubReleaseKotlin
-e: [ksp] /home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/db/AppDatabase.kt:90: 
-            AutoMigration Failure: Please declare an interface extending 'AutoMigrationSpec',
-            and annotate with the @RenameColumn or @DeleteColumn annotation to specify the
-            change to be performed:
-            1) RENAME:
-                @RenameColumn.Entries(
-                    @RenameColumn(
-                        tableName = "workspaces",
-                        fromColumnName = "chroot_enabled",
-                        toColumnName = <NEW_COLUMN_NAME>
-                    )
-                )
-            2) DELETE:
-                @DeleteColumn.Entries(
-                    @DeleteColumn(
-                        tableName = "workspaces",
-                        columnName = "chroot_enabled"
-                    )
-                )
-            
+> Task :app:compileGithubReleaseKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:371:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:375:40 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:388:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:390:38 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:26:33 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:31:47 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:39 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:69 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:35:23 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:41:49 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:47:54 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:83:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:91:49 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/ChatboxImporter.kt:697:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/DeepSeekImporter.kt:169:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:174:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt:409:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt:414:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:122:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:128:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:152:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:185:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:333:41 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 
-> Task :app:kspGithubReleaseKotlin FAILED
+> Task :app:processGithubReleaseJavaRes
+> Task :app:mergeGithubReleaseJavaResource
+> Task :app:compileGithubReleaseJavaWithJavac
+> Task :app:mergeGithubReleaseGeneratedProguardFiles
+> Task :app:generateGithubReleaseLintVitalReportModel
+> Task :app:expandGithubReleaseArtProfileWildcards
+> Task :app:produceGithubReleaseComposeMapping
+> Task :app:reportGithubReleaseComposeMappingErrors
+> Task :app:lintVitalAnalyzeGithubRelease
+> Task :app:minifyGithubReleaseWithR8
+
+> Task :app:lintVitalReportGithubRelease
+Lint found 32 errors. First failure:
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+> Task :app:lintVitalGithubRelease FAILED
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-de/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">Chroot-Runner (experimentell)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-th/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">การรันแบบ Chroot (ทดลอง)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh-rTW/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">Chroot 執行（實驗性）</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2148: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">شغّل الصدفة والطرفية داخل سجن chroot بدل PRoot. يتطلب root وRootfs.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-de/strings.xml:2148: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">Shell und Terminal in einem Chroot-Gefängnis statt PRoot ausführen. Benötigt Root und Rootfs.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-th/strings.xml:2148: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">รันเชลล์และเทอร์มินัลในคุก chroot แทน PRoot ต้องมี root และ Rootfs</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh-rTW/strings.xml:2148: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">改在 chroot 沙箱中執行 shell 與終端機，不再走 PRoot。需要 root 與 Rootfs。</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ja/strings.xml:2149: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">Chroot 実行（実験的）</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ko-rKR/strings.xml:2149: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">Chroot 실행 (실험적)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ru/strings.xml:2149: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">Chroot-запуск (экспериментально)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh/strings.xml:2149: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">Chroot 执行（实验性）</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2149: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">العودة إلى PRoot</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-de/strings.xml:2149: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">Auf PRoot zurückfallen</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-th/strings.xml:2149: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">ถอยกลับไปใช้ PRoot</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh-rTW/strings.xml:2149: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">回落到 PRoot</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ja/strings.xml:2150: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">シェルとターミナルを PRoot ではなく chroot ジェイルで実行します。root と Rootfs が必要です。</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ko-rKR/strings.xml:2150: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">셸과 터미널을 PRoot 대신 chroot 감옥에서 실행합니다. root와 Rootfs가 필요합니다.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ru/strings.xml:2150: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">Запускать оболочку и терминал в chroot-тюрьме вместо PRoot. Нужны root и Rootfs.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh/strings.xml:2150: Error: "workspace_detail_chroot_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_desc">改在 chroot 沙箱中运行 shell 与终端，不再走 PRoot。需要 root 与 Rootfs。</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2150: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">العودة إلى PRoot إذا تعذّر بدء chroot.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-de/strings.xml:2150: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">Bei Chroot-Fehlern auf PRoot zurückfallen.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-th/strings.xml:2150: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">ใช้ PRoot แทนเมื่อ chroot เริ่มไม่ได้</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh-rTW/strings.xml:2150: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">chroot 無法啟動時改用 PRoot。</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ja/strings.xml:2151: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">PRoot にフォールバック</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ko-rKR/strings.xml:2151: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">PRoot로 폴백</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ru/strings.xml:2151: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">Откат к PRoot</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh/strings.xml:2151: Error: "workspace_detail_chroot_fallback" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback">回落到 PRoot</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ja/strings.xml:2152: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">chroot を起動できない場合は PRoot にフォールバックします。</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ko-rKR/strings.xml:2152: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">chroot를 시작할 수 없으면 PRoot로 대체합니다.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ru/strings.xml:2152: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">Переходить на PRoot, если chroot не запускается.</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-zh/strings.xml:2152: Error: "workspace_detail_chroot_fallback_desc" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot_fallback_desc">chroot 无法启动时改用 PRoot。</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ExtraTranslation":
+   If a string appears in a specific language translation file, but there is
+   no corresponding string in the default locale, then this string is probably
+   unused. (It's technically possible that your application is only intended
+   to run in a specific locale, but it's still a good idea to provide a
+   fallback.)
+
+   Note that these strings can lead to crashes if the string is looked up on
+   any locale not providing a translation, so it's important to clean them
+   up.
+
+32 errors
+
+
+> Task :app:mergeGithubReleaseComposeMapping
+> Task :app:uploadCrashlyticsMappingFileGithubRelease
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:kspGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
-> A failure occurred while executing com.google.devtools.ksp.gradle.KspAAWorkerAction
-   > KSP failed with exit code: PROCESSING_ERROR
+Execution failed for task ':app:lintVitalGithubRelease' (registered by plugin 'com.android.internal.application').
+> Lint found fatal errors while assembling a release target.
+  
+  Fix the issues identified by lint, or create a baseline to see only new errors.
+  To create a baseline, run `gradlew updateLintBaseline` after adding the following to the module's build.gradle file:
+  ```
+  android {
+      lint {
+          baseline = file("lint-baseline.xml")
+      }
+  }
+  ```
+  For more details, see https://developer.android.com/studio/write/lint#snapshot
+  
+  Lint found 32 errors. First failure:
+  
+  /home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+    <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  
+  The full lint text report is located at:
+    /home/runner/work/ai-stack/ai-stack/rikkahub/app/build/intermediates/lint_vital_intermediate_text_report/githubRelease/lintVitalReportGithubRelease/lint-results-githubRelease.txt
 
 * Try:
 > Run with --info or --debug option to get more log output.
@@ -222,7 +247,7 @@ Execution failed for task ':app:kspGithubReleaseKotlin' (registered by plugin 'c
 > Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:kspGithubReleaseKotlin' (registered by plugin 'com.android.internal.application').
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:lintVitalGithubRelease' (registered by plugin 'com.android.internal.application').
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:135)
 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:133)
@@ -287,24 +312,37 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:ksp
 	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:199)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
-Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionException: A failure occurred while executing com.google.devtools.ksp.gradle.KspAAWorkerAction
-	at org.gradle.workers.internal.DefaultWorkerExecutor$WorkItemExecution.waitForCompletion(DefaultWorkerExecutor.java:278)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$2(DefaultAsyncWorkTracker.java:132)
-	at org.gradle.internal.Factories$1.create(Factories.java:30)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withoutLocksBlocking$3(DefaultWorkerLeaseService.java:410)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withoutLocksBlocking(DefaultWorkerLeaseService.java:405)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:255)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.blocking(DefaultWorkerLeaseService.java:237)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.lambda$waitForItemsAndGatherFailures$3(DefaultAsyncWorkTracker.java:128)
-	at org.gradle.internal.Factories$1.create(Factories.java:30)
-	at org.gradle.internal.resources.AbstractResourceLockRegistry.whileDisallowingLockChanges(AbstractResourceLockRegistry.java:50)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.whileDisallowingProjectLockChanges(DefaultWorkerLeaseService.java:260)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:127)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForItemsAndGatherFailures(DefaultAsyncWorkTracker.java:93)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForAll(DefaultAsyncWorkTracker.java:79)
-	at org.gradle.internal.work.DefaultAsyncWorkTracker.waitForCompletion(DefaultAsyncWorkTracker.java:67)
-	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:267)
+Caused by: java.lang.RuntimeException: Lint found fatal errors while assembling a release target.
+
+Fix the issues identified by lint, or create a baseline to see only new errors.
+To create a baseline, run `gradlew updateLintBaseline` after adding the following to the module's build.gradle file:
+```
+android {
+    lint {
+        baseline = file("lint-baseline.xml")
+    }
+}
+```
+For more details, see https://developer.android.com/studio/write/lint#snapshot
+
+Lint found 32 errors. First failure:
+
+/home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/res/values-ar/strings.xml:2147: Error: "workspace_detail_chroot" is translated here but not found in default locale [ExtraTranslation]
+  <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The full lint text report is located at:
+  /home/runner/work/ai-stack/ai-stack/rikkahub/app/build/intermediates/lint_vital_intermediate_text_report/githubRelease/lintVitalReportGithubRelease/lint-results-githubRelease.txt
+	at com.android.build.gradle.internal.lint.AndroidLintWorkAction$Companion.maybeThrowException(AndroidLintWorkAction.kt:232)
+	at com.android.build.gradle.internal.lint.AndroidLintTextOutputTask.doTaskAction(AndroidLintTextOutputTask.kt:113)
+	at com.android.build.gradle.internal.tasks.NonIncrementalTask$taskAction$$inlined$recordTaskAction$1.invoke(BaseTask.kt:72)
+	at com.android.build.gradle.internal.tasks.Blocks.recordSpan(Blocks.java:51)
+	at com.android.build.gradle.internal.tasks.NonIncrementalTask.taskAction(NonIncrementalTask.kt:71)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:259)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
@@ -345,13 +383,8 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
 	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
 	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
-	at org.gradle.internal.execution.steps.BuildCacheStep.executeAndStoreInCache(BuildCacheStep.java:145)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$4(BuildCacheStep.java:104)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$executeWithCache$5(BuildCacheStep.java:104)
-	at org.gradle.internal.Try$Success.map(Try.java:170)
-	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithCache(BuildCacheStep.java:88)
-	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$0(BuildCacheStep.java:75)
-	at org.gradle.internal.Either$Left.fold(Either.java:116)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
 	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
 	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
 	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
@@ -379,7 +412,7 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
 	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
 	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
-	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:90)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:85)
 	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
 	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
 	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
@@ -406,43 +439,10 @@ Caused by: org.gradle.workers.internal.DefaultWorkerExecutor$WorkExecutionExcept
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
 	... 61 more
-Caused by: java.lang.Exception: KSP failed with exit code: PROCESSING_ERROR
-	at com.google.devtools.ksp.gradle.KspAAWorkerAction.execute(KspAATask.kt:884)
-	at org.gradle.workers.internal.DefaultWorkerServer.execute(DefaultWorkerServer.java:68)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:64)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1$1.create(NoIsolationWorkerFactory.java:61)
-	at org.gradle.internal.classloader.ClassLoaderUtils.executeInClassloader(ClassLoaderUtils.java:102)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.lambda$execute$0(NoIsolationWorkerFactory.java:61)
-	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:44)
-	at org.gradle.workers.internal.AbstractWorker$1.call(AbstractWorker.java:41)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
-	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
-	at org.gradle.workers.internal.AbstractWorker.executeWrappedInBuildOperation(AbstractWorker.java:41)
-	at org.gradle.workers.internal.NoIsolationWorkerFactory$1.execute(NoIsolationWorkerFactory.java:58)
-	at org.gradle.workers.internal.DefaultWorkerExecutor.lambda$submitWork$0(DefaultWorkerExecutor.java:174)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runExecution(DefaultConditionalExecutionQueue.java:191)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.access$500(DefaultConditionalExecutionQueue.java:112)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner$1.run(DefaultConditionalExecutionQueue.java:168)
-	at org.gradle.internal.Factories$1.create(Factories.java:30)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:300)
-	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:298)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:294)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:286)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:130)
-	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:135)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.runBatch(DefaultConditionalExecutionQueue.java:163)
-	at org.gradle.internal.work.DefaultConditionalExecutionQueue$ExecutionRunner.run(DefaultConditionalExecutionQueue.java:125)
-	... 2 more
 
 
-BUILD FAILED in 1m 58s
-532 actionable tasks: 335 executed, 197 from cache
+BUILD FAILED in 6m 45s
+547 actionable tasks: 350 executed, 197 from cache
 Configuration cache entry stored.
 ```
 
@@ -464,6 +464,29 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/m
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:143:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:144:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:162:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:371:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:375:40 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:388:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:390:38 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:26:33 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:31:47 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:39 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:69 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:35:23 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:41:49 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:47:54 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:83:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:91:49 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/ChatboxImporter.kt:697:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/DeepSeekImporter.kt:169:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:174:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt:409:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt:414:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:122:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:128:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:152:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:185:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:333:41 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 ```
 
 ## schemas
@@ -481,6 +504,6 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/m
 ## dispatch
 
 ```
-dispatch tag aistack-build-744 deleted
+dispatch tag aistack-build-745 deleted
 ```
 
