@@ -2433,7 +2433,7 @@ passes seccomp, deploy key + DNS good); background sleeper killed from the app �
 terminal tab and the force-stop reap (operator-side). CHROOT-SETUP.md's checklist now
 carries the results.
 
-**Workspace files in the backup archive — proposal (2026-12-30, not built).** The
+**Workspace files in the backup archive — BUILT (agreed 2026-12-30, shipped in builds 738 + 739).** The
 'no workspace backup' problem from the 2026-12-30 handoff, made concrete by reading the
 backup code. `BackupManager.createBackup` (local export, WebDAV, S3 and the
 AutoBackupWorker all share it) zips `settings.json` + optional DB snapshot + optional
