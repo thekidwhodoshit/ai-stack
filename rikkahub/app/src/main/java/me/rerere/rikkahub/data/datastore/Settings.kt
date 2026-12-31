@@ -240,7 +240,7 @@ data class WebDavConfig(
         DATABASE,
         FILES,
 
-        /** 每个工作区的文件区 files/workspaces/<root>/files/** (AIStack; 不含 rootfs 与 tmp) */
+        // 每个工作区的文件区: files/workspaces/<root>/files 整棵树 (AIStack; 不含 rootfs 与 tmp)
         WORKSPACES,
     }
 }
