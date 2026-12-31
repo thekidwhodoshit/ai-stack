@@ -64,3 +64,22 @@ those bugs produced; it sits beside the design docs, not instead of them.
   `OAUTH-ACCOUNTS.md`, the WORKSPACE-DESIGN trail).
 - the dispatch tag's number is a label; the release tag `aistack/<versionCode>` is the
   truth (232 + commits).
+
+## Addendum 2026-12-31 (workspace-backup stretch)
+
+- **Kotlin nests block comments.** A KDoc that mentions a glob (`files/**`) opens a nested
+  comment; the outer `/** … */` never closes and the compiler reports it far away
+  ("Unclosed comment", enum-body syntax error, unresolved references all over the file —
+  build 737 red from one comment line). Never write `/*` or `/**` inside a block comment;
+  a plain `//` line is enough for notes on enum entries.
+- **The anchored edit tool truncates big files to zero** (hit twice: WORKSPACE-DESIGN.md
+  → restored in 29173a5; strings.xml 2254 lines → restored from HEAD, one string added
+  via sed). Rule: edits to large files (strings.xml, the design doc, anything with
+  thousands of lines) go through the shell (sed/append/heredoc) and the `git diff --stat`
+  is read before every commit — an implausible line count means a truncation happened.
+- **A long manual task on a composable scope dies with the page.** Export (zip + SAF
+  copy) ran on the tab's `rememberCoroutineScope`; leaving the Backup page cancelled it
+  mid-archive once workspaces made it slow. Long user-started work belongs on `AppScope`
+  behind a small state machine the UI observes (LocalExportState: Idle/Running/Done +
+  acknowledge); the screen only renders state, success/error toasts fire once from a
+  LaunchedEffect on Done.
