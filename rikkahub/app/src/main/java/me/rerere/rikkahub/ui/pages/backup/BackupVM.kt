@@ -1,16 +1,20 @@
 package me.rerere.rikkahub.ui.pages.backup
 
+import android.content.ContentResolver
 import android.net.Uri
 import me.rerere.common.android.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.rerere.rikkahub.AppScope
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.WebDavConfig
@@ -30,6 +34,13 @@ import java.io.File
 
 private const val TAG = "BackupVM"
 
+/** 手动导出到 SAF 目标的状态。任务在 AppScope 上, 离开备份页不取消。 */
+sealed interface LocalExportState {
+    data object Idle : LocalExportState
+    data object Running : LocalExportState
+    data class Done(val success: Boolean, val message: String?) : LocalExportState
+}
+
 class BackupVM(
     private val settingsStore: SettingsStore,
     private val webDavSync: WebDavSync,
@@ -37,7 +48,42 @@ class BackupVM(
     private val conversationRepository: ConversationRepository,
     private val filesManager: FilesManager,
     private val deepSeekMigrator: DeepSeekMigrator,
+    private val appScope: AppScope,
 ) : ViewModel() {
+
+    /** 导出状态: 页面只观察; 完成/失败由页面弹一次提示后 acknowledge。 */
+    val localExport = MutableStateFlow<LocalExportState>(LocalExportState.Idle)
+    private var localExportJob: Job? = null
+
+    /**
+     * 把手动导出的 ZIP 写到用户选的文档 (SAF uri)。整个导出 + 复制跑在 AppScope 上:
+     * 离开备份页、把页面从最近任务划掉都不会取消; 进程被杀才中断。
+     */
+    fun exportToLocalDocument(targetUri: Uri, contentResolver: ContentResolver) {
+        if (localExportJob?.isActive == true) return
+        localExport.value = LocalExportState.Running
+        localExportJob = appScope.launch {
+            try {
+                val file = exportToFile()
+                withContext(Dispatchers.IO) {
+                    val out = contentResolver.openOutputStream(targetUri)
+                        ?: error("Cannot open the export target")
+                    out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
+                }
+                file.delete()
+                localExport.value = LocalExportState.Done(success = true, message = null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "local export failed", e)
+                localExport.value = LocalExportState.Done(success = false, message = e.message)
+            }
+        }
+    }
+
+    fun acknowledgeLocalExport() {
+        localExport.value = LocalExportState.Idle
+    }
     val settings = settingsStore.settingsFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
