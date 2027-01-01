@@ -813,3 +813,44 @@ message, no user ↔ sub talk yet, cross-session open by default across chats an
 assistants, subs finish on their own, simple → complex, sub-assistants first) and §5 the
 seven slices. The operator approved the plan 2026-12-27; building starts when the operator
 says go, slice 1 first. Not built.
+
+## 12. Agent reliability / retrieval upgrades (operator's 7-layer list, 2026-12-31) — QUEUED
+
+Evaluated against the tree before queueing. Source: the operator's "RAG only fixes one
+failure mode" list (7 layers of small-model reliability work), mapped to what AIStack has.
+
+**Already in the tree — do not rebuild:**
+- *Output compression (layer 4):* tool results over 32KB park under `/tool_outputs` with an
+  inline preview + grep hint (`ChatToolFactory.truncateOutput:163`, `SubAgentTools:728`
+  for the child pool); streams cap at 128KB; DocumentReader for long attachments;
+  checkpoint summaries at the 0.8 auto-compress threshold collapse old turns.
+- *Sub-agent isolation (layer 1):* `dispatch_subagent` = throwaway worker, distilled
+  report back.
+- *Durable notes (layer 7):* `WorkspaceReminderTransformer` injects `~/.agents/AGENTS.md`,
+  `/workspace/AGENTS.md`, the cwd AGENTS.md + os-release.
+- *Hybrid retrieval (layer 2, half):* `WorkspaceRetrieval.kt` — IDF keyword lane + semantic
+  lane (embeddinggemma QNN, cosine, 15-min cache, single-flight), weighted RRF (k = 12)
+  over a 25-file pool, line-range dedupe, and a noise baseline (50th-highest chunk score,
+  `BASELINE_RANK`) that already gates junk; embedding failure degrades to keyword-only.
+- *Structural (layer 3, partial):* the jail shell covers it — rg/git/jq/python via apk;
+  no AST-map tool needed (rg + line-range reads is the recommended path).
+
+**Not applicable:** GBNF / constrained decoding (layer 5) and a llama.cpp `--rerank`
+model — chat inference is vendor APIs (no sampling control), local LiteRT is embeddings
+only.
+
+**Queued, ranked by payoff per unit of work:**
+1. **CRAG-style confidence gate** (small): when the best fused score does not clear the
+   existing noise baseline, inject one line — "no confident workspace match for X; fall
+   back to `workspace_shell` rg" — instead of weak snippets. Rides
+   `WorkspaceRetrieval`'s baseline; stops the model synthesizing from junk.
+2. **Dynamic tool shortlist per turn** (medium): embed tool descriptions with the same
+   embeddinggemma model, inject the top 5–8 matching schemas (+ always-on basics) instead
+   of the full enabled set — fixes wrong-tool-choice + schema bloat once MCP servers pile
+   up. Pure app-side.
+3. **Verify-on-stop hook** (design-sized, changes the agent loop): after the final
+   message, run a deterministic check (a command named in AGENTS.md, or a verifier
+   sub-dispatch that must pass) before the agent may declare victory; errors feed back
+   for another pass.
+4. Query polish for retrieval (cheap, incremental): sub-query decomposition / metadata
+   hints (paths, dates) before the search.
