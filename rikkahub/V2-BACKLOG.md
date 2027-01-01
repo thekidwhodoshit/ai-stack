@@ -306,6 +306,14 @@ Agreed-but-not-built, ordered after item 4:
   *(UPDATED 2026-12-27: the operator dropped the vendored-code rule; the three
   material-color-utilities `!!` the rule left alone are open work again — the sites are
   in `DEPRECATION-NOTES.md` "What is left".)*
+  *(CORRECTED 2027-01-02: that 2026-12-27 sentence is stale in the tree as it stands —
+  the three `!!` were dropped in `2cbc113` and verified by the 654 build, and item 5
+  holds no open deprecation work: the tool-part pass closed at the 390 build, the `!!`
+  at 654. What IS open is the 29-line warnings list the 3.5.0 sync produced —
+  kotlinx-datetime 0.8.0 → 0.9.1 datetime deprecations, sandbox/DocumentReader
+  unused-result chains, one restored-verbatim `ListItem` — recorded in the 2027-01-02
+  state note in `DEPRECATION-NOTES.md` "What is left". That list is its own pass, not
+  this item's remaining work.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — CLOSED
 

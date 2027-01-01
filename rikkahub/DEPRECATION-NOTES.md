@@ -91,6 +91,42 @@ section is `(none)`. The 12-25 list is gone with its tasks recompiled fresh:
 recalculated after the `material3/build.gradle.kts` edit, and `:ai:testDebugUnitTest` /
 `:app:testGithubDebugUnitTest` pass. Nothing is left in the warnings list.
 
+**State (2027-01-02, build 748):** the 748 build (`aistack/748`, run 53147741003, commit
+`e210042`) is GREEN and published, and its warnings section is back: 29 distinct `w:`
+lines, the identical list every successful build has published since the 729 run (`40d2df3`
+through 743 `7fa4374` to 748 `39c65f4` on origin/logs) — nothing here is new code from 748.
+None of it comes from the chroot removal or any deliberate post-sync work; every line
+came in with the 3.5.0 vendor sync, except the one ListItem — a `1c2f7b0` conflict
+repair that restored upstream's old shape. Three groups:
+
+- **13 `TimeZone.currentSystemDefault()` + 6 deprecated `LocalDateTime.toInstant`
+  overloads** ("Explicitly pass a TransitionHandler"), all in files untouched since the
+  fork point: `MemoryConsolidator.kt` 371/375/388/390, `TemplateTransformer.kt` 26/31,
+  `ThinkTagTransformer.kt` 68, `TimeReminderTransformer.kt` 35/41/47,
+  `ChatboxImporter.kt` 697, `DeepSeekImporter.kt` 169, `HighlightCodeBlock.kt` 409,
+  `Markdown.kt` 414, `DebugVM.kt` 122/128/152/185 (12 of the 13; the ai-module uses do
+  not warn). The trigger is the pin bump the deliberate 3.5.0 sync made in `4c04753`:
+  kotlinx-datetime 0.8.0 → 0.9.1 (`gradle/libs.versions.toml:32`), where these
+  deprecations exist. The unit lesson applies before writing anything: read the pinned
+  0.9.1 API — what `TimeZoneContext.System.currentTimeZone` returns and what
+  `TransitionHandler` is for — not the kotlinx main branch; the replacement may change
+  type and unit at once.
+- **9 unused-result / unused-expression lines:**
+  `workspace/.../sandbox/E2bEnvd.kt` 200/204/314 and `sandbox/SandboxShell.kt`
+  143/144/162 (vendored 3.5.0 new files, `4c04753`), `data/files/DocumentReader.kt`
+  83/91 (same sync), and `ui/pages/extensions/workspace/WorkspaceDetailPage.kt:333`
+  (`731d9b3`, the chroot removal). Recipe as for the earlier `runCatching` buckets: end
+  the chain in `.let { }` when the discarded value is meaningful.
+- **1 deprecated `ListItem`** at `ui/components/ai/WorkspaceSelectSheet.kt:174`, restored
+  verbatim in `1c2f7b0` when the 713 conflict fix put the headline row back. Same recipe
+  as the 8-site ListItem bucket already closed here (trailing `content` lambda); re-check
+  at the next vendor sync as long as upstream still writes the old shape.
+
+So "nothing is left in the warnings list" (the 658 state above) stays true of the work
+this file closed, and is false as a description of the current tree — the 29 are the
+open list, and they are inputs to item 5's tracker in `V2-BACKLOG.md`, not new work
+categories.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
@@ -512,3 +548,9 @@ is ours to change; see the state note at the top.)*
   cannot set; the tests still drop the result), all in `2a873dc`; the 658 build recompiled
   `:workspace:compileDebugKotlin`, `:workspace:compileDebugUnitTestKotlin` and the
   material3 compiles fresh and its warnings section is `(none)`.
+- **The 729-748 list (29 lines), recorded in the 2027-01-02 state note above** — the
+  kotlinx-datetime 0.9.1 datetime deprecations (13 + 6; read the pinned API before
+  swapping, type and unit both), the 3.5.0-built-ins' unused-result chains
+  (E2bEnvd/SandboxShell/DocumentReader, plus WorkspaceDetailPage:333), and the one
+  deprecated `ListItem` at `WorkspaceSelectSheet.kt:174` (`1c2f7b0` restored the old
+  shape). Open until a state note records them closed.
