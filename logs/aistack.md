@@ -1,18 +1,18 @@
 # aistack
 
-- run: 53145711441, attempt 1
-- at: 2027-01-01T13:43:02Z
-- commit: 890666c4f3e2a45282ba38a40494084c781c0e9b
-- result: failure
+- run: 53147741003, attempt 1
+- at: 2027-01-01T14:03:37Z
+- commit: e210042a8dc8d6f6888a1b3574a53ccabbdc6391
+- result: success
 
 ## resolve
 
 ```
 upstream base:   3.5.1
 upstream newest: 3.5.1
-version code: 747
-version name: 3.5.1-747
-release tag:  aistack/747
+version code: 748
+version name: 3.5.1-748
+release tag:  aistack/748
 ```
 
 ## signing
@@ -44,6 +44,13 @@ total 115732
 ## assemble
 
 ```
+> Task :search:processReleaseJavaRes
+> Task :searchmob:processReleaseJavaRes
+> Task :speech:processReleaseJavaRes
+> Task :terminal:processReleaseJavaRes NO-SOURCE
+> Task :ui:processReleaseJavaRes
+> Task :app:mergeGithubReleaseStartupProfile
+> Task :ai:generateReleaseAssets UP-TO-DATE
 > Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
@@ -124,10 +131,6 @@ total 115732
 > Task :web:prepareLintJarForPublish
 > Task :workspace:extractProguardFiles
 > Task :workspace:prepareLintJarForPublish
-
-> Task :web:buildWebUi
-[32m✓[39m 2470 modules transformed.
-
 > Task :search:checkReleaseAarMetadata
 > Task :search:extractDeepLinksForAarRelease FROM-CACHE
 > Task :search:extractReleaseAnnotations FROM-CACHE
@@ -187,47 +190,6 @@ total 115732
 > Task :terminal:mergeReleaseJavaResource
 > Task :terminal:syncReleaseLibJars FROM-CACHE
 > Task :terminal:bundleReleaseLocalLintAar
-
-> Task :web:buildWebUi
-rendering chunks...
-computing gzip size...
-[33m
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size4-Regular-Dl5lxZxV.woff2        [39m[1m[2m    4.93 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size2-Regular-Dy4dx90m.woff2        [39m[1m[2m    5.21 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size1-Regular-mCD8mA8B.woff2        [39m[1m[2m    5.47 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Regular-Di6jR-x-.woff2  [39m[1m[2m    6.91 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Bold-Dq_IR9rO.woff2     [39m[1m[2m    6.91 kB[22m[1m[22m
-[2mbuild/client/[22m[32m.vite/manifest.json                              [39m[1m[2m    8.95 kB[22m[1m[22m[2m │ gzip:   1.17 kB[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Regular-CTYiF6lA.woff2      [39m[1m[2m   11.32 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-BoldItalic-CZnvNsCZ.woff2      [39m[1m[2m   16.40 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-Italic-t53AETM-.woff2          [39m[1m[2m   16.44 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-BoldItalic-DxDJ3AOS.woff2      [39m[1m[2m   16.78 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Italic-NWA7e6Wa.woff2          [39m[1m[2m   16.99 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Bold-Cx986IdX.woff2            [39m[1m[2m   25.32 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Regular-B22Nviop.woff2         [39m[1m[2m   26.27 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[32mKaTeX_AMS-Regular-BQhdFMY1.woff2          [39m[1m[2m   28.08 kB[22m[1m[22m
-[2mbuild/client/[22m[2massets/[22m[35mmermaid-GHXKKRXX-oxd61a_B.css             [39m[1m[2m   44.67 kB[22m[1m[22m[2m │ gzip:  10.51 kB[22m
-[2mbuild/client/[22m[2massets/[22m[35mroot-DtAgdxqP.css                         [39m[1m[2m  116.73 kB[22m[1m[22m[2m │ gzip:  18.40 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mhome-qzwPeY50.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mc._id-qzwPeY50.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-Cut5Qjn9.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mroot-CbSv-6Js.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36minput-D4nE55nd.js                         [39m[1m[2m  175.00 kB[22m[1m[22m[2m │ gzip:  56.08 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
-[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-BsCJ7P_K.js              [39m[1m[33m1,358.78 kB[39m[22m[2m │ gzip: 414.82 kB[22m
-[32m✓ built in 12.61s[39m
-
 > Task :oauth:checkReleaseAarMetadata
 > Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
 > Task :oauth:extractReleaseAnnotations
@@ -274,6 +236,45 @@ computing gzip size...
 > Task :app:writeGithubReleaseSigningConfigVersions
 
 > Task :web:buildWebUi
+[32m✓[39m 2470 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size4-Regular-Dl5lxZxV.woff2        [39m[1m[2m    4.93 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size2-Regular-Dy4dx90m.woff2        [39m[1m[2m    5.21 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Size1-Regular-mCD8mA8B.woff2        [39m[1m[2m    5.47 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Regular-Di6jR-x-.woff2  [39m[1m[2m    6.91 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Caligraphic-Bold-Dq_IR9rO.woff2     [39m[1m[2m    6.91 kB[22m[1m[22m
+[2mbuild/client/[22m[32m.vite/manifest.json                              [39m[1m[2m    8.95 kB[22m[1m[22m[2m │ gzip:   1.17 kB[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Script-Regular-D3wIWfF6.woff2       [39m[1m[2m    9.64 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Regular-DDBCnlJ7.woff2    [39m[1m[2m   10.34 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Regular-CTYiF6lA.woff2      [39m[1m[2m   11.32 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Fraktur-Bold-CL6g_b3V.woff2         [39m[1m[2m   11.35 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Italic-C3H0VqGB.woff2     [39m[1m[2m   12.03 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_SansSerif-Bold-D1sUS0GD.woff2       [39m[1m[2m   12.22 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Typewriter-Regular-CO6r4hn1.woff2   [39m[1m[2m   13.57 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-BoldItalic-CZnvNsCZ.woff2      [39m[1m[2m   16.40 kB[22m[1m[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Math-Italic-t53AETM-.woff2          [39m[1m[2m   16.44 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-BoldItalic-DxDJ3AOS.woff2      [39m[1m[2m   16.78 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Italic-NWA7e6Wa.woff2          [39m[1m[2m   16.99 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Bold-Cx986IdX.woff2            [39m[1m[2m   25.32 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_Main-Regular-B22Nviop.woff2         [39m[1m[2m   26.27 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[32mKaTeX_AMS-Regular-BQhdFMY1.woff2          [39m[1m[2m   28.08 kB[22m[1m[22m
+[2mbuild/client/[22m[2massets/[22m[35mmermaid-GHXKKRXX-oxd61a_B.css             [39m[1m[2m   44.67 kB[22m[1m[22m[2m │ gzip:  10.51 kB[22m
+[2mbuild/client/[22m[2massets/[22m[35mroot-DtAgdxqP.css                         [39m[1m[2m  116.73 kB[22m[1m[22m[2m │ gzip:  18.40 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mhome-qzwPeY50.js                          [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mc._id-qzwPeY50.js                         [39m[1m[2m    0.15 kB[22m[1m[22m[2m │ gzip:   0.14 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mhighlighted-body-OFNGDK62-Cut5Qjn9.js     [39m[1m[2m    0.51 kB[22m[1m[22m[2m │ gzip:   0.36 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mroot-CbSv-6Js.js                          [39m[1m[2m   18.97 kB[22m[1m[22m[2m │ gzip:   6.39 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mindex-DA3N0fFE.js                         [39m[1m[2m  127.36 kB[22m[1m[22m[2m │ gzip:  42.81 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36minput-D4nE55nd.js                         [39m[1m[2m  175.00 kB[22m[1m[22m[2m │ gzip:  56.08 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mentry.client-ykuVUMf8.js                  [39m[1m[2m  186.73 kB[22m[1m[22m[2m │ gzip:  59.03 kB[22m
+[2mbuild/client/[22m[2massets/[22m[36mmermaid-GHXKKRXX-BsCJ7P_K.js              [39m[1m[33m1,358.78 kB[39m[22m[2m │ gzip: 414.82 kB[22m
+[32m✓ built in 13.27s[39m
 [36mvite v7.3.3 [32mbuilding ssr environment for production...[36m[39m
 transforming...
 [33mapp/components/ui/sonner.tsx (1:0): Error when using sourcemap for reporting an error: Can't resolve original location of error.[39m
@@ -288,7 +289,7 @@ rendering chunks...
 
 SPA Mode: Generated [1mbuild/client/index.html[22m
 Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/web-ui/build/server[39m due to ssr:false
-[32m✓ built in 1.56s[39m
+[32m✓ built in 1.27s[39m
 📦 Starting build output copy...
    Source: ./build/client
    Target: ../web/src/main/resources/static
@@ -300,8 +301,8 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:generateReleaseResources FROM-CACHE
 > Task :web:mergeReleaseJniLibFolders
 > Task :web:mergeReleaseNativeLibs NO-SOURCE
-> Task :web:copyReleaseJniLibsProjectOnly
 > Task :web:packageReleaseResources FROM-CACHE
+> Task :web:copyReleaseJniLibsProjectOnly
 > Task :web:processReleaseNavigationResources FROM-CACHE
 > Task :web:parseReleaseLocalResources FROM-CACHE
 > Task :web:generateReleaseRFile FROM-CACHE
@@ -325,25 +326,25 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :app:checkGithubReleaseAarMetadata
 > Task :app:compileGithubReleaseNavigationResources FROM-CACHE
 > Task :app:extractGithubReleaseNativeSymbolTables
-> Task :app:mergeGithubReleaseNativeDebugMetadata
-> Task :web:extractDeepLinksRelease FROM-CACHE
-> Task :web:processReleaseManifest FROM-CACHE
-> Task :app:processGithubReleaseMainManifest
-> Task :app:processGithubReleaseManifest
 > Task :oauth:compileReleaseKotlin
 > Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
 > Task :oauth:mergeReleaseGeneratedProguardFiles
+> Task :app:mergeGithubReleaseNativeDebugMetadata
 > Task :oauth:exportReleaseConsumerProguardFiles
-> Task :app:processGithubReleaseManifestForPackage
 > Task :oauth:bundleLibCompileToJarRelease
+> Task :web:extractDeepLinksRelease FROM-CACHE
+> Task :web:processReleaseManifest FROM-CACHE
 > Task :web:mapReleaseSourceSetPaths
-> Task :oauth:bundleLibRuntimeToJarRelease
 > Task :web:compileReleaseLibraryResources FROM-CACHE
+> Task :oauth:bundleLibRuntimeToJarRelease
 > Task :web:bundleLibRuntimeToJarRelease
 > Task :oauth:processReleaseJavaRes
-> Task :web:mergeReleaseAssets
 > Task :web:processReleaseJavaRes
+> Task :web:mergeReleaseAssets
+> Task :app:mergeGithubReleaseAssets
+> Task :app:compressGithubReleaseAssets FROM-CACHE
 > Task :oauth:createFullJarRelease
+> Task :app:processGithubReleaseMainManifest
 > Task :oauth:generateReleaseLintModel
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
@@ -352,15 +353,15 @@ Removing the server build in [32m/home/runner/work/ai-stack/ai-stack/rikkahub/w
 > Task :web:extractDeepLinksForAarRelease FROM-CACHE
 > Task :web:extractReleaseAnnotations FROM-CACHE
 > Task :web:mergeReleaseConsumerProguardFiles
-> Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars FROM-CACHE
-> Task :web:bundleReleaseLocalLintAar
+> Task :app:processGithubReleaseManifest
+> Task :app:processGithubReleaseManifestForPackage
 > Task :oauth:mergeReleaseConsumerProguardFiles
 > Task :oauth:mergeReleaseJavaResource
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
-> Task :app:mergeGithubReleaseAssets
-> Task :app:compressGithubReleaseAssets FROM-CACHE
+> Task :web:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars FROM-CACHE
+> Task :web:bundleReleaseLocalLintAar
 > Task :web:lintVitalAnalyzeRelease FROM-CACHE
 > Task :web:writeReleaseLintModelMetadata
 > Task :oauth:generateReleaseLintVitalModel
@@ -379,15 +380,15 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/m
 > Task :workspace:mergeReleaseGeneratedProguardFiles
 > Task :workspace:processReleaseJavaRes
 > Task :workspace:exportReleaseConsumerProguardFiles
-> Task :workspace:bundleLibRuntimeToJarRelease
 > Task :workspace:bundleLibCompileToJarRelease
+> Task :workspace:bundleLibRuntimeToJarRelease
 > Task :workspace:createFullJarRelease
 > Task :workspace:generateReleaseLintModel
 > Task :workspace:mergeReleaseConsumerProguardFiles
 > Task :workspace:mergeReleaseJavaResource
-> Task :app:processGithubReleaseResources
 > Task :workspace:syncReleaseLibJars
 > Task :workspace:bundleReleaseLocalLintAar
+> Task :app:processGithubReleaseResources
 > Task :workspace:generateReleaseLintVitalModel
 > Task :oauth:lintVitalAnalyzeRelease
 > Task :workspace:lintVitalAnalyzeRelease
@@ -440,16 +441,360 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 
 [Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
 
-BUILD SUCCESSFUL in 7m 47s
+BUILD SUCCESSFUL in 7m 44s
 552 actionable tasks: 355 executed, 197 from cache
 Configuration cache entry stored.
-the release APK has no lib/arm64-v8a/libchroot_drop.so (the chroot drop helper was not packaged)
 ```
 
 ## tests
 
 ```
-(no output: the step did not run)
+Calculating task graph as no cached configuration is available for tasks: :workspace:testDebugUnitTest :ai:testDebugUnitTest :app:testGithubDebugUnitTest
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :common:preBuild UP-TO-DATE
+> Task :ai:preBuild UP-TO-DATE
+> Task :ai:preDebugBuild UP-TO-DATE
+> Task :common:preDebugBuild UP-TO-DATE
+> Task :workspace:preBuild UP-TO-DATE
+> Task :workspace:preDebugBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :workspace:processDebugNavigationResources FROM-CACHE
+> Task :workspace:generateDebugResources FROM-CACHE
+> Task :ai:generateDebugBuildConfig FROM-CACHE
+> Task :workspace:preDebugUnitTestBuild UP-TO-DATE
+> Task :ai:generateDebugResources FROM-CACHE
+> Task :workspace:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :workspace:javaPreCompileDebug FROM-CACHE
+> Task :ai:processDebugNavigationResources FROM-CACHE
+> Task :workspace:packageDebugResources FROM-CACHE
+> Task :common:generateDebugResources FROM-CACHE
+> Task :ai:packageDebugResources FROM-CACHE
+> Task :workspace:parseDebugLocalResources FROM-CACHE
+> Task :common:processDebugNavigationResources FROM-CACHE
+> Task :common:javaPreCompileDebug FROM-CACHE
+> Task :ai:parseDebugLocalResources FROM-CACHE
+> Task :ai:javaPreCompileDebug FROM-CACHE
+> Task :ai:preDebugUnitTestBuild UP-TO-DATE
+> Task :common:packageDebugResources FROM-CACHE
+> Task :workspace:generateDebugRFile FROM-CACHE
+> Task :ai:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :common:parseDebugLocalResources FROM-CACHE
+> Task :ai:generateDebugRFile FROM-CACHE
+> Task :app:preGithubDebugBuild UP-TO-DATE
+> Task :common:generateDebugRFile FROM-CACHE
+> Task :workspace:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :app:generateGithubDebugBuildConfig
+> Task :ai:extractDebugSupportedLocales FROM-CACHE
+> Task :common:compileDebugKotlin FROM-CACHE
+> Task :app:injectCrashlyticsMappingFileIdGithubDebug
+> Task :common:compileDebugJavaWithJavac NO-SOURCE
+> Task :ai:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :common:processDebugJavaRes
+> Task :app:injectCrashlyticsVersionControlInfoGithubDebug FROM-CACHE
+> Task :common:bundleLibCompileToJarDebug
+> Task :app:processGithubDebugGoogleServices FROM-CACHE
+> Task :common:bundleLibRuntimeToJarDebug
+> Task :app:mapGithubDebugSourceSetPaths
+> Task :app:extractGithubDebugSupportedLocales
+> Task :document:preBuild UP-TO-DATE
+> Task :document:preDebugBuild UP-TO-DATE
+> Task :common:extractDebugSupportedLocales FROM-CACHE
+> Task :material3:preBuild UP-TO-DATE
+> Task :material3:preDebugBuild UP-TO-DATE
+> Task :document:extractDebugSupportedLocales FROM-CACHE
+> Task :mediagen:preBuild UP-TO-DATE
+> Task :mediagen:preDebugBuild UP-TO-DATE
+> Task :material3:extractDebugSupportedLocales FROM-CACHE
+> Task :oauth:preBuild UP-TO-DATE
+> Task :oauth:preDebugBuild UP-TO-DATE
+> Task :mediagen:extractDebugSupportedLocales FROM-CACHE
+> Task :oauth:extractDebugSupportedLocales FROM-CACHE
+> Task :searchmob:preBuild UP-TO-DATE
+> Task :searchmob:preDebugBuild UP-TO-DATE
+> Task :search:preBuild UP-TO-DATE
+> Task :search:preDebugBuild UP-TO-DATE
+> Task :searchmob:extractDebugSupportedLocales FROM-CACHE
+> Task :speech:preBuild UP-TO-DATE
+> Task :speech:preDebugBuild UP-TO-DATE
+> Task :search:extractDebugSupportedLocales FROM-CACHE
+> Task :terminal:preBuild UP-TO-DATE
+> Task :terminal:preDebugBuild UP-TO-DATE
+> Task :speech:extractDebugSupportedLocales FROM-CACHE
+> Task :ui:preBuild UP-TO-DATE
+> Task :ui:preDebugBuild UP-TO-DATE
+> Task :terminal:extractDebugSupportedLocales FROM-CACHE
+> Task :web:buildWebUi UP-TO-DATE
+> Task :ui:extractDebugSupportedLocales FROM-CACHE
+> Task :web:preBuild UP-TO-DATE
+> Task :web:preDebugBuild UP-TO-DATE
+> Task :workspace:extractDebugSupportedLocales FROM-CACHE
+> Task :web:extractDebugSupportedLocales FROM-CACHE
+> Task :app:generateGithubDebugResources FROM-CACHE
+> Task :document:processDebugNavigationResources FROM-CACHE
+> Task :material3:processDebugNavigationResources FROM-CACHE
+> Task :mediagen:processDebugNavigationResources FROM-CACHE
+> Task :app:generateGithubDebugLocaleConfig FROM-CACHE
+> Task :oauth:processDebugNavigationResources FROM-CACHE
+> Task :search:processDebugNavigationResources FROM-CACHE
+> Task :searchmob:processDebugNavigationResources FROM-CACHE
+> Task :speech:processDebugNavigationResources FROM-CACHE
+> Task :terminal:processDebugNavigationResources FROM-CACHE
+> Task :ui:processDebugNavigationResources FROM-CACHE
+> Task :web:processDebugNavigationResources FROM-CACHE
+> Task :ai:compileDebugKotlin FROM-CACHE
+> Task :app:processGithubDebugNavigationResources
+> Task :ai:compileDebugJavaWithJavac FROM-CACHE
+> Task :ai:bundleLibRuntimeToJarDebug
+> Task :ai:processDebugJavaRes
+> Task :document:generateDebugResources FROM-CACHE
+> Task :document:packageDebugResources FROM-CACHE
+> Task :document:parseDebugLocalResources FROM-CACHE
+> Task :ai:bundleLibCompileToJarDebug
+> Task :document:generateDebugRFile FROM-CACHE
+> Task :document:compileDebugKotlin FROM-CACHE
+> Task :document:javaPreCompileDebug FROM-CACHE
+> Task :document:compileDebugJavaWithJavac NO-SOURCE
+> Task :document:bundleLibCompileToJarDebug
+> Task :material3:generateDebugResources FROM-CACHE
+> Task :material3:packageDebugResources FROM-CACHE
+> Task :material3:parseDebugLocalResources FROM-CACHE
+> Task :material3:generateDebugRFile FROM-CACHE
+> Task :material3:compileDebugKotlin FROM-CACHE
+> Task :material3:javaPreCompileDebug FROM-CACHE
+> Task :material3:compileDebugJavaWithJavac NO-SOURCE
+> Task :material3:bundleLibCompileToJarDebug
+> Task :mediagen:generateDebugResources FROM-CACHE
+> Task :mediagen:packageDebugResources FROM-CACHE
+> Task :mediagen:parseDebugLocalResources FROM-CACHE
+> Task :mediagen:generateDebugRFile FROM-CACHE
+> Task :mediagen:compileDebugKotlin FROM-CACHE
+> Task :ai:compileDebugUnitTestKotlin FROM-CACHE
+> Task :ai:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :mediagen:javaPreCompileDebug FROM-CACHE
+> Task :mediagen:compileDebugJavaWithJavac NO-SOURCE
+> Task :mediagen:bundleLibCompileToJarDebug
+> Task :oauth:generateDebugResources FROM-CACHE
+> Task :oauth:packageDebugResources FROM-CACHE
+> Task :oauth:parseDebugLocalResources FROM-CACHE
+> Task :oauth:generateDebugRFile FROM-CACHE
+> Task :ai:processDebugUnitTestJavaRes
+> Task :ai:testDebugUnitTest FROM-CACHE
+> Task :oauth:javaPreCompileDebug FROM-CACHE
+> Task :search:generateDebugResources FROM-CACHE
+> Task :search:packageDebugResources FROM-CACHE
+> Task :search:parseDebugLocalResources FROM-CACHE
+> Task :search:generateDebugRFile FROM-CACHE
+> Task :searchmob:generateDebugResources FROM-CACHE
+> Task :searchmob:packageDebugResources FROM-CACHE
+> Task :searchmob:parseDebugLocalResources FROM-CACHE
+> Task :searchmob:generateDebugRFile FROM-CACHE
+> Task :searchmob:compileDebugKotlin FROM-CACHE
+> Task :searchmob:javaPreCompileDebug FROM-CACHE
+> Task :searchmob:compileDebugJavaWithJavac NO-SOURCE
+> Task :searchmob:bundleLibCompileToJarDebug
+> Task :search:compileDebugKotlin FROM-CACHE
+> Task :app:packageGithubDebugResources
+> Task :search:javaPreCompileDebug FROM-CACHE
+> Task :search:compileDebugJavaWithJavac NO-SOURCE
+> Task :search:bundleLibCompileToJarDebug
+> Task :speech:generateDebugResources FROM-CACHE
+> Task :speech:packageDebugResources FROM-CACHE
+> Task :speech:parseDebugLocalResources FROM-CACHE
+> Task :speech:generateDebugRFile FROM-CACHE
+> Task :app:parseGithubDebugLocalResources
+> Task :speech:compileDebugKotlin FROM-CACHE
+> Task :speech:javaPreCompileDebug FROM-CACHE
+> Task :app:generateGithubDebugRFile FROM-CACHE
+> Task :speech:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal:generateDebugResources FROM-CACHE
+> Task :terminal:packageDebugResources FROM-CACHE
+> Task :speech:bundleLibCompileToJarDebug
+> Task :terminal:parseDebugLocalResources FROM-CACHE
+> Task :terminal:javaPreCompileDebug FROM-CACHE
+> Task :terminal:generateDebugRFile FROM-CACHE
+> Task :ui:generateDebugResources FROM-CACHE
+> Task :terminal:compileDebugKotlin NO-SOURCE
+> Task :terminal:compileDebugJavaWithJavac FROM-CACHE
+> Task :ui:packageDebugResources FROM-CACHE
+> Task :ui:parseDebugLocalResources FROM-CACHE
+> Task :terminal:bundleLibCompileToJarDebug
+> Task :ui:javaPreCompileDebug FROM-CACHE
+> Task :web:generateDebugResources FROM-CACHE
+> Task :ui:generateDebugRFile FROM-CACHE
+> Task :web:packageDebugResources FROM-CACHE
+> Task :web:parseDebugLocalResources FROM-CACHE
+> Task :web:generateDebugRFile FROM-CACHE
+> Task :web:compileDebugKotlin FROM-CACHE
+> Task :web:javaPreCompileDebug FROM-CACHE
+> Task :ui:compileDebugKotlin FROM-CACHE
+> Task :web:compileDebugJavaWithJavac NO-SOURCE
+> Task :ui:compileDebugJavaWithJavac NO-SOURCE
+> Task :web:bundleLibCompileToJarDebug
+> Task :ui:bundleLibCompileToJarDebug
+> Task :ai:mapDebugSourceSetPaths
+> Task :app:javaPreCompileGithubDebug FROM-CACHE
+> Task :ai:compileDebugLibraryResources FROM-CACHE
+> Task :ai:writeDebugAarMetadata
+> Task :common:writeDebugAarMetadata
+> Task :document:writeDebugAarMetadata
+> Task :mediagen:writeDebugAarMetadata
+> Task :material3:writeDebugAarMetadata
+> Task :oauth:writeDebugAarMetadata
+> Task :searchmob:writeDebugAarMetadata
+> Task :search:writeDebugAarMetadata
+> Task :speech:writeDebugAarMetadata
+> Task :terminal:writeDebugAarMetadata
+> Task :ui:writeDebugAarMetadata
+> Task :web:writeDebugAarMetadata
+> Task :workspace:writeDebugAarMetadata
+> Task :app:compileGithubDebugNavigationResources FROM-CACHE
+> Task :app:checkGithubDebugAarMetadata
+> Task :app:createGithubDebugCompatibleScreenManifests
+> Task :ai:extractDeepLinksDebug FROM-CACHE
+> Task :ai:processDebugManifest FROM-CACHE
+> Task :app:extractDeepLinksGithubDebug FROM-CACHE
+> Task :common:extractDeepLinksDebug FROM-CACHE
+> Task :common:processDebugManifest FROM-CACHE
+> Task :document:extractDeepLinksDebug FROM-CACHE
+> Task :document:processDebugManifest FROM-CACHE
+> Task :material3:extractDeepLinksDebug FROM-CACHE
+> Task :material3:processDebugManifest FROM-CACHE
+> Task :mediagen:extractDeepLinksDebug FROM-CACHE
+> Task :mediagen:processDebugManifest FROM-CACHE
+> Task :oauth:extractDeepLinksDebug FROM-CACHE
+> Task :oauth:processDebugManifest FROM-CACHE
+> Task :search:extractDeepLinksDebug FROM-CACHE
+> Task :search:processDebugManifest FROM-CACHE
+> Task :searchmob:extractDeepLinksDebug FROM-CACHE
+> Task :searchmob:processDebugManifest FROM-CACHE
+> Task :speech:extractDeepLinksDebug FROM-CACHE
+> Task :speech:processDebugManifest FROM-CACHE
+> Task :terminal:extractDeepLinksDebug FROM-CACHE
+> Task :terminal:processDebugManifest FROM-CACHE
+> Task :ui:extractDeepLinksDebug FROM-CACHE
+> Task :ui:processDebugManifest FROM-CACHE
+> Task :web:extractDeepLinksDebug FROM-CACHE
+> Task :web:processDebugManifest FROM-CACHE
+> Task :workspace:extractDeepLinksDebug FROM-CACHE
+> Task :workspace:processDebugManifest FROM-CACHE
+> Task :app:processGithubDebugMainManifest
+> Task :app:processGithubDebugManifest
+> Task :app:processGithubDebugManifestForPackage
+> Task :common:mapDebugSourceSetPaths
+> Task :common:compileDebugLibraryResources FROM-CACHE
+> Task :document:mapDebugSourceSetPaths
+> Task :document:compileDebugLibraryResources FROM-CACHE
+> Task :material3:mapDebugSourceSetPaths
+> Task :material3:compileDebugLibraryResources FROM-CACHE
+> Task :mediagen:mapDebugSourceSetPaths
+> Task :mediagen:compileDebugLibraryResources FROM-CACHE
+> Task :oauth:mapDebugSourceSetPaths
+> Task :oauth:compileDebugLibraryResources FROM-CACHE
+> Task :search:mapDebugSourceSetPaths
+> Task :search:compileDebugLibraryResources FROM-CACHE
+> Task :searchmob:mapDebugSourceSetPaths
+> Task :oauth:compileDebugKotlin
+> Task :oauth:compileDebugJavaWithJavac NO-SOURCE
+> Task :searchmob:compileDebugLibraryResources FROM-CACHE
+> Task :oauth:bundleLibCompileToJarDebug
+> Task :speech:mapDebugSourceSetPaths
+> Task :terminal:mapDebugSourceSetPaths
+> Task :speech:compileDebugLibraryResources FROM-CACHE
+> Task :ui:mapDebugSourceSetPaths
+> Task :terminal:compileDebugLibraryResources FROM-CACHE
+> Task :ui:compileDebugLibraryResources FROM-CACHE
+> Task :workspace:mapDebugSourceSetPaths
+> Task :web:mapDebugSourceSetPaths
+> Task :workspace:compileDebugLibraryResources FROM-CACHE
+> Task :app:preGithubDebugUnitTestBuild UP-TO-DATE
+> Task :web:compileDebugLibraryResources FROM-CACHE
+> Task :app:javaPreCompileGithubDebugUnitTest FROM-CACHE
+> Task :document:bundleLibRuntimeToJarDebug
+> Task :document:processDebugJavaRes
+> Task :material3:bundleLibRuntimeToJarDebug
+> Task :material3:processDebugJavaRes
+> Task :mediagen:bundleLibRuntimeToJarDebug
+> Task :mediagen:processDebugJavaRes
+> Task :oauth:bundleLibRuntimeToJarDebug
+> Task :oauth:processDebugJavaRes
+> Task :search:processDebugJavaRes
+> Task :searchmob:bundleLibRuntimeToJarDebug
+> Task :search:bundleLibRuntimeToJarDebug
+> Task :searchmob:processDebugJavaRes
+> Task :speech:bundleLibRuntimeToJarDebug
+> Task :terminal:bundleLibRuntimeToJarDebug
+> Task :terminal:processDebugJavaRes NO-SOURCE
+> Task :speech:processDebugJavaRes
+> Task :ui:bundleLibRuntimeToJarDebug
+> Task :ui:processDebugJavaRes
+> Task :web:bundleLibRuntimeToJarDebug
+> Task :web:processDebugJavaRes
+
+> Task :workspace:compileDebugKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:200:52 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:204:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:314:95 Expression is unused.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:143:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:144:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/SandboxShell.kt:162:9 Unused return value of 'runCatching'.
+
+> Task :workspace:compileDebugJavaWithJavac NO-SOURCE
+> Task :workspace:processDebugJavaRes
+> Task :workspace:bundleLibCompileToJarDebug
+> Task :workspace:bundleLibRuntimeToJarDebug
+> Task :app:mergeGithubDebugResources
+> Task :workspace:compileDebugUnitTestKotlin
+> Task :workspace:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :workspace:processDebugUnitTestJavaRes
+> Task :app:processGithubDebugResources
+> Task :app:kspGithubDebugKotlin
+> Task :workspace:testDebugUnitTest
+> Task :app:compileGithubDebugKotlin
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:371:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:375:40 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:388:35 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/MemoryConsolidator.kt:390:38 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:26:33 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TemplateTransformer.kt:31:47 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:39 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/ThinkTagTransformer.kt:68:69 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:35:23 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:41:49 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/ai/transformers/TimeReminderTransformer.kt:47:54 'fun LocalDateTime.toInstant(timeZone: TimeZone, youShallNotPass: OverloadMarker = ...): Instant' is deprecated. Explicitly pass a TransitionHandler to `toInstant` calls.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:83:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/files/DocumentReader.kt:91:49 Unused return value of 'runCatching'.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/ChatboxImporter.kt:697:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/data/sync/importer/DeepSeekImporter.kt:169:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/ai/WorkspaceSelectSheet.kt:174:5 'fun ListItem(headlineContent: ComposableFunction0<Unit>, modifier: Modifier = ..., overlineContent: ComposableFunction0<Unit>? = ..., supportingContent: ComposableFunction0<Unit>? = ..., leadingContent: ComposableFunction0<Unit>? = ..., trailingContent: ComposableFunction0<Unit>? = ..., colors: ListItemColors = ..., tonalElevation: Dp = ..., shadowElevation: Dp = ...): Unit' is deprecated. Use the overload where `headlineContent` is now a trailing `content` lambda.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/HighlightCodeBlock.kt:409:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/components/richtext/Markdown.kt:414:81 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:122:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:128:77 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:152:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/debug/DebugVM.kt:185:37 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
+w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rerere/rikkahub/ui/pages/extensions/workspace/WorkspaceDetailPage.kt:333:41 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+
+> Task :app:processGithubDebugJavaRes
+> Task :app:compileGithubDebugJavaWithJavac
+> Task :app:bundleGithubDebugClassesToCompileJar
+> Task :app:kspGithubDebugUnitTestKotlin SKIPPED
+> Task :app:bundleGithubDebugClassesToRuntimeJar
+> Task :app:compileGithubDebugUnitTestKotlin
+> Task :app:compileGithubDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processGithubDebugUnitTestJavaRes
+> Task :app:testGithubDebugUnitTest
+
+[Incubating] Problems report is available at: file:///home/runner/work/ai-stack/ai-stack/rikkahub/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 34s
+256 actionable tasks: 93 executed, 158 from cache, 5 up-to-date
+Configuration cache entry stored.
 ```
 
 ## warnings
@@ -457,7 +802,6 @@ the release APK has no lib/arm64-v8a/libchroot_drop.so (the chroot drop helper w
 ```
 Every 'w:' line of the build logs (assemble, tests), one per line; a line present in both logs (the same source compiled twice) is printed once.
 
-(tests.log missing: the step did not run)
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:200:52 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:204:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/workspace/src/main/java/me/rerere/workspace/sandbox/E2bEnvd.kt:314:95 Expression is unused.
@@ -492,18 +836,19 @@ w: file:///home/runner/work/ai-stack/ai-stack/rikkahub/app/src/main/java/me/rere
 ## schemas
 
 ```
-(no output: the step did not run)
+new schemas: 42.json
+schemas published to main
 ```
 
 ## publish
 
 ```
-(no output: the step did not run)
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/748
 ```
 
 ## dispatch
 
 ```
-dispatch tag aistack-build-747 deleted
+dispatch tag aistack-build-748 deleted
 ```
 
