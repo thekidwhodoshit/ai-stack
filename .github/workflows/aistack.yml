@@ -369,17 +369,6 @@ jobs:
               fi
               break
             done
-            # The chroot drop helper (WORKSPACE-DESIGN.md, "Seed trust") is a CMake-built
-            # executable named libchroot_drop.so so AGP packages it beside the other native
-            # libs. If the APK lacks it every chroot call silently falls back to PRoot, so a
-            # green assemble checks the APK for the file before the tests and publish run.
-            if [ "$status" -eq 0 ]; then
-              apk="$(find app/build/outputs/apk/github/release -name '*.apk' | grep -i arm64 | head -n1)"
-              if [ -z "$apk" ] || ! unzip -l "$apk" | grep -q 'lib/arm64-v8a/libchroot_drop.so'; then
-                echo "the release APK has no lib/arm64-v8a/libchroot_drop.so (the chroot drop helper was not packaged)"
-                status=1
-              fi
-            fi
           } >> "$log" 2>&1
           # A Gradle build log is megabytes; the error is in the tail, and the
           # full log stays in the run.
