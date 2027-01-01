@@ -2144,10 +2144,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">يتم جلب EmbeddingGemma 2 270m (208 م.ب) مرة واحدة من Hugging Face (litert-community، Apache-2.0) ويعمل محليًا على NPU.</string>
   <string name="workspace_detail_retrieval_local_downloading">جارٍ التنزيل… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">فشل التنزيل: %1$s</string>
-  <string name="workspace_detail_chroot">تشغيل Chroot (تجريبي)</string>
-  <string name="workspace_detail_chroot_desc">شغّل الصدفة والطرفية داخل سجن chroot بدل PRoot. يتطلب root وRootfs.</string>
-  <string name="workspace_detail_chroot_fallback">العودة إلى PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">العودة إلى PRoot إذا تعذّر بدء chroot.</string>
   <string name="setting_page_preferences_network_force_http1">فرض HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">جرّب تفعيل هذا إذا فشلت المحادثات الطويلة مع رسالة \"stream was reset\" خلف بعض البروكسيات. يُطبَّق بعد إعادة تشغيل التطبيق.</string>
   <string name="safe_mode_report_hint">يمكنك نسخ تفاصيل الخطأ أدناه والإبلاغ عنها إلى المطوّر.</string>

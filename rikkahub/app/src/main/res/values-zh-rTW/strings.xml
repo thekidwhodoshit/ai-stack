@@ -2144,10 +2144,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）會從 Hugging Face（litert-community，Apache-2.0）下載一次，並在本機 NPU 上執行。</string>
   <string name="workspace_detail_retrieval_local_downloading">下載中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">下載失敗：%1$s</string>
-  <string name="workspace_detail_chroot">Chroot 執行（實驗性）</string>
-  <string name="workspace_detail_chroot_desc">改在 chroot 沙箱中執行 shell 與終端機，不再走 PRoot。需要 root 與 Rootfs。</string>
-  <string name="workspace_detail_chroot_fallback">回落到 PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">chroot 無法啟動時改用 PRoot。</string>
   <string name="setting_page_preferences_network_force_http1">強制使用 HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">若在部分代理環境下，長時間對話因 \"stream was reset\" 而失敗，請嘗試啟用此選項。重新啟動應用程式後生效。</string>
   <string name="safe_mode_report_hint">您可以複製下方的錯誤詳細資訊，並回報給開發人員。</string>

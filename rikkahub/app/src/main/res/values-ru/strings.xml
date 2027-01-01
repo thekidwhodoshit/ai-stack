@@ -2146,10 +2146,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 МБ) один раз загружается с Hugging Face (litert-community, Apache-2.0) и работает локально на NPU.</string>
   <string name="workspace_detail_retrieval_local_downloading">Загрузка… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Ошибка загрузки: %1$s</string>
-  <string name="workspace_detail_chroot">Chroot-запуск (экспериментально)</string>
-  <string name="workspace_detail_chroot_desc">Запускать оболочку и терминал в chroot-тюрьме вместо PRoot. Нужны root и Rootfs.</string>
-  <string name="workspace_detail_chroot_fallback">Откат к PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">Переходить на PRoot, если chroot не запускается.</string>
   <string name="setting_page_preferences_network_force_http1">Принудительно использовать HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">Попробуйте включить эту опцию, если длинные диалоги завершаются ошибкой \"stream was reset\" при использовании некоторых прокси. Вступает в силу после перезапуска приложения.</string>
   <string name="safe_mode_report_hint">Вы можете скопировать детали ошибки ниже и сообщить о них разработчику.</string>

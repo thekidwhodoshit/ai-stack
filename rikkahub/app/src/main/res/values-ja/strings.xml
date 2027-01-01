@@ -2146,10 +2146,6 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m（208 MB）を Hugging Face（litert-community、Apache-2.0）から一度取得し、NPU 上でローカルに実行します。</string>
   <string name="workspace_detail_retrieval_local_downloading">ダウンロード中… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">ダウンロードに失敗しました: %1$s</string>
-  <string name="workspace_detail_chroot">Chroot 実行（実験的）</string>
-  <string name="workspace_detail_chroot_desc">シェルとターミナルを PRoot ではなく chroot ジェイルで実行します。root と Rootfs が必要です。</string>
-  <string name="workspace_detail_chroot_fallback">PRoot にフォールバック</string>
-  <string name="workspace_detail_chroot_fallback_desc">chroot を起動できない場合は PRoot にフォールバックします。</string>
   <string name="setting_page_preferences_network_force_http1">HTTP/1.1 を強制</string>
   <string name="setting_page_preferences_network_force_http1_desc">一部のプロキシ環境で、長時間の会話が \"stream was reset\" で失敗する場合は、この設定を有効にしてみてください。アプリを再起動すると反映されます。</string>
   <string name="safe_mode_report_hint">以下のエラー詳細をコピーして、開発者に報告できます。</string>

@@ -2144,10 +2144,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) wird einmal von Hugging Face (litert-community, Apache-2.0) geladen und läuft lokal auf der NPU.</string>
   <string name="workspace_detail_retrieval_local_downloading">Wird heruntergeladen… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">Download fehlgeschlagen: %1$s</string>
-  <string name="workspace_detail_chroot">Chroot-Runner (experimentell)</string>
-  <string name="workspace_detail_chroot_desc">Shell und Terminal in einem Chroot-Gefängnis statt PRoot ausführen. Benötigt Root und Rootfs.</string>
-  <string name="workspace_detail_chroot_fallback">Auf PRoot zurückfallen</string>
-  <string name="workspace_detail_chroot_fallback_desc">Bei Chroot-Fehlern auf PRoot zurückfallen.</string>
   <string name="setting_page_preferences_network_force_http1">HTTP/1.1 erzwingen</string>
   <string name="setting_page_preferences_network_force_http1_desc">Versuche, dies zu aktivieren, wenn lange Unterhaltungen hinter einigen Proxys mit \"stream was reset\" fehlschlagen. Wird nach einem Neustart der App wirksam.</string>
   <string name="safe_mode_report_hint">Du kannst die Fehlerdetails unten kopieren und sie dem Entwickler melden.</string>

@@ -2144,10 +2144,6 @@
   <string name="workspace_detail_retrieval_local_confirm_text">EmbeddingGemma 2 270m (208 MB) จะถูกดึงครั้งเดียวจาก Hugging Face (litert-community, Apache-2.0) และทำงานในเครื่องบน NPU</string>
   <string name="workspace_detail_retrieval_local_downloading">กำลังดาวน์โหลด… %1$d%%</string>
   <string name="workspace_detail_retrieval_local_failed">ดาวน์โหลดล้มเหลว: %1$s</string>
-  <string name="workspace_detail_chroot">การรันแบบ Chroot (ทดลอง)</string>
-  <string name="workspace_detail_chroot_desc">รันเชลล์และเทอร์มินัลในคุก chroot แทน PRoot ต้องมี root และ Rootfs</string>
-  <string name="workspace_detail_chroot_fallback">ถอยกลับไปใช้ PRoot</string>
-  <string name="workspace_detail_chroot_fallback_desc">ใช้ PRoot แทนเมื่อ chroot เริ่มไม่ได้</string>
   <string name="setting_page_preferences_network_force_http1">บังคับใช้ HTTP/1.1</string>
   <string name="setting_page_preferences_network_force_http1_desc">ลองเปิดใช้งานตัวเลือกนี้หากบทสนทนายาวๆ ล้มเหลวด้วยข้อความ \"stream was reset\" เมื่อใช้งานผ่านพร็อกซี่บางประเภท มีผลหลังจากรีสตาร์ทแอป</string>
   <string name="safe_mode_report_hint">คุณสามารถคัดลอกรายละเอียดข้อผิดพลาดด้านล่างและส่งรายงานให้นักพัฒนาได้</string>
