@@ -852,16 +852,21 @@ only.
    existing noise baseline, inject one line — "no confident workspace match for X; fall
    back to `workspace_shell` rg" — instead of weak snippets. Rides
    `WorkspaceRetrieval`'s baseline; stops the model synthesizing from junk.
-   *(IN FLIGHT 2027-01-02, branch `crag-confidence-gate`: the gate is the semantic lane's
-   own verdict — `SemanticResult.noiseGateFired` is set only where the adaptive floor
-   filtered everything (`below_threshold`), so other empty returns stay "could not run".
-   When the verdict fired and the keyword lane's strongest fresh file sits under
+   *(BUILT AND PUBLISHED 2027-01-02: the 752 build (`aistack/752`, run 53224845518, commit
+   `f994f15`) is GREEN — assemble 8m 8s, tests 1m 45s with `:app:testGithubDebugUnitTest`
+   compiled fresh. The gate: `SemanticResult.noiseGateFired` is set only where the adaptive
+   floor filtered everything (`below_threshold`), so other empty returns stay "could not
+   run". When that verdict fired and the keyword lane's strongest fresh file sits under
    `KEYWORD_CONFIDENT_SCORE` = 2.0 on the same 0.5-3.0 IDF scale the ranking uses
-   (`keywordFileScore`, extracted and unit-tested), retrieve() returns the one line
+   (`keywordFileScore`, extracted unchanged and unit-tested in
+   `WorkspaceRetrievalConfidenceTest`), retrieve() returns the one line
    "[workspace retrieval: no confident match for X; fall back to workspace_shell rg]"
    counted against the turn budget, no pointers injected. Keyword-only workspaces (no
-   embedding model) keep the old behaviour: no baseline, no gate. Source-verified only —
-   the compile check is the next dispatched build after the branch lands.)*
+   embedding model) keep the old behaviour: no baseline, no gate. 751 was green at
+   assemble but red in tests: the first test expected 3.0 for a bare rare-term hit on a
+   `val envdHolder = envd` line, and DECLARATION_LINE counts `val` as a declaration (+0.5
+   -> 3.5); the expectation was fixed in `f994f15`, the function was right. Device
+   behaviour not yet verified.)*
 2. **Dynamic tool shortlist per turn** (medium): embed tool descriptions with the same
    embeddinggemma model, inject the top 5–8 matching schemas (+ always-on basics) instead
    of the full enabled set — fixes wrong-tool-choice + schema bloat once MCP servers pile

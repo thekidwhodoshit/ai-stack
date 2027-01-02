@@ -127,6 +127,9 @@ this file closed, and is false as a description of the current tree — the 29 a
 open list, and they are inputs to item 5's tracker in `V2-BACKLOG.md`, not new work
 categories.
 
+The 752 build (`aistack/752`, run 53224845518, commit `f994f15`, the CRAG confidence
+gate) publishes the same 29 lines, unchanged — the gate adds none and closes none.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
