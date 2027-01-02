@@ -41,6 +41,16 @@ import java.util.concurrent.ConcurrentHashMap
  * files (first line of each, then second, ...). Chunks dedupe as line ranges; keyword lines
  * still pass through an earlier semantic range. No provider-limit handling: any embedding
  * failure logs and that pre-step is keyword-only.
+ *
+ * Confidence gate (CRAG-style, V2-BACKLOG item 12 #1): the semantic lane's adaptive floor is the
+ * noise baseline. When that baseline rejected every chunk — the lane ran and
+ * bg + NOISE_GAP kept even the best score below itself — the only story retrieval can tell is
+ * the keyword lane's; when that story is weak too (its strongest fresh file does not clear
+ * KEYWORD_CONFIDENT_SCORE on the same 0.5-3.0 weight scale the ranking uses), the block is one
+ * line — no confident match, fall back to `workspace_shell rg` — instead of weak snippets or
+ * silence, so the model searches instead of guessing. Workspaces without an embedding model keep
+ * the previous behaviour: the baseline is a semantic-lane artifact, so there is nothing to gate
+ * against.
  */
 internal object WorkspaceRetrieval {
     private const val TAG = "WorkspaceRetrieval"
@@ -73,6 +83,11 @@ internal object WorkspaceRetrieval {
     // keep both lanes in the 6-file block, and at most 3 semantic-only files.
     private const val RRF_K = 12
     private const val KEYWORD_POOL = 25
+    // CRAG confidence gate: the keyword lane's bar on the same 0.5-3.0 IDF-weight scale the file
+    // ranking uses. A rare-term hit (df <= 3 -> 3.0) clears it alone; a moderate term (1.8) needs
+    // a path/filename or declaration/config-key hit beside it; common-term-only matches
+    // (0.5-1.0) do not.
+    private const val KEYWORD_CONFIDENT_SCORE = 2.0
     private const val MAX_SEMANTIC_ONLY = 3
     private const val QUERY_USER_CHARS = 250
     private const val QUERY_TARGET_CHARS = 100
@@ -150,7 +165,12 @@ internal object WorkspaceRetrieval {
     /** One rendered block line and its provenance, for the seen-lines/ranges bookkeeping. */
     private class BlockLine(val text: String, val kw: Match?, val sem: SemanticHit?)
 
-    private class SemanticResult(val hits: List<SemanticHit>, val stats: String)
+    private class SemanticResult(
+        val hits: List<SemanticHit>,
+        val stats: String,
+        /** The noise baseline rejected every chunk of this query (bg + NOISE_GAP above the best). */
+        val noiseGateFired: Boolean = false,
+    )
 
     private class QueryEmbedding(val vector: FloatArray?, val cacheHit: Boolean, val waited: Boolean)
 
@@ -283,37 +303,15 @@ internal object WorkspaceRetrieval {
             // line, then path), up to MAX_LINES_PER_FILE unseen lines each; the top
             // KEYWORD_POOL files keep their rank for the fusion below.
             val kwPicked = LinkedHashMap<String, List<Match>>()
+            // Strongest fresh-file score on the keyword lane — the confidence gate's keyword half.
+            var kwBestScore = 0.0
             if (matches.isNotEmpty() && terms.isNotEmpty()) {
                 val byFile = LinkedHashMap<String, MutableList<Match>>()
                 for (match in matches) byFile.getOrPut(match.path) { ArrayList() }.add(match)
                 // IDF-weighted file score: rare terms weigh more (df from the #DF header), a
                 // path/filename hit adds 1.0, a declaration or config-key line adds 0.5.
-                val termWeight = terms.associateWith { term ->
-                    when (termDf[term]) {
-                        null -> 1.0
-                        in 0..3 -> 3.0
-                        in 4..10 -> 1.8
-                        in 11..20 -> 1.0
-                        else -> 0.5
-                    }
-                }
                 val fileScore = { path: String, lines: List<Match> ->
-                    val lower = lines.map { it.text.lowercase() }
-                    var score = 0.0
-                    val hitTerms = ArrayList<String>()
-                    for (term in terms) {
-                        if (lower.any { it.contains(term) }) {
-                            score += termWeight[term] ?: 1.0
-                            hitTerms.add(term)
-                        }
-                    }
-                    if (hitTerms.any { path.lowercase().contains(it) }) score += 1.0
-                    val declared = lower.any { text ->
-                        (DECLARATION_LINE.containsMatchIn(text) || CONFIG_KEY_LINE.containsMatchIn(text)) &&
-                            hitTerms.any { text.contains(it) }
-                    }
-                    if (declared) score += 0.5
-                    score
+                    keywordFileScore(terms, termDf, path, lines.map { it.text })
                 }
                 val ranked = byFile.entries.sortedWith(
                     compareByDescending<Map.Entry<String, MutableList<Match>>> { entry -> fileScore(entry.key, entry.value) }
@@ -340,7 +338,10 @@ internal object WorkspaceRetrieval {
                         remaining.remove(best)
                     }
                     taken.sortBy { it.line }
-                    if (taken.isNotEmpty()) kwPicked[path] = taken
+                    if (taken.isNotEmpty()) {
+                        kwPicked[path] = taken
+                        kwBestScore = maxOf(kwBestScore, fileScore(path, lines))
+                    }
                 }
             }
             val kwRank = HashMap<String, Int>()
@@ -360,6 +361,21 @@ internal object WorkspaceRetrieval {
             }
             val semRank = HashMap<String, Int>()
             semByPath.keys.forEachIndexed { index, path -> semRank[path] = index + 1 }
+
+            // ---- confidence gate (CRAG-style, V2-BACKLOG item 12 #1): the semantic lane ran and
+            // its noise baseline rejected every chunk, so the only evidence left is keyword; when
+            // its strongest fresh file sits under KEYWORD_CONFIDENT_SCORE, the honest block is
+            // one fallback line — not weak matches, not silence.
+            if (cragFallsBack(semantic != null && semantic.noiseGateFired, kwBestScore)) {
+                val line = "[workspace retrieval: no confident match for \"$queryLabel\"; fall back to workspace_shell rg]"
+                if (line.length > cap) {
+                    Log.i(TAG, "crag: line exceeds cap=$cap, skipping ($workspaceId)")
+                    return@synchronized null
+                }
+                state.turnChars += line.length
+                Log.i(TAG, "crag: no confident match for \"$queryLabel\" kwBest=$kwBestScore$semStats ($workspaceId)")
+                return@synchronized line
+            }
 
             // ---- fusion: weighted RRF over the file sets (k = 12) replaces the slot/displacement
             // rules. Quotas: at least one semantic file when the lane returned anything, at least
@@ -663,7 +679,10 @@ internal object WorkspaceRetrieval {
                 state.lastSemanticKey = queryKey
                 state.lastSemanticEmpty = true
             }
-            return SemanticResult(emptyList(), "semantic:$stats")
+            // The noise baseline's verdict: this query has no confident semantic match. The
+            // confidence gate in retrieve() keys on this flag — other empty returns above are
+            // "the lane could not run", not "the lane says no".
+            return SemanticResult(emptyList(), "semantic:$stats", noiseGateFired = true)
         }
 
         // Top-K candidates: one chunk per file, allowing a second only when the pool is sparse.
@@ -842,6 +861,61 @@ internal object WorkspaceRetrieval {
         if (!TERM.matches(term)) return
         out.add(term)
     }
+
+    // ------------------------------------------------------- confidence gate (CRAG-style)
+
+    /**
+     * IDF weight of a query term on the 0.5-3.0 scale the keyword ranking uses; df comes from the
+     * search script's `#DF term n` header, and a term the script never counted rides at 1.0.
+     * Rare terms (df <= 3) weigh 3.0 because they name a thing; common ones (df > 20) weigh 0.5
+     * because they match everywhere.
+     */
+    private fun keywordWeight(df: Int?): Double = when (df) {
+        null -> 1.0
+        in 0..3 -> 3.0
+        in 4..10 -> 1.8
+        in 11..20 -> 1.0
+        else -> 0.5
+    }
+
+    /**
+     * The keyword lane's file score — the same number the pool ranking uses, lifted to an
+     * [internal] function so the confidence gate's keyword half is unit-testable. Rare-term hits
+     * clear [KEYWORD_CONFIDENT_SCORE] alone; moderate terms need a path/filename or a
+     * declaration/config-key line beside them.
+     */
+    internal fun keywordFileScore(
+        terms: List<String>,
+        termDf: Map<String, Int>,
+        path: String,
+        lineTexts: List<String>,
+    ): Double {
+        val lower = lineTexts.map { it.lowercase() }
+        var score = 0.0
+        val hitTerms = ArrayList<String>()
+        for (term in terms) {
+            if (lower.any { it.contains(term) }) {
+                score += keywordWeight(termDf[term])
+                hitTerms.add(term)
+            }
+        }
+        if (hitTerms.any { path.lowercase().contains(it) }) score += 1.0
+        val declared = lower.any { text ->
+            (DECLARATION_LINE.containsMatchIn(text) || CONFIG_KEY_LINE.containsMatchIn(text)) &&
+                hitTerms.any { text.contains(it) }
+        }
+        if (declared) score += 0.5
+        return score
+    }
+
+    /**
+     * The gate: the semantic lane ran and its noise baseline rejected every chunk — a verdict on
+     * the query, not a lane failure — and the keyword lane's best fresh file does not clear
+     * [KEYWORD_CONFIDENT_SCORE] either. True means retrieve() says "no confident match, fall back
+     * to workspace_shell rg" instead of weak snippets or silence.
+     */
+    internal fun cragFallsBack(noiseGateFired: Boolean, bestKeywordScore: Double): Boolean =
+        noiseGateFired && bestKeywordScore < KEYWORD_CONFIDENT_SCORE
 
     /**
      * POSIX sh: prefer ripgrep (per-term file count for the DF weights, printed as `#DF term n`
