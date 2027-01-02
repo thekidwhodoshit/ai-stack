@@ -39,8 +39,6 @@ import me.rerere.rikkahub.data.model.SubAgentProfile
 import me.rerere.rikkahub.data.repository.ConversationRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.BackgroundShellManager
-import me.rerere.rikkahub.service.SubAgentOutcome
-import me.rerere.rikkahub.service.SubAgentRunManager
 import me.rerere.workspace.WorkspaceShellStatus
 import me.rerere.ai.util.CompatCapture
 import me.rerere.ai.util.HttpException
@@ -348,7 +346,7 @@ internal fun createSubAgentDispatchTool(
 
             // In restricted mode the model argument is ignored outright - the worker comes
             // from the named sub-agent's definition, never from the model.
-            val worker = resolveWorkerModel(
+            var worker = resolveWorkerModel(
                 settings,
                 model,
                 profile.modelId,
@@ -359,180 +357,135 @@ internal fun createSubAgentDispatchTool(
                 "dispatch: sub-agent=${profile.name} restricted=$restricted shape=$shape model=${worker.displayName} reasoning=${profile.reasoning} steps=${profile.maxSteps} webSearch=${profile.enableWebSearch} workspaces=${profile.workspaceIds.size} tools=${servedTools.map { it.name }}",
             )
 
-            // Slice 1 (AGENT-TALK 3.1): dispatch stops blocking. The child's whole agent loop -
-            // the same request, retry and failover wrapper the synchronous dispatch ran - runs
-            // detached under the SubAgentRunManager; this call returns the started line and the
-            // finish report reaches this conversation as a Notice (running turn: at the next
-            // step; idle: the inbox opens a new turn, decision 3).
-            val runManager = SubAgentSupport.subAgentRunManager
-            val transcriptName = "subagent-${Uuid.random()}.md"
-            val conversation = conversationId
-                ?: dispatchFail("sub-agent runs need a conversation; dispatch is unavailable here")
-            val handle = runManager.start(
-                conversationId = conversation,
-                profileName = profile.name,
-                workerLabel = worker.displayName,
-                transcriptPath = "/tool_outputs/$transcriptName",
-            ) {
-                runChild(settings, profile, brief, shape, servedTools, worker, transcriptName)
-            }
-            Log.i(
-                TAG,
-                "dispatch async: task=${handle.id} name=${handle.name} shape=$shape model=${worker.displayName} steps=${profile.maxSteps} tools=${servedTools.map { it.name }}",
+            var provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
+            val systemPrompt = profile.systemPrompt?.takeIf { it.isNotBlank() }
+                ?: childSystemPrompt(shape)
+            var messages = listOf(
+                UIMessage.system(systemPrompt),
+                UIMessage.user(brief),
             )
-            return listOf(
+            var final: UIMessage? = null
+            var reason: AgentFinishReason? = null
+            // Streamed: chunks keep the connection alive, so gateways cannot time out
+            // an idle non-streaming call (the 504 class). CHILD_RETRY absorbs the
+            // transient rest.
+            var keyFailovers = 0
+            while (true) {
+                final = null
+                reason = null
+                var partial: UIMessage? = null
+                try {
+                    runAgent(
+                        AgentRequest(
+                            provider = provider,
+                            providerSetting = worker.providerSetting,
+                            messages = messages,
+                            tools = servedTools,
+                            stream = true,
+                            maxSteps = profile.maxSteps.coerceIn(1, 256),
+                            retry = CHILD_RETRY,
+                        ),
+                        object : AgentHooks {
+                            // Parameter named to match AgentHooks.prepareStep - a mismatch compiles
+                            // but breaks any future named-argument call of the hook.
+                            override suspend fun prepareStep(messages: List<UIMessage>): StepRequest =
+                                StepRequest(
+                                    messages = messages,
+                                    params = TextGenerationParams(
+                                        model = worker.model,
+                                        temperature = profile.temperature,
+                                        topP = profile.topP,
+                                        maxTokens = profile.maxTokens,
+                                        customHeaders = worker.model.customHeaders,
+                                        customBody = worker.model.customBodies,
+                                        reasoningLevel = profile.reasoning,
+                                    ),
+                                )
+                        },
+                    ).collect { event ->
+                        when (event) {
+                            is AgentEvent.MessageUpdated -> partial = event.message
+                            // 子代理内部的网络重试：父代理看不到，等下一次 MessageUpdated 带着
+                            // 续写的内容更新 partial
+                            is AgentEvent.Retrying -> Unit
+                            AgentEvent.ReviewingApprovals -> Unit
+                            is AgentEvent.Finished -> {
+                                final = event.message
+                                reason = event.reason
+                            }
+                        }
+                    }
+                    break
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // 和聊天路径同一套规则：429 / 5xx 先换下一个 key 重跑，刚失败的 key 隔离
+                    // 一个窗口（Preferences 里选，默认 1 小时）；key 轮转用完了再换定义里的
+                    // fallback 模型（同一模型在另一个 provider 上也算）
+                    val decision = classifyFailover(
+                        e,
+                        quarantineWindowMillis = settings.keyQuarantineMinutes * 60_000L,
+                    )
+                    if (decision.step != FailoverStep.NEXT_KEY) throw e
+                    if (decision.quarantineMillis > 0L) {
+                        val until = System.currentTimeMillis() + decision.quarantineMillis
+                        KeyRoulette.lru(SubAgentSupport.appContext).quarantine(worker.providerSetting.id.toString(), until)
+                        SubAgentSupport.accountManager.quarantineLastAccount(worker.providerSetting.id, until)
+                    }
+                    // 失败前已经输出的部分带上：换 key / fallback 模型后接着写（同聊天路径）
+                    partial?.continuableReply()?.let { reply ->
+                        messages = if (messages.lastOrNull()?.role == MessageRole.ASSISTANT) {
+                            messages.dropLast(1) + reply
+                        } else {
+                            messages + reply
+                        }
+                    }
+                    if (keyFailovers < MAX_KEY_FAILOVERS) {
+                        keyFailovers++
+                        Log.w(TAG, "dispatch: worker key swapped, retrying (attempt $keyFailovers)")
+                    } else {
+                        val fallback = resolveFallbackWorker(settings, profile, worker) ?: throw e
+                        worker = fallback
+                        provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
+                        keyFailovers = 0
+                        Log.w(TAG, "dispatch: worker keys exhausted, switching to fallback ${worker.displayName}")
+                    }
+                }
+            }
+
+            val finished = final
+            val reportText = finished?.parts
+                ?.filterIsInstance<UIMessagePart.Text>()
+                ?.joinToString("\n") { it.text }
+                ?.takeIf { it.isNotBlank() }
+                ?: "(sub-agent produced no text)"
+            val steps = finished?.stepCount ?: 0
+            val transcriptPath = parkTranscript(
+                context = SubAgentSupport.appContext,
+                brief = brief,
+                shape = shape,
+                worker = worker.displayName,
+                tools = servedTools.map { it.name },
+                reason = reason?.toString() ?: "unknown",
+                messages = when {
+                    finished == null -> messages
+                    messages.lastOrNull()?.role == MessageRole.ASSISTANT -> messages.dropLast(1) + finished
+                    else -> messages + finished
+                },
+            )
+            Log.i(TAG, "dispatch done: reason=$reason steps=$steps report=${reportText.length} chars")
+
+            listOf(
                 UIMessagePart.Text(
                     buildString {
-                        appendLine("[sub-agent ${handle.name} started, task=${handle.shortId}, worker=${worker.displayName}]")
-                        appendLine("[transcript: /tool_outputs/$transcriptName]")
+                        appendLine("[sub-agent finished: $reason, steps=$steps, worker=${worker.displayName}]")
+                        appendLine("[full transcript: $transcriptPath]")
+                        appendLine()
+                        append(reportText)
                     }
                 )
             )
         },
-    )
-}
-
-/**
- * The child's whole agent loop - the synchronous dispatch's request + retry + key-failover +
- * fallback sequence - now running detached in the SubAgentRunManager's scope. Returns the
- * outcome shaped for the finish notice; throws only what the manager turns into a "failed"
- * notice (the old synchronous call surfaced such failures to the parent's loop instead).
- */
-private suspend fun runChild(
-    settings: Settings,
-    profile: SubAgentProfile,
-    brief: String,
-    shape: String,
-    servedTools: List<Tool>,
-    initialWorker: WorkerModel,
-    transcriptName: String,
-): SubAgentOutcome {
-    var worker = initialWorker
-    var provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
-    val systemPrompt = profile.systemPrompt?.takeIf { it.isNotBlank() }
-        ?: childSystemPrompt(shape)
-    var messages = listOf(
-        UIMessage.system(systemPrompt),
-        UIMessage.user(brief),
-    )
-    var final: UIMessage? = null
-    var reason: AgentFinishReason? = null
-    // Streamed: chunks keep the connection alive, so gateways cannot time out
-    // an idle non-streaming call (the 504 class). CHILD_RETRY absorbs the
-    // transient rest.
-    var keyFailovers = 0
-    while (true) {
-        final = null
-        reason = null
-        var partial: UIMessage? = null
-        try {
-            runAgent(
-                AgentRequest(
-                    provider = provider,
-                    providerSetting = worker.providerSetting,
-                    messages = messages,
-                    tools = servedTools,
-                    stream = true,
-                    maxSteps = profile.maxSteps.coerceIn(1, 256),
-                    retry = CHILD_RETRY,
-                ),
-                object : AgentHooks {
-                    // Parameter named to match AgentHooks.prepareStep - a mismatch compiles
-                    // but breaks any future named-argument call of the hook.
-                    override suspend fun prepareStep(messages: List<UIMessage>): StepRequest =
-                        StepRequest(
-                            messages = messages,
-                            params = TextGenerationParams(
-                                model = worker.model,
-                                temperature = profile.temperature,
-                                topP = profile.topP,
-                                maxTokens = profile.maxTokens,
-                                customHeaders = worker.model.customHeaders,
-                                customBody = worker.model.customBodies,
-                                reasoningLevel = profile.reasoning,
-                            ),
-                        ),
-                },
-            ).collect { event ->
-                when (event) {
-                    is AgentEvent.MessageUpdated -> partial = event.message
-                    // 子代理内部的网络重试：父代理看不到，等下一次 MessageUpdated 带着
-                    // 续写的内容更新 partial
-                    is AgentEvent.Retrying -> Unit
-                    AgentEvent.ReviewingApprovals -> Unit
-                    is AgentEvent.Finished -> {
-                        final = event.message
-                        reason = event.reason
-                    }
-                }
-            }
-            break
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            // 和聊天路径同一套规则：429 / 5xx 先换下一个 key 重跑，刚失败的 key 隔离
-            // 一个窗口（Preferences 里选，默认 1 小时）；key 轮转用完了再换定义里的
-            // fallback 模型（同一模型在另一个 provider 上也算）
-            val decision = classifyFailover(
-                e,
-                quarantineWindowMillis = settings.keyQuarantineMinutes * 60_000L,
-            )
-            if (decision.step != FailoverStep.NEXT_KEY) throw e
-            if (decision.quarantineMillis > 0L) {
-                val until = System.currentTimeMillis() + decision.quarantineMillis
-                KeyRoulette.lru(SubAgentSupport.appContext).quarantine(worker.providerSetting.id.toString(), until)
-                SubAgentSupport.accountManager.quarantineLastAccount(worker.providerSetting.id, until)
-            }
-            // 失败前已经输出的部分带上：换 key / fallback 模型后接着写（同聊天路径）
-            partial?.continuableReply()?.let { reply ->
-                messages = if (messages.lastOrNull()?.role == MessageRole.ASSISTANT) {
-                    messages.dropLast(1) + reply
-                } else {
-                    messages + reply
-                }
-            }
-            if (keyFailovers < MAX_KEY_FAILOVERS) {
-                keyFailovers++
-                Log.w(TAG, "dispatch: worker key swapped, retrying (attempt $keyFailovers)")
-            } else {
-                val fallback = resolveFallbackWorker(settings, profile, worker) ?: throw e
-                worker = fallback
-                provider = SubAgentSupport.providerManager.getProviderByType(worker.providerSetting)
-                keyFailovers = 0
-                Log.w(TAG, "dispatch: worker keys exhausted, switching to fallback ${worker.displayName}")
-            }
-        }
-    }
-
-    val finished = final
-    val reportText = finished?.parts
-        ?.filterIsInstance<UIMessagePart.Text>()
-        ?.joinToString("\n") { it.text }
-        ?.takeIf { it.isNotBlank() }
-        ?: "(sub-agent produced no text)"
-    val steps = finished?.stepCount ?: 0
-    val transcriptPath = parkTranscript(
-        context = SubAgentSupport.appContext,
-        brief = brief,
-        shape = shape,
-        worker = worker.displayName,
-        tools = servedTools.map { it.name },
-        reason = reason?.toString() ?: "unknown",
-        messages = when {
-            finished == null -> messages
-            messages.lastOrNull()?.role == MessageRole.ASSISTANT -> messages.dropLast(1) + finished
-            else -> messages + finished
-        },
-        fileName = transcriptName,
-    )
-    Log.i(TAG, "dispatch done: reason=$reason steps=$steps report=${reportText.length} chars")
-
-    return SubAgentOutcome(
-        reason = reason?.toString() ?: "unknown",
-        steps = steps,
-        workerName = worker.displayName,
-        reportText = reportText,
-        transcriptPath = transcriptPath,
     )
 }
 
@@ -721,10 +674,9 @@ private fun parkTranscript(
     tools: List<String>,
     reason: String,
     messages: List<UIMessage>,
-    fileName: String,
 ): String {
     val dir = File(context.filesDir, FileFolders.TOOL_OUTPUTS).apply { mkdirs() }
-    val file = File(dir, fileName)
+    val file = File(dir, "subagent-${Uuid.random()}.md")
     val body = buildString {
         appendLine("# sub-agent transcript")
         appendLine()
@@ -805,7 +757,6 @@ private fun truncateOutput(output: List<UIMessagePart>): List<UIMessagePart> {
 private fun dispatchFail(message: String): Nothing = throw IllegalStateException(message)
 
 private object SubAgentSupport : KoinComponent {
-    val subAgentRunManager: SubAgentRunManager by lazy { get() }
     val providerManager: ProviderManager by lazy { get() }
     val mcpManager: McpManager by lazy { get() }
     val appContext: Context by lazy { get() }

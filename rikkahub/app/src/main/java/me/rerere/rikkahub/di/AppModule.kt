@@ -1,7 +1,6 @@
 package me.rerere.rikkahub.di
 
 import android.content.Context
-import kotlin.uuid.Uuid
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
 import com.google.firebase.crashlytics.crashlytics
@@ -19,11 +18,8 @@ import me.rerere.rikkahub.phoneuse.PhoneUseManager
 import me.rerere.rikkahub.service.BackgroundShellManager
 import me.rerere.rikkahub.service.ChatFloatingTracker
 import me.rerere.rikkahub.service.ChatNotificationManager
-import me.rerere.rikkahub.service.ChatGenerationForegroundService
 import me.rerere.rikkahub.service.ChatService
 import me.rerere.rikkahub.service.MediaCreationService
-import me.rerere.rikkahub.service.SubAgentForeground
-import me.rerere.rikkahub.service.SubAgentRunManager
 import me.rerere.rikkahub.ui.floating.ChatFloatingWindows
 import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceTerminalSessionManager
 import me.rerere.rikkahub.utils.EmojiData
@@ -142,23 +138,6 @@ val appModule = module {
     }
 
     single {
-        SubAgentRunManager(
-            appScope = get(),
-            // A detached sub run IS a generation: hold the generation foreground service with
-            // its own generation id so the process survives while the child works.
-            foreground = object : SubAgentForeground {
-                override fun acquire(taskId: String, conversationId: Uuid) {
-                    ChatGenerationForegroundService.acquire(get(), Uuid.parse(taskId), conversationId)
-                }
-
-                override fun release(taskId: String) {
-                    ChatGenerationForegroundService.release(get(), Uuid.parse(taskId))
-                }
-            },
-        )
-    }
-
-    single {
         ChatRequestFactory(
             context = get(),
             providerManager = get(),
@@ -187,7 +166,6 @@ val appModule = module {
             filesManager = get(),
             folderRepository = get(),
             backgroundShellManager = get(),
-            subAgentRunManager = get(),
             draftStore = get(),
             providerAccountManager = get(),
         )

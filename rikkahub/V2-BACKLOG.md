@@ -824,20 +824,7 @@ decisions (2026-12-27 — async dispatch default, idle conversation opens a turn
 message, no user ↔ sub talk yet, cross-session open by default across chats and
 assistants, subs finish on their own, simple → complex, sub-assistants first) and §5 the
 seven slices. The operator approved the plan 2026-12-27; building starts when the operator
-says go, slice 1 first.
-*(IN FLIGHT 2027-01-02, slice 1 — async dispatch + report as a notice: the dispatch tool's
-child loop moved verbatim into runChild (SubAgentTools.kt) and runs detached in
-SubAgentRunManager (service/, modelled on BackgroundShellManager: app-scope job, foreground
-hold via ChatGenerationForegroundService, per-conversation registry, `-2` on name
-collisions, in-memory records — the transcript file is the persisted record).
-dispatch_subagent returns
-`[sub-agent <name> started, task=<id>, worker=<model>] [transcript: …]`; the finish report
-posts through ChatService.postNotice as key `subagent:<taskId>`, title
-`sub-agent <name> finished (<reason>)` — the exact body the synchronous tool result used to
-carry. Failure = a "failed" notice, never a crash; STOPPED on conversation deletion posts
-nothing. The dispatcher still returns its started line synchronously, so the parent is free
-immediately; wait_subagent arrives in slice 5. Source-verified only; the check is the next
-dispatched build.)*
+says go, slice 1 first. Not built.
 
 ## 12. Agent reliability / retrieval upgrades (operator's 7-layer list, 2026-12-31) — QUEUED
 

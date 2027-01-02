@@ -146,7 +146,6 @@ class ChatService(
     private val filesManager: FilesManager,
     private val folderRepository: FolderRepository,
     private val backgroundShellManager: BackgroundShellManager,
-    private val subAgentRunManager: SubAgentRunManager,
     private val draftStore: ChatDraftStore,
     private val providerAccountManager: ProviderAccountManager,
 ) {
@@ -267,12 +266,6 @@ class ChatService(
                     is BackgroundShellNoticeEvent.Withdrawn ->
                         sessionManager.get(event.conversationId)?.inbox?.withdraw(event.key)
                 }
-            }
-        }
-        // 子代理跑完后的报告: 同后台命令一样进运行时通知管道 (AGENT-TALK 3.1/3.3, 决策 6)
-        appScope.launch {
-            subAgentRunManager.finishEvents.collect { event ->
-                postNotice(event.conversationId, event.key, UIMessagePart.Notice(title = event.title, text = event.text))
             }
         }
     }
@@ -1594,8 +1587,6 @@ class ChatService(
         _conversationDeletedFlow.emit(conversationId)
         // 后台命令随会话一起终止, 撤销删除也不会恢复; 终止要等宽限期, 不阻塞删除
         appScope.launch { backgroundShellManager.killConversation(conversationId) }
-        // 子代理运行也一样: 会话删了, 还在跑的子代理一并停 (AGENT-TALK 3.4)
-        subAgentRunManager.stopAll(conversationId)
     }
 
     suspend fun deleteConversationsOfAssistant(assistantId: Uuid) {
