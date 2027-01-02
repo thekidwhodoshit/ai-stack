@@ -380,7 +380,7 @@ internal fun createSubAgentDispatchTool(
                 TAG,
                 "dispatch async: task=${handle.id} name=${handle.name} shape=$shape model=${worker.displayName} steps=${profile.maxSteps} tools=${servedTools.map { it.name }}",
             )
-            return listOf(
+            listOf(
                 UIMessagePart.Text(
                     buildString {
                         appendLine("[sub-agent ${handle.name} started, task=${handle.shortId}, worker=${worker.displayName}]")
@@ -451,7 +451,7 @@ private suspend fun runChild(
                                 customBody = worker.model.customBodies,
                                 reasoningLevel = profile.reasoning,
                             ),
-                        ),
+                        )
                 },
             ).collect { event ->
                 when (event) {
