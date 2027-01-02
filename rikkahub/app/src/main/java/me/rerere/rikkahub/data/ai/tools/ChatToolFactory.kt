@@ -149,9 +149,14 @@ class ChatToolFactory(
         } else {
             tools
         }
-        val local = workspaces.find { !it.entity.isRemote() } ?: return gatedTools
+        // Dynamic tool shortlist (V2-BACKLOG item 12 #2): with many MCP tools enabled, ship the
+        // always-on tools plus the top matches to the latest user message instead of the full
+        // set. The dispatcher above already captured the FULL list as the child pool, so
+        // shortlisting here does not shrink what children can be granted.
+        val shortened = ToolShortlist.apply(gatedTools, latestUserText(conversationId))
+        val local = workspaces.find { !it.entity.isRemote() } ?: return shortened
         val location = if (workspaces.size > 1) " in workspace \"${local.label}\"" else ""
-        return gatedTools.map { withOutputTruncation(it, location) }
+        return shortened.map { withOutputTruncation(it, location) }
     }
 
     private fun withOutputTruncation(tool: Tool, location: String): Tool {
