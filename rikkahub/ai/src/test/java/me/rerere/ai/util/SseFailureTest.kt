@@ -88,7 +88,8 @@ class SseFailureTest {
         thread(isDaemon = true) {
             server.accept().use { socket ->
                 val reader = socket.getInputStream().bufferedReader()
-                while (!reader.readLine().isNullOrEmpty()) Unit
+                // 读完请求头为止; 内容丢弃 (same shape as E2bEnvd's drain loop)
+                while (!reader.readLine().isNullOrEmpty()) { /* drain */ }
                 val headers = listOfNotNull(
                     "HTTP/1.1 $status",
                     "Content-Type: $contentType",
