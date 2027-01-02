@@ -130,6 +130,24 @@ categories.
 The 752 build (`aistack/752`, run 53224845518, commit `f994f15`, the CRAG confidence
 gate) publishes the same 29 lines, unchanged — the gate adds none and closes none.
 
+**State (2027-01-02, build 755): CLOSED and verified** — the 755 build (`aistack/755`,
+run 53232276267, commit `5785706`) is GREEN and published, and its warnings section is
+`(none)`, the first empty section since the 658 state above. The 29 were closed in
+`353f3d4` (the 754 run is GREEN at assemble 11m 23s and in tests, published
+`aistack/754`): `TimeZone.currentSystemDefault()` → `TimeZoneContext.System
+.currentTimeZone()` at 18 sites (a pure rename per the pinned 0.9.1 sources —
+`commonMain/TimeZone.kt:220-225`'s ReplaceWith agrees), `LocalDateTime.toInstant(tz)` →
+`toInstant(tz, TransitionHandler.USE_OFFSET_BEFORE)` at 7 (the library's own pre-0.9
+default and its ReplaceWith; same `kotlin.time.Instant`), the nine unused-result chains
+ending in `.let { }` per the 658 recipe, and WorkspaceSelectSheet's `ListItem` moved to
+the content-lambda overload (CardGroup.kt:294 is the in-tree example). The list hid
+things twice more: five `currentSystemDefault` sites in the ai module never appeared in
+any warnings section because those compiles were cached (fixed in the same pass — a site
+missing from the log is not a closed site), and the fresh-again `:ai:testDebugUnitTest`
+compile in 754 surfaced one line the list never carried — `SseFailureTest.kt:91`'s
+trailing-`Unit` while body — closed in `5785706`, and confirmed gone by 755's `(none)`.
+Item 5's tracker is empty again; what opens next is behaviour, not warnings.
+
 ## What is already done
 
 - **Slider** (10 sites) → `Slider(state = …, onValueChange = { state.value = it; … })`.
@@ -556,4 +574,6 @@ is ours to change; see the state note at the top.)*
   swapping, type and unit both), the 3.5.0-built-ins' unused-result chains
   (E2bEnvd/SandboxShell/DocumentReader, plus WorkspaceDetailPage:333), and the one
   deprecated `ListItem` at `WorkspaceSelectSheet.kt:174` (`1c2f7b0` restored the old
-  shape). Open until a state note records them closed.
+  shape). **CLOSED and verified by the 755 build** (warnings `(none)`; the fix commits
+  are `353f3d4` + the cache-hidden `SseFailureTest.kt:91` straggler in `5785706` — see
+  the 755 state note at the top).

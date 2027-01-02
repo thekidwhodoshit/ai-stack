@@ -314,6 +314,10 @@ Agreed-but-not-built, ordered after item 4:
   unused-result chains, one restored-verbatim `ListItem` — recorded in the 2027-01-02
   state note in `DEPRECATION-NOTES.md` "What is left". That list is its own pass, not
   this item's remaining work.)*
+  *(CLOSED 2027-01-02: that 29-line pass was built in `353f3d4` (published `aistack/754`)
+  plus the cache-hidden `SseFailureTest.kt:91` straggler in `5785706`; the 755 build
+  (`aistack/755`, run 53232276267) is GREEN with warnings `(none)` — the first empty
+  section since 658. Item 5 again holds no open work.)*
 
 ## 6. Scheduled auto backup (operator request, 2026-12-15) — CLOSED
 
