@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
  * keyword one: the query is the user message alone (the tool target joins only when the message
  * is under 25 chars, so the per-turn embedding cache hits), embedded once per query (LRU 48 /
  * 15 min cache, single-flight, 1.5 s timeout), scored by dot product against the index's
- * L2-normalized chunks (floor 0.45, relative floor top1 − 0.12, top-25 candidates, one chunk per
+ * L2-normalized chunks (floor 0.40, relative floor top1 − 0.10, top-25 candidates, one chunk per
  * file; the file a read_file call is about to return is excluded from both lanes). The two lanes
  * are fused at file level with weighted reciprocal rank fusion (k = 12) over a 25-file keyword
  * pool and the semantic pool; quotas keep
