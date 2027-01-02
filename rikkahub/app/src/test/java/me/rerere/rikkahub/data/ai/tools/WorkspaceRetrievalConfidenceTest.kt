@@ -15,11 +15,13 @@ class WorkspaceRetrievalConfidenceTest {
 
     @Test
     fun `rare-term hit clears the bar on its own`() {
+        // Prose line on purpose: DECLARATION_LINE treats `val x = ...` as a declaration hit
+        // (+0.5, a val IS a declaration keyword), so this test isolates the bare rare-term hit.
         val score = WorkspaceRetrieval.keywordFileScore(
             terms = listOf("envd"),
             termDf = mapOf("envd" to 2),
             path = "app/src/main/java/me/rerere/rikkahub/x.kt",
-            lineTexts = listOf("val envdHolder = envd"),
+            lineTexts = listOf("the envdHolder cache lives in the envd module"),
         )
         assertEquals(3.0, score, 0.0)
     }
