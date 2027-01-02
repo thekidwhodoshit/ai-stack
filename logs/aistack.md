@@ -1,8 +1,8 @@
 # aistack
 
-- run: 53232276267, attempt 1
-- at: 2027-01-02T02:05:33Z
-- commit: 578570612e80412cb3cc84cbe23ae3554729fa59
+- run: 53234961253, attempt 1
+- at: 2027-01-02T02:30:59Z
+- commit: 4e372e229cc43db4b59e7b39cf746649528e959f
 - result: success
 
 ## resolve
@@ -10,9 +10,9 @@
 ```
 upstream base:   3.5.1
 upstream newest: 3.5.1
-version code: 755
-version name: 3.5.1-755
-release tag:  aistack/755
+version code: 758
+version name: 3.5.1-758
+release tag:  aistack/758
 ```
 
 ## signing
@@ -44,25 +44,23 @@ total 115732
 ## assemble
 
 ```
-> Task :document:extractReleaseSupportedLocales FROM-CACHE
-> Task :material3:extractReleaseSupportedLocales FROM-CACHE
-> Task :mediagen:extractReleaseSupportedLocales FROM-CACHE
 > Task :oauth:extractReleaseSupportedLocales FROM-CACHE
 > Task :search:extractReleaseSupportedLocales FROM-CACHE
 > Task :searchmob:extractReleaseSupportedLocales FROM-CACHE
 > Task :speech:extractReleaseSupportedLocales FROM-CACHE
 > Task :terminal:extractReleaseSupportedLocales FROM-CACHE
 > Task :ui:extractReleaseSupportedLocales FROM-CACHE
-> Task :app:checkGithubReleaseDuplicateClasses
 > Task :web:extractReleaseSupportedLocales FROM-CACHE
 > Task :workspace:extractReleaseSupportedLocales FROM-CACHE
-> Task :app:generateGithubReleaseResources
 > Task :app:generateGithubReleaseLocaleConfig FROM-CACHE
+> Task :app:generateGithubReleaseResources
+> Task :app:packageGithubReleaseResources
 > Task :app:processGithubReleaseNavigationResources
+> Task :app:parseGithubReleaseLocalResources
+> Task :app:generateGithubReleaseRFile
 > Task :document:bundleLibCompileToJarRelease
 > Task :material3:bundleLibCompileToJarRelease
 > Task :mediagen:bundleLibCompileToJarRelease
-> Task :oauth:bundleLibCompileToJarRelease
 > Task :speech:bundleLibCompileToJarRelease
 > Task :terminal:bundleLibCompileToJarRelease
 > Task :ui:bundleLibCompileToJarRelease
@@ -97,11 +95,13 @@ total 115732
 > Task :ui:writeReleaseAarMetadata
 > Task :web:writeReleaseAarMetadata
 > Task :workspace:writeReleaseAarMetadata
-> Task :app:packageGithubReleaseResources
-> Task :app:parseGithubReleaseLocalResources
-> Task :app:checkGithubReleaseAarMetadata
+> Task :oauth:compileReleaseKotlin
+> Task :oauth:compileReleaseJavaWithJavac NO-SOURCE
+> Task :oauth:mergeReleaseGeneratedProguardFiles
+> Task :oauth:exportReleaseConsumerProguardFiles
+> Task :oauth:bundleLibCompileToJarRelease
 > Task :app:compileGithubReleaseNavigationResources FROM-CACHE
-> Task :app:generateGithubReleaseRFile
+> Task :app:checkGithubReleaseAarMetadata
 > Task :app:createGithubReleaseCompatibleScreenManifests
 > Task :ai:extractDeepLinksRelease FROM-CACHE
 > Task :ai:processReleaseManifest FROM-CACHE
@@ -130,11 +130,9 @@ total 115732
 > Task :web:processReleaseManifest FROM-CACHE
 > Task :workspace:extractDeepLinksRelease FROM-CACHE
 > Task :workspace:processReleaseManifest FROM-CACHE
-> Task :workspace:compileReleaseKotlin
-> Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
-> Task :workspace:mergeReleaseGeneratedProguardFiles
-> Task :workspace:exportReleaseConsumerProguardFiles
-> Task :workspace:bundleLibCompileToJarRelease
+> Task :app:processGithubReleaseMainManifest
+> Task :app:processGithubReleaseManifest
+> Task :app:processGithubReleaseManifestForPackage
 > Task :common:mapReleaseSourceSetPaths
 > Task :common:compileReleaseLibraryResources FROM-CACHE
 > Task :document:mapReleaseSourceSetPaths
@@ -169,7 +167,6 @@ total 115732
 > Task :terminal:bundleLibRuntimeToJarRelease
 > Task :ui:bundleLibRuntimeToJarRelease
 > Task :web:bundleLibRuntimeToJarRelease
-> Task :workspace:bundleLibRuntimeToJarRelease
 > Task :app:extractProguardFiles
 > Task :common:processReleaseJavaRes
 > Task :document:processReleaseJavaRes
@@ -180,50 +177,49 @@ total 115732
 > Task :speech:processReleaseJavaRes
 > Task :terminal:processReleaseJavaRes NO-SOURCE
 > Task :ui:processReleaseJavaRes
-> Task :app:processGithubReleaseMainManifest
 > Task :web:processReleaseJavaRes
-> Task :workspace:processReleaseJavaRes
 > Task :app:mergeGithubReleaseStartupProfile
 > Task :ai:generateReleaseAssets UP-TO-DATE
-> Task :app:processGithubReleaseManifest
 > Task :ai:mergeReleaseAssets
 > Task :app:generateGithubReleaseAssets UP-TO-DATE
 > Task :common:generateReleaseAssets UP-TO-DATE
 > Task :common:mergeReleaseAssets
 > Task :document:generateReleaseAssets UP-TO-DATE
-> Task :app:processGithubReleaseManifestForPackage
-> Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :document:mergeReleaseAssets
-> Task :mediagen:generateReleaseAssets UP-TO-DATE
+> Task :material3:generateReleaseAssets UP-TO-DATE
 > Task :material3:mergeReleaseAssets
-> Task :oauth:generateReleaseAssets UP-TO-DATE
+> Task :mediagen:generateReleaseAssets UP-TO-DATE
 > Task :mediagen:mergeReleaseAssets
-> Task :search:generateReleaseAssets UP-TO-DATE
+> Task :oauth:generateReleaseAssets UP-TO-DATE
 > Task :oauth:mergeReleaseAssets
-> Task :searchmob:generateReleaseAssets UP-TO-DATE
+> Task :search:generateReleaseAssets UP-TO-DATE
 > Task :search:mergeReleaseAssets
+> Task :searchmob:generateReleaseAssets UP-TO-DATE
+> Task :searchmob:mergeReleaseAssets
 > Task :speech:generateReleaseAssets UP-TO-DATE
 > Task :speech:mergeReleaseAssets
 > Task :terminal:generateReleaseAssets UP-TO-DATE
 > Task :terminal:mergeReleaseAssets
 > Task :ui:generateReleaseAssets UP-TO-DATE
-> Task :searchmob:mergeReleaseAssets
-> Task :web:generateReleaseAssets UP-TO-DATE
 > Task :ui:mergeReleaseAssets
-> Task :workspace:generateReleaseAssets UP-TO-DATE
+> Task :web:generateReleaseAssets UP-TO-DATE
 > Task :web:mergeReleaseAssets
-> Task :ai:extractProguardFiles
+> Task :workspace:generateReleaseAssets UP-TO-DATE
 > Task :workspace:mergeReleaseAssets
-> Task :common:createFullJarRelease
-> Task :common:extractProguardFiles
 > Task :app:mergeGithubReleaseAssets
 > Task :app:compressGithubReleaseAssets FROM-CACHE
+> Task :ai:extractProguardFiles
+> Task :common:createFullJarRelease
+> Task :common:extractProguardFiles
+> Task :common:generateReleaseLintModel
 > Task :common:prepareLintJarForPublish
 > Task :common:checkReleaseAarMetadata
 > Task :common:extractDeepLinksForAarRelease FROM-CACHE
-> Task :common:generateReleaseLintModel
-> Task :common:mergeReleaseConsumerProguardFiles
 > Task :common:extractReleaseAnnotations FROM-CACHE
+> Task :common:mergeReleaseConsumerProguardFiles
+> Task :common:mergeReleaseJavaResource
+> Task :common:syncReleaseLibJars FROM-CACHE
+> Task :common:bundleReleaseLocalLintAar
 > Task :common:writeReleaseLintModelMetadata
 > Task :ai:prepareLintJarForPublish
 > Task :document:createFullJarRelease
@@ -232,37 +228,40 @@ total 115732
 > Task :document:prepareLintJarForPublish
 > Task :material3:createFullJarRelease
 > Task :material3:extractProguardFiles
-> Task :common:mergeReleaseJavaResource
-> Task :common:syncReleaseLibJars FROM-CACHE
-> Task :common:bundleReleaseLocalLintAar
+> Task :workspace:compileReleaseKotlin
+> Task :workspace:compileReleaseJavaWithJavac NO-SOURCE
+> Task :workspace:mergeReleaseGeneratedProguardFiles
+> Task :workspace:exportReleaseConsumerProguardFiles
+> Task :workspace:bundleLibCompileToJarRelease
+> Task :workspace:bundleLibRuntimeToJarRelease
+> Task :workspace:processReleaseJavaRes
 > Task :material3:prepareLintJarForPublish
 > Task :mediagen:createFullJarRelease
-> Task :mediagen:extractProguardFiles
-> Task :mediagen:generateReleaseLintModel
+> Task :material3:generateReleaseLintModel
 > Task :mediagen:prepareLintJarForPublish
-> Task :ai:compileReleaseKotlin
+> Task :mediagen:extractProguardFiles
 > Task :oauth:createFullJarRelease
 > Task :oauth:extractProguardFiles
+> Task :mediagen:generateReleaseLintModel
 > Task :oauth:generateReleaseLintModel
 > Task :oauth:prepareLintJarForPublish
 > Task :search:extractProguardFiles
-> Task :searchmob:createFullJarRelease
 > Task :searchmob:extractProguardFiles
-> Task :material3:generateReleaseLintModel
+> Task :searchmob:createFullJarRelease
 > Task :searchmob:prepareLintJarForPublish
 > Task :searchmob:generateReleaseLintModel
 > Task :search:prepareLintJarForPublish
-> Task :speech:extractProguardFiles
 > Task :speech:createFullJarRelease
 > Task :speech:prepareLintJarForPublish
+> Task :speech:extractProguardFiles
 > Task :terminal:createFullJarRelease
 > Task :terminal:extractProguardFiles
 > Task :terminal:generateReleaseLintModel
 > Task :terminal:prepareLintJarForPublish
 > Task :ui:createFullJarRelease
+> Task :ui:extractProguardFiles
 > Task :speech:generateReleaseLintModel
 > Task :ui:prepareLintJarForPublish
-> Task :ui:extractProguardFiles
 > Task :web:createFullJarRelease
 > Task :web:extractProguardFiles
 > Task :web:generateReleaseLintModel
@@ -275,27 +274,28 @@ total 115732
 > Task :search:extractDeepLinksForAarRelease FROM-CACHE
 > Task :search:checkReleaseAarMetadata
 > Task :ai:extractDeepLinksForAarRelease FROM-CACHE
-> Task :ai:extractReleaseAnnotations
 > Task :ai:checkReleaseAarMetadata
 > Task :web:checkReleaseAarMetadata
 > Task :web:extractDeepLinksForAarRelease FROM-CACHE
-> Task :web:mergeReleaseConsumerProguardFiles
+> Task :ai:compileReleaseKotlin
 > Task :web:extractReleaseAnnotations FROM-CACHE
+> Task :web:mergeReleaseConsumerProguardFiles
+> Task :ai:extractReleaseAnnotations
 > Task :document:checkReleaseAarMetadata
 > Task :document:extractDeepLinksForAarRelease FROM-CACHE
 > Task :document:extractReleaseAnnotations FROM-CACHE
 > Task :document:mergeReleaseConsumerProguardFiles
+> Task :document:mergeReleaseJavaResource
+> Task :document:syncReleaseLibJars FROM-CACHE
+> Task :document:bundleReleaseLocalLintAar
 > Task :web:mergeReleaseJavaResource
-> Task :web:syncReleaseLibJars FROM-CACHE
-> Task :web:bundleReleaseLocalLintAar
 > Task :speech:checkReleaseAarMetadata
 > Task :speech:extractDeepLinksForAarRelease FROM-CACHE
-> Task :document:mergeReleaseJavaResource
+> Task :web:syncReleaseLibJars FROM-CACHE
 > Task :speech:extractReleaseAnnotations FROM-CACHE
 > Task :speech:mergeReleaseConsumerProguardFiles
-> Task :document:syncReleaseLibJars FROM-CACHE
+> Task :web:bundleReleaseLocalLintAar
 > Task :speech:mergeReleaseJavaResource
-> Task :document:bundleReleaseLocalLintAar
 > Task :speech:syncReleaseLibJars FROM-CACHE
 > Task :mediagen:checkReleaseAarMetadata
 > Task :mediagen:extractDeepLinksForAarRelease FROM-CACHE
@@ -303,6 +303,7 @@ total 115732
 > Task :mediagen:extractReleaseAnnotations FROM-CACHE
 > Task :mediagen:mergeReleaseConsumerProguardFiles
 > Task :mediagen:mergeReleaseJavaResource
+> Task :app:mergeGithubReleaseResources
 > Task :mediagen:syncReleaseLibJars FROM-CACHE
 > Task :material3:checkReleaseAarMetadata
 > Task :material3:extractDeepLinksForAarRelease FROM-CACHE
@@ -315,46 +316,46 @@ total 115732
 > Task :ui:checkReleaseAarMetadata
 > Task :ui:extractDeepLinksForAarRelease FROM-CACHE
 > Task :ui:mergeReleaseConsumerProguardFiles
-> Task :ui:mergeReleaseJavaResource
 > Task :ui:extractReleaseAnnotations FROM-CACHE
+> Task :ui:mergeReleaseJavaResource
 > Task :workspace:checkReleaseAarMetadata
 > Task :workspace:extractDeepLinksForAarRelease FROM-CACHE
-> Task :workspace:extractReleaseAnnotations
 > Task :ui:syncReleaseLibJars FROM-CACHE
+> Task :workspace:extractReleaseAnnotations
 > Task :workspace:mergeReleaseConsumerProguardFiles
-> Task :workspace:mergeReleaseJavaResource
 > Task :ui:bundleReleaseLocalLintAar
+> Task :workspace:mergeReleaseJavaResource
 > Task :terminal:checkReleaseAarMetadata
 > Task :terminal:extractDeepLinksForAarRelease FROM-CACHE
 > Task :terminal:extractReleaseAnnotations FROM-CACHE
-> Task :workspace:syncReleaseLibJars
 > Task :terminal:mergeReleaseConsumerProguardFiles
-> Task :workspace:bundleReleaseLocalLintAar
 > Task :terminal:mergeReleaseJavaResource
 > Task :terminal:syncReleaseLibJars FROM-CACHE
 > Task :terminal:bundleReleaseLocalLintAar
 > Task :oauth:checkReleaseAarMetadata
 > Task :oauth:extractDeepLinksForAarRelease FROM-CACHE
-> Task :oauth:mergeReleaseConsumerProguardFiles
 > Task :oauth:extractReleaseAnnotations
-> Task :searchmob:checkReleaseAarMetadata
+> Task :oauth:mergeReleaseConsumerProguardFiles
+> Task :workspace:syncReleaseLibJars
 > Task :oauth:mergeReleaseJavaResource
-> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
-> Task :searchmob:extractReleaseAnnotations FROM-CACHE
-> Task :searchmob:mergeReleaseConsumerProguardFiles
-> Task :searchmob:mergeReleaseJavaResource
+> Task :workspace:bundleReleaseLocalLintAar
 > Task :oauth:syncReleaseLibJars
 > Task :oauth:bundleReleaseLocalLintAar
-> Task :searchmob:syncReleaseLibJars FROM-CACHE
-> Task :searchmob:bundleReleaseLocalLintAar
+> Task :searchmob:checkReleaseAarMetadata
+> Task :searchmob:extractDeepLinksForAarRelease FROM-CACHE
+> Task :searchmob:mergeReleaseConsumerProguardFiles
+> Task :searchmob:extractReleaseAnnotations FROM-CACHE
+> Task :searchmob:mergeReleaseJavaResource
 > Task :ai:writeReleaseLintModelMetadata
 > Task :common:lintVitalAnalyzeRelease FROM-CACHE
+> Task :searchmob:syncReleaseLibJars FROM-CACHE
 > Task :document:lintVitalAnalyzeRelease FROM-CACHE
 > Task :document:writeReleaseLintModelMetadata
-> Task :material3:writeReleaseLintModelMetadata
+> Task :searchmob:bundleReleaseLocalLintAar
 > Task :material3:lintVitalAnalyzeRelease FROM-CACHE
-> Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
+> Task :material3:writeReleaseLintModelMetadata
 > Task :mediagen:writeReleaseLintModelMetadata
+> Task :mediagen:lintVitalAnalyzeRelease FROM-CACHE
 > Task :oauth:writeReleaseLintModelMetadata
 > Task :searchmob:writeReleaseLintModelMetadata
 > Task :search:writeReleaseLintModelMetadata
@@ -367,7 +368,6 @@ total 115732
 > Task :ui:writeReleaseLintModelMetadata
 > Task :web:lintVitalAnalyzeRelease FROM-CACHE
 > Task :web:writeReleaseLintModelMetadata
-> Task :app:mergeGithubReleaseResources
 > Task :app:processGithubReleaseResources
 > Task :workspace:writeReleaseLintModelMetadata
 > Task :common:generateReleaseLintVitalModel
@@ -401,6 +401,7 @@ total 115732
 > Task :ai:mergeReleaseConsumerProguardFiles
 > Task :ai:syncReleaseLibJars
 > Task :ai:bundleReleaseLocalLintAar
+> Task :workspace:lintVitalAnalyzeRelease
 > Task :search:compileReleaseKotlin
 > Task :search:compileReleaseJavaWithJavac NO-SOURCE
 > Task :search:mergeReleaseGeneratedProguardFiles
@@ -409,12 +410,11 @@ total 115732
 > Task :search:bundleLibCompileToJarRelease
 > Task :search:bundleLibRuntimeToJarRelease
 > Task :search:createFullJarRelease
-> Task :search:generateReleaseLintModel
 > Task :search:mergeReleaseConsumerProguardFiles
+> Task :search:generateReleaseLintModel
 > Task :search:mergeReleaseJavaResource
 > Task :search:syncReleaseLibJars FROM-CACHE
 > Task :search:bundleReleaseLocalLintAar
-> Task :workspace:lintVitalAnalyzeRelease
 > Task :search:generateReleaseLintVitalModel
 > Task :search:lintVitalAnalyzeRelease
 > Task :ai:lintVitalAnalyzeRelease
@@ -441,7 +441,7 @@ total 115732
 > Task :app:assembleGithubRelease
 > Task :app:createGithubReleaseApkListingFileRedirect
 
-BUILD SUCCESSFUL in 8m 9s
+BUILD SUCCESSFUL in 7m 53s
 552 actionable tasks: 363 executed, 189 from cache
 Configuration cache entry stored.
 ```
@@ -457,88 +457,88 @@ Calculating task graph as no cached configuration is available for tasks: :works
 > Task :build-logic:processResources UP-TO-DATE
 > Task :build-logic:classes UP-TO-DATE
 > Task :build-logic:jar UP-TO-DATE
-> Task :common:preBuild UP-TO-DATE
-> Task :ai:preBuild UP-TO-DATE
-> Task :common:preDebugBuild UP-TO-DATE
-> Task :ai:preDebugBuild UP-TO-DATE
 > Task :workspace:preBuild UP-TO-DATE
+> Task :ai:preBuild UP-TO-DATE
 > Task :workspace:preDebugBuild UP-TO-DATE
+> Task :workspace:preDebugUnitTestBuild UP-TO-DATE
 > Task :app:preBuild UP-TO-DATE
+> Task :common:preBuild UP-TO-DATE
+> Task :workspace:processDebugNavigationResources FROM-CACHE
+> Task :ai:preDebugBuild UP-TO-DATE
 > Task :workspace:generateDebugResources FROM-CACHE
+> Task :workspace:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :workspace:javaPreCompileDebug FROM-CACHE
+> Task :ai:processDebugNavigationResources FROM-CACHE
+> Task :common:preDebugBuild UP-TO-DATE
 > Task :ai:generateDebugResources FROM-CACHE
 > Task :ai:generateDebugBuildConfig FROM-CACHE
-> Task :workspace:preDebugUnitTestBuild UP-TO-DATE
-> Task :workspace:processDebugNavigationResources FROM-CACHE
-> Task :workspace:javaPreCompileDebug FROM-CACHE
-> Task :workspace:javaPreCompileDebugUnitTest FROM-CACHE
 > Task :common:generateDebugResources FROM-CACHE
-> Task :ai:processDebugNavigationResources FROM-CACHE
-> Task :workspace:packageDebugResources FROM-CACHE
 > Task :common:processDebugNavigationResources FROM-CACHE
-> Task :ai:packageDebugResources FROM-CACHE
+> Task :workspace:packageDebugResources FROM-CACHE
 > Task :common:javaPreCompileDebug FROM-CACHE
-> Task :ai:parseDebugLocalResources FROM-CACHE
+> Task :ai:packageDebugResources FROM-CACHE
+> Task :workspace:parseDebugLocalResources FROM-CACHE
 > Task :ai:javaPreCompileDebug FROM-CACHE
 > Task :ai:preDebugUnitTestBuild UP-TO-DATE
 > Task :common:packageDebugResources FROM-CACHE
-> Task :workspace:parseDebugLocalResources FROM-CACHE
+> Task :ai:parseDebugLocalResources FROM-CACHE
 > Task :ai:javaPreCompileDebugUnitTest FROM-CACHE
 > Task :app:preGithubDebugBuild UP-TO-DATE
 > Task :common:parseDebugLocalResources FROM-CACHE
-> Task :ai:generateDebugRFile FROM-CACHE
-> Task :app:generateGithubDebugBuildConfig
-> Task :ai:extractDebugSupportedLocales FROM-CACHE
 > Task :workspace:generateDebugRFile FROM-CACHE
+> Task :app:generateGithubDebugBuildConfig
+> Task :ai:generateDebugRFile FROM-CACHE
 > Task :common:generateDebugRFile FROM-CACHE
-> Task :app:injectCrashlyticsVersionControlInfoGithubDebug FROM-CACHE
-> Task :app:injectCrashlyticsMappingFileIdGithubDebug
+> Task :ai:extractDebugSupportedLocales FROM-CACHE
 > Task :workspace:generateDebugUnitTestStubRFile FROM-CACHE
-> Task :app:processGithubDebugGoogleServices FROM-CACHE
+> Task :app:injectCrashlyticsMappingFileIdGithubDebug
 > Task :common:compileDebugKotlin FROM-CACHE
-> Task :common:compileDebugJavaWithJavac NO-SOURCE
 > Task :ai:generateDebugUnitTestStubRFile FROM-CACHE
-> Task :app:extractGithubDebugSupportedLocales
-> Task :common:bundleLibCompileToJarDebug
-> Task :common:bundleLibRuntimeToJarDebug
+> Task :app:injectCrashlyticsVersionControlInfoGithubDebug FROM-CACHE
+> Task :common:compileDebugJavaWithJavac NO-SOURCE
 > Task :common:processDebugJavaRes
-> Task :app:mapGithubDebugSourceSetPaths
+> Task :common:bundleLibRuntimeToJarDebug
+> Task :common:bundleLibCompileToJarDebug
+> Task :common:extractDebugSupportedLocales FROM-CACHE
 > Task :document:preBuild UP-TO-DATE
 > Task :document:preDebugBuild UP-TO-DATE
 > Task :document:extractDebugSupportedLocales FROM-CACHE
 > Task :material3:preBuild UP-TO-DATE
 > Task :material3:preDebugBuild UP-TO-DATE
-> Task :common:extractDebugSupportedLocales FROM-CACHE
+> Task :app:processGithubDebugGoogleServices FROM-CACHE
+> Task :material3:extractDebugSupportedLocales FROM-CACHE
+> Task :app:mapGithubDebugSourceSetPaths
 > Task :mediagen:preBuild UP-TO-DATE
 > Task :mediagen:preDebugBuild UP-TO-DATE
-> Task :material3:extractDebugSupportedLocales FROM-CACHE
+> Task :app:extractGithubDebugSupportedLocales
 > Task :oauth:preBuild UP-TO-DATE
 > Task :oauth:preDebugBuild UP-TO-DATE
-> Task :mediagen:extractDebugSupportedLocales FROM-CACHE
-> Task :search:preBuild UP-TO-DATE
-> Task :search:preDebugBuild UP-TO-DATE
 > Task :oauth:extractDebugSupportedLocales FROM-CACHE
+> Task :mediagen:extractDebugSupportedLocales FROM-CACHE
 > Task :searchmob:preBuild UP-TO-DATE
 > Task :searchmob:preDebugBuild UP-TO-DATE
+> Task :search:preBuild UP-TO-DATE
+> Task :search:preDebugBuild UP-TO-DATE
 > Task :searchmob:extractDebugSupportedLocales FROM-CACHE
 > Task :speech:preBuild UP-TO-DATE
 > Task :speech:preDebugBuild UP-TO-DATE
-> Task :speech:extractDebugSupportedLocales FROM-CACHE
+> Task :search:extractDebugSupportedLocales FROM-CACHE
 > Task :terminal:preBuild UP-TO-DATE
 > Task :terminal:preDebugBuild UP-TO-DATE
-> Task :search:extractDebugSupportedLocales FROM-CACHE
+> Task :speech:extractDebugSupportedLocales FROM-CACHE
 > Task :ui:preBuild UP-TO-DATE
-> Task :terminal:extractDebugSupportedLocales FROM-CACHE
 > Task :ui:preDebugBuild UP-TO-DATE
+> Task :terminal:extractDebugSupportedLocales FROM-CACHE
 > Task :web:buildWebUi UP-TO-DATE
 > Task :web:preBuild UP-TO-DATE
 > Task :web:preDebugBuild UP-TO-DATE
-> Task :web:extractDebugSupportedLocales FROM-CACHE
 > Task :ui:extractDebugSupportedLocales FROM-CACHE
 > Task :workspace:extractDebugSupportedLocales FROM-CACHE
+> Task :web:extractDebugSupportedLocales FROM-CACHE
 > Task :app:generateGithubDebugResources FROM-CACHE
 > Task :document:processDebugNavigationResources FROM-CACHE
-> Task :app:generateGithubDebugLocaleConfig FROM-CACHE
 > Task :material3:processDebugNavigationResources FROM-CACHE
+> Task :app:generateGithubDebugLocaleConfig FROM-CACHE
 > Task :mediagen:processDebugNavigationResources FROM-CACHE
 > Task :oauth:processDebugNavigationResources FROM-CACHE
 > Task :search:processDebugNavigationResources FROM-CACHE
@@ -728,8 +728,8 @@ Calculating task graph as no cached configuration is available for tasks: :works
 > Task :workspace:bundleLibCompileToJarDebug
 > Task :workspace:compileDebugUnitTestKotlin
 > Task :workspace:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :workspace:processDebugUnitTestJavaRes
 > Task :app:mergeGithubDebugResources
+> Task :workspace:processDebugUnitTestJavaRes
 > Task :app:processGithubDebugResources
 > Task :ai:compileDebugKotlin
 > Task :ai:processDebugJavaRes
@@ -750,15 +750,15 @@ Calculating task graph as no cached configuration is available for tasks: :works
 > Task :app:compileGithubDebugKotlin
 > Task :app:processGithubDebugJavaRes
 > Task :app:compileGithubDebugJavaWithJavac
+> Task :app:bundleGithubDebugClassesToRuntimeJar
 > Task :app:bundleGithubDebugClassesToCompileJar
 > Task :app:kspGithubDebugUnitTestKotlin SKIPPED
-> Task :app:bundleGithubDebugClassesToRuntimeJar
 > Task :app:compileGithubDebugUnitTestKotlin
 > Task :app:compileGithubDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processGithubDebugUnitTestJavaRes
 > Task :app:testGithubDebugUnitTest
 
-BUILD SUCCESSFUL in 1m 40s
+BUILD SUCCESSFUL in 1m 43s
 256 actionable tasks: 98 executed, 153 from cache, 5 up-to-date
 Configuration cache entry stored.
 ```
@@ -780,12 +780,12 @@ no new Room schemas; main already has every exported version
 ## publish
 
 ```
-https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/755
+https://github.com/thekidwhodoshit/ai-stack/releases/tag/aistack/758
 ```
 
 ## dispatch
 
 ```
-dispatch tag aistack-build-755 deleted
+dispatch tag aistack-build-758 deleted
 ```
 
