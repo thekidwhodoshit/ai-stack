@@ -875,16 +875,17 @@ only.
    embeddinggemma model, inject the top 5–8 matching schemas (+ always-on basics) instead
    of the full enabled set — fixes wrong-tool-choice + schema bloat once MCP servers pile
    up. Pure app-side.
-   *(IN FLIGHT 2027-01-02: `ToolShortlist` in the tools package. Always-on = workspace_*
-   + read_document + dispatch_subagent; eligible under [ELIGIBLE_THRESHOLD = 10] ships the
-   full set, so a plain assistant (no MCP pile-up) is untouched. Embeddings use the only
-   embedding model (LITERT_EMBEDDING_MODEL_ID, WorkspaceTools.kt:91's decision) — query
-   lane for the latest user message, passage lane for `name: description`, cached per
-   process. Shortlist = top [SHORTLIST_SIZE = 6] by cosine, ties by name. Degrade rules =
-   the retrieval pre-step's: blank query / threshold / any embedding failure → the full
+   *(BUILT AND PUBLISHED 2027-01-02: the 758 build (`aistack/758`, run 53234961253, commit
+   `4e372e2`) is GREEN — assemble 7m 53s, tests 1m 43s, warnings `(none)`, no new Room
+   schemas. `ToolShortlist` in the tools package: always-on = workspace_* + read_document +
+   dispatch_subagent; an eligible set under ELIGIBLE_THRESHOLD (10) ships the full set, so
+   a plain assistant is untouched. Embeddings use the only embedding model
+   (LITERT_EMBEDDING_MODEL_ID, WorkspaceTools.kt:91's decision) — query lane for the
+   latest user message, passage lane for `name: description`, description vectors cached
+   per process. Shortlist = top SHORTLIST_SIZE (6) by cosine, ties by name. Degrade rules
+   = the retrieval pre-step's: blank query / threshold / any embedding failure → the full
    set. The dispatcher's child pool is captured before shortlisting, so children keep
-   every tool. Source-verified only; the compile-and-test check is the next dispatched
-   build.)*
+   every tool. Device behaviour not yet verified.)*
 3. **Verify-on-stop hook** (design-sized, changes the agent loop): after the final
    message, run a deterministic check (a command named in AGENTS.md, or a verifier
    sub-dispatch that must pass) before the agent may declare victory; errors feed back
