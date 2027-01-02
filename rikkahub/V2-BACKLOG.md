@@ -825,6 +825,14 @@ message, no user ↔ sub talk yet, cross-session open by default across chats an
 assistants, subs finish on their own, simple → complex, sub-assistants first) and §5 the
 seven slices. The operator approved the plan 2026-12-27; building starts when the operator
 says go, slice 1 first. Not built.
+*(PAUSED AT THE OPERATOR'S INSTRUCTION 2027-01-02 — the go was never given for item 11, and
+building had already started. Status: slice 1 code lives on branch `agent-talk-slice1`
+(`f9147f4`); its first run (760, run 53239834023, `dee335a`) died at
+`:app:compileGithubReleaseKotlin` on two transcription slips from the move — a bare `return`
+inside the non-inline execute lambda, and a stray `),` after StepRequest( — both fixed on the
+branch, and the moved block is byte-verified against the pre-change loop after an 8-space
+dedent (diff clean). Main carries the revert `04c4191` — dispatch is back to synchronous,
+tree = 758's — published by the 761 build. Resume only when the operator says go.)*
 
 ## 12. Agent reliability / retrieval upgrades (operator's 7-layer list, 2026-12-31) — QUEUED
 
