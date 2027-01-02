@@ -2,6 +2,7 @@ package me.rerere.ai.ui
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -21,7 +22,7 @@ data class UIMessage(
     val parts: List<UIMessagePart>,
     val annotations: List<UIMessageAnnotation> = emptyList(),
     val createdAt: LocalDateTime = Clock.System.now()
-        .toLocalDateTime(TimeZone.currentSystemDefault()),
+        .toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
     val finishedAt: LocalDateTime? = null,
     val modelId: Uuid? = null,
     // 模型名称的快照：modelId 指向的模型被删除后，靠它继续显示这条消息由谁生成
@@ -372,7 +373,7 @@ fun UIMessage.finishPendingTools(
 
     return copy(
         parts = updatedParts,
-        finishedAt = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+        finishedAt = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
     ).finishReasoning()
 }
 

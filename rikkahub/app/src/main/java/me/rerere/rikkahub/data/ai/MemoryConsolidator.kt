@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toInstant
 import me.rerere.ai.agent.AgentEvent
 import me.rerere.ai.agent.AgentFinishReason
@@ -368,11 +370,11 @@ private val MemoryTurn.hasUserText: Boolean get() = userMessage.toText().isNotBl
  */
 internal fun initialMemoryProgress(
     messages: List<UIMessage>,
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): Long {
     val first = memoryTurnsOf(messages).filter { it.hasUserText }.takeLast(MAX_TURNS_PER_CONVERSATION).firstOrNull()
         ?: return 0
-    return first.userMessage.createdAt.toInstant(timeZone).toEpochMilliseconds() - 1
+    return first.userMessage.createdAt.toInstant(timeZone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds() - 1
 }
 
 /**
@@ -385,9 +387,9 @@ internal fun pendingMemoryTurns(
     messages: List<UIMessage>,
     updatedAt: Long,
     consolidatedAt: Long,
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): PendingMemoryTurns {
-    fun UIMessage.time() = createdAt.toInstant(timeZone).toEpochMilliseconds()
+    fun UIMessage.time() = createdAt.toInstant(timeZone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
 
     val turns = memoryTurnsOf(messages)
     var pending = turns.filter { it.userMessage.time() > consolidatedAt }

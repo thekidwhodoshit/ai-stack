@@ -1,6 +1,7 @@
 package me.rerere.ai.ui
 
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -316,7 +317,7 @@ class StreamChunkHandler(private val model: Model? = null) {
             is StreamChunk.Annotations -> copy(annotations = (annotations + chunk.annotations).distinct())
             is StreamChunk.Usage -> copy(usage = usage.merge(chunk.usage))
             is StreamChunk.Finish -> copy(
-                finishedAt = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                finishedAt = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
             ).finishReasoning().also {
                 // Finish 同时结束尚未显式结束的 reasoning，并释放本次响应流的索引状态。
                 textPartIndexes.clear()
@@ -353,7 +354,7 @@ fun List<UIMessage>.handleTextGenerationResult(
     val incoming = result.message.copy(
         modelId = model?.id,
         usage = result.usage,
-        finishedAt = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
+        finishedAt = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
     ).finishReasoning()
     return if (last().role != incoming.role) {
         this + incoming

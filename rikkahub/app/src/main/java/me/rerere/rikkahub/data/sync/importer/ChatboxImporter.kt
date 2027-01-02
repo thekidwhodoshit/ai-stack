@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.data.sync.importer
 
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -694,7 +695,7 @@ object ChatboxImporter {
     }
 
     private fun millisToLocalDateTime(timestamp: Long) =
-        KotlinInstant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.currentSystemDefault())
+        KotlinInstant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
 
     private fun stableUuid(value: String): Uuid =
         Uuid.parse(UUID.nameUUIDFromBytes(value.toByteArray(StandardCharsets.UTF_8)).toString())

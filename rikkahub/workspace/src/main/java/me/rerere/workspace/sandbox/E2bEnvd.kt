@@ -197,11 +197,11 @@ internal class E2bEnvd(http: OkHttpClient, config: SandboxConnectionConfig, priv
                 if (abandoned) killAndDisconnect(pid)
             }
             // 单独的线程: 命令不读 stdin 时写入会阻塞, 不能影响读取输出
-            stdin?.let { daemon("sandbox-stdin") { runCatching { sendStdin(pid, it) } } }
+            stdin?.let { daemon("sandbox-stdin") { runCatching { sendStdin(pid, it) }.let { } } }
         }
 
         private fun killAndDisconnect(pid: Int) = daemon("sandbox-kill") {
-            runCatching { killGroup(pid) }
+            runCatching { killGroup(pid) }.let { }
             call.cancel()
         }
     }
@@ -311,7 +311,10 @@ internal class E2bEnvd(http: OkHttpClient, config: SandboxConnectionConfig, priv
         val script = "kill -KILL \"-\$1\" 2>/dev/null || kill -KILL \"\$1\""
         val args = listOf("/bin/sh", "-c", script, "sh", pid.toString())
         newStartCall(args, COMMAND_ENVS, KILL_TIMEOUT_MS) { put("stdin", false) }
-            .execute().use { response -> while (response.body.source().readMessage() != null) Unit }
+            .execute().use { response ->
+                // 读到流关闭为止; 消息体内容丢弃
+                while (response.body.source().readMessage() != null) { /* drain */ }
+            }
     }
 
     private fun newStartCall(

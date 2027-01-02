@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.core.TokenUsage
@@ -119,13 +120,13 @@ class DebugVM(
                     id = Uuid.random(),
                     role = MessageRole.USER,
                     parts = listOf(UIMessagePart.Text(largeText)),
-                    createdAt = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
+                    createdAt = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
                 )
                 val assistantMessage = UIMessage(
                     id = Uuid.random(),
                     role = MessageRole.ASSISTANT,
                     parts = listOf(UIMessagePart.Text("回复: $largeText")),
-                    createdAt = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
+                    createdAt = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
                 )
 
                 messageNodes.add(MessageNode.of(userMessage))
@@ -149,7 +150,7 @@ class DebugVM(
     fun createConversationWithMessages(messageCount: Int = 1024) {
         viewModelScope.launch {
             val messageNodes = ArrayList<MessageNode>(messageCount)
-            val timeZone = TimeZone.currentSystemDefault()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             repeat(messageCount) { index ->
                 val role = if (index % 2 == 0) MessageRole.USER else MessageRole.ASSISTANT
                 val message = UIMessage(
@@ -182,7 +183,7 @@ class DebugVM(
         viewModelScope.launch(Dispatchers.Default) {
             val tokensPerMessage = 10_000
             val messageCount = (targetTokens / tokensPerMessage).coerceAtLeast(2).let { it + it % 2 }
-            val timeZone = TimeZone.currentSystemDefault()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val random = Random(targetTokens)
             val messageNodes = List(messageCount) { index ->
                 val role = if (index % 2 == 0) MessageRole.USER else MessageRole.ASSISTANT

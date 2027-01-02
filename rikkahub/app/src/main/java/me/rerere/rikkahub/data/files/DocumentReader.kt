@@ -85,10 +85,10 @@ class DocumentReader(cacheDir: File) {
                 target.setLastModified(System.currentTimeMillis())
                 return target.readText()
             }
-        }
+        }.let { }
         val text = parse()
         // 部分解析器失败时不抛异常，而是返回一句错误说明；不缓存，下次还能重试
-        if (!text.startsWith("Error parsing ")) runCatching { write(target, text) }
+        if (!text.startsWith("Error parsing ")) runCatching { write(target, text) }.let { }
         // 解析期间附件可能已经被删除，那次清理时缓存还没写出来
         if (!file.exists()) forget(listOf(file))
         return text

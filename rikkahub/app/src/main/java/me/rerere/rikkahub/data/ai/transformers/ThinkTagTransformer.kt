@@ -1,6 +1,8 @@
 package me.rerere.rikkahub.data.ai.transformers
 
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toInstant
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
@@ -65,7 +67,7 @@ internal fun List<UIMessage>.transformThinkTags(
     val hasClosingTag = match.groups[2]?.value == "</think>"
     val reasoning = UIMessagePart.Reasoning(
         reasoning = match.groupValues[1].trim(),
-        createdAt = message.createdAt.toInstant(timeZone = TimeZone.currentSystemDefault()),
+        createdAt = message.createdAt.toInstant(timeZone = TimeZoneContext.System.currentTimeZone(), onTransition = TransitionHandler.USE_OFFSET_BEFORE),
         finishedAt = if (generationFinished || hasClosingTag) now else null,
     )
     val strippedText = textPart.copy(text = textPart.text.removeRange(match.range))

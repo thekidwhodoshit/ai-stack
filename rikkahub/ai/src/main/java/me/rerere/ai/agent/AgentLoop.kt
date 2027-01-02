@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -308,4 +309,4 @@ private fun UIMessage.withStepStats(stepBase: UIMessage, stepTime: Duration): UI
     stepCount = (stepBase.stepCount ?: 0) + 1,
 )
 
-private fun now() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+private fun now() = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())

@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.ai
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import me.rerere.ai.core.MessageRole
@@ -18,7 +19,7 @@ class MemoryConsolidatorTest {
     private val zone = TimeZone.UTC
 
     private fun minute(minute: Int) = LocalDateTime(2026, 1, 1, 10, minute)
-    private fun timeOf(minute: Int) = minute(minute).toInstant(zone).toEpochMilliseconds()
+    private fun timeOf(minute: Int) = minute(minute).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
 
     private fun user(minute: Int, text: String = "user $minute") =
         UIMessage(role = MessageRole.USER, parts = listOf(UIMessagePart.Text(text)), createdAt = minute(minute))

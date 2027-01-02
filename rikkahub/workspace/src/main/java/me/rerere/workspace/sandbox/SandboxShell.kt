@@ -140,8 +140,8 @@ class SandboxShell private constructor(
             attach(opened)
             val (columns, rows) = synchronized(this) { columns to rows }
             // 尺寸变化才会让全屏程序重绘
-            runCatching { opened.resize(columns, (rows - 1).coerceAtLeast(1)) }
-            runCatching { opened.resize(columns, rows) }
+            runCatching { opened.resize(columns, (rows - 1).coerceAtLeast(1)) }.let { }
+            runCatching { opened.resize(columns, rows) }.let { }
         } catch (_: SandboxLostException) {
             end("The sandbox no longer exists")
         } catch (_: EnvdNotFoundException) {
@@ -159,7 +159,7 @@ class SandboxShell private constructor(
 
     private fun notice(text: String) {
         // 终端已经关闭时写不进去
-        runCatching { print("\r\n[$text]\r\n".toByteArray()) }
+        runCatching { print("\r\n[$text]\r\n".toByteArray()) }.let { }
     }
 
     private fun print(bytes: ByteArray) = output.sink.write(Buffer().write(bytes), bytes.size.toLong())

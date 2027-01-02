@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Copy01
@@ -411,7 +412,7 @@ private fun TableCard(table: MarkdownBlock.Table) {
                         .onClick {
                             createDocumentLauncher.launch(
                                 "table_${
-                                    Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+                                    Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
                                 }.csv"
                             )
                         }

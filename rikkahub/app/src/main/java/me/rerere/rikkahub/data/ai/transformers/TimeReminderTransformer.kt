@@ -2,6 +2,8 @@ package me.rerere.rikkahub.data.ai.transformers
 
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toInstant
 import me.rerere.ai.core.MessageRole
 import me.rerere.ai.ui.UIMessage
@@ -32,19 +34,19 @@ internal fun applyTimeReminder(
 ): List<UIMessage> {
     val thresholdSeconds = intervalMinutes.coerceAtLeast(1).toLong() * 60
     val result = mutableListOf<UIMessage>()
-    val tz = TimeZone.currentSystemDefault()
+    val tz = TimeZoneContext.System.currentTimeZone()
 
     var firstUserFound = false
     for (i in messages.indices) {
         val current = messages[i]
         if (current.role == MessageRole.USER) {
-            val currInstant = current.createdAt.toInstant(tz)
+            val currInstant = current.createdAt.toInstant(tz, TransitionHandler.USE_OFFSET_BEFORE)
             if (!firstUserFound) {
                 firstUserFound = true
                 result.add(buildTimeReminderMessage(null, currInstant))
             } else {
                 val previous = messages[i - 1]
-                val prevInstant = previous.createdAt.toInstant(tz)
+                val prevInstant = previous.createdAt.toInstant(tz, TransitionHandler.USE_OFFSET_BEFORE)
                 val gapSeconds = (currInstant - prevInstant).inWholeSeconds
 
                 if (gapSeconds > thresholdSeconds) {

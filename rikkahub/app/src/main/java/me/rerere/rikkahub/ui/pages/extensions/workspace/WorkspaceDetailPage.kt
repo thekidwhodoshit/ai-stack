@@ -330,7 +330,7 @@ fun WorkspaceDetailPage(id: String) {
                                     }
 
                                     WorkspaceFileType.OTHER -> vm.exportToCacheFile(entry, context.cacheDir) { file ->
-                                        runCatching { context.openFile(file) }
+                                        runCatching { context.openFile(file) }.let { }
                                     }
                                 }
                             }

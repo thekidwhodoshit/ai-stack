@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.sync.importer
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -166,7 +167,7 @@ object DeepSeekImporter {
                             parts = it,
                             annotations = citations.distinctBy { citation -> citation.url },
                             createdAt = KotlinInstant.fromEpochMilliseconds(timestamp.toEpochMilli())
-                                .toLocalDateTime(TimeZone.currentSystemDefault()),
+                                .toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
                         )
                     }
                 }

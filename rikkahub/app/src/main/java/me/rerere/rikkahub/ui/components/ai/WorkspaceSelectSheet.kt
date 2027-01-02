@@ -175,13 +175,6 @@ private fun WorkspaceSelectRow(
         leadingContent = {
             Icon(HugeIcons.Codesandbox, contentDescription = null)
         },
-        headlineContent = {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
         supportingContent = status?.let {
             {
                 Text(
@@ -217,5 +210,12 @@ private fun WorkspaceSelectRow(
                     Modifier.selectable(selected = selected, role = Role.RadioButton) { onClick() }
                 }
             ),
-    )
+    ) {
+        // material3 1.5: headlineContent is the trailing content lambda now (the 8-site recipe)
+        Text(
+            text = title,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
